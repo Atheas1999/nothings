@@ -129,7 +129,9 @@ async function udajeDeniku(jmeno, ctx) {
     u = {
       index: souhlas.status === 200,
       titulek: cisty(text(f, 'seoTitle'), 70),
-      popis: cisty(text(f, 'seoDescription'), 180)
+      popis: cisty(text(f, 'seoDescription'), 180),
+      // me568: owner's profiles elsewhere, published as rel="me"
+      profily: profilyZTextu(text(f, 'profily'))
     };
   } catch (e) { return null; }
   doPameti(jmeno, u, PAMET_S, ctx);
@@ -158,12 +160,44 @@ async function udajeZaznamu(jmeno, slug, ctx) {
         je: true,
         titulek: cisty(text(f, 'seoTitulek'), 70) || (nazev ? nazev + ' · ' + jmeno : ''),
         popis: cisty(text(f, 'seoPopis'), 180) || cisty(text(f, 'notes').slice(0, 4000), 160),
-        obrazek: /^https:\/\/[^\s"<>]+$/i.test(nahled) ? nahled : (zTextu ? bezZnacek(zTextu[1]) : '')
+        obrazek: /^https:\/\/[^\s"<>]+$/i.test(nahled) ? nahled : (zTextu ? bezZnacek(zTextu[1]) : ''),
+        // me568: publication date for the h-entry (createdAt, else the entry's date)
+        datum: datumZaznamu(f)
       };
     }
   } catch (e) { return null; }
   doPameti(klic, u, PAMET_S, ctx);
   return u;
+}
+
+// me568: INDIEWEB. Profile links (one https address per line, max 5) become <link rel="me">,
+// so Mastodon can verify the journal. Microformats (h-card for the journal, h-entry for an entry)
+// go into a hidden block at the end of the page: the app renders with JavaScript, but IndieWeb
+// tools and Bridgy Fed read the HTML as it comes from the server.
+const PROFILY_MAX = 5;
+function profilyZTextu(v) {
+  return String(v || '').split(/[\s,]+/).filter(x => /^https:\/\/[^\s"'<>]{3,200}$/i.test(x))
+    .filter((x, i, vse) => vse.indexOf(x) === i).slice(0, PROFILY_MAX);
+}
+function datumZaznamu(f) {
+  const kdy = Number((f.createdAt && (f.createdAt.integerValue || f.createdAt.doubleValue)) || 0);
+  if (kdy > 0) return new Date(kdy).toISOString();
+  const d = text(f, 'date');
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
+}
+function mikroformaty(u) {
+  const karta = '<a class="p-name u-url u-uid" href="' + proXml(u.domov) + '">' + proXml(u.jmenoDeniku) + '</a>'
+    + (u.popisDeniku ? '<p class="p-note">' + proXml(u.popisDeniku) + '</p>' : '')
+    + (u.profily || []).map(x => '<a class="u-url" rel="me" href="' + proXml(x) + '">' + proXml(x) + '</a>').join('');
+  if (!u.clanek) return '<div hidden class="h-card">' + karta + '</div>';
+  return '<div hidden class="h-entry">'
+    + (u.nazevZaznamu ? '<h1 class="p-name">' + proXml(u.nazevZaznamu) + '</h1>' : '')
+    + '<a class="u-url u-uid" href="' + proXml(u.adresa) + '">' + proXml(u.adresa) + '</a>'
+    + (u.datum ? '<time class="dt-published" datetime="' + proXml(u.datum) + '">' + proXml(u.datum.slice(0, 10)) + '</time>' : '')
+    + (u.popis ? '<p class="p-summary">' + proXml(u.popis) + '</p>' : '')
+    + (u.obrazek ? '<img class="u-photo" src="' + proXml(u.obrazek) + '" alt="">' : '')
+    + '<div class="p-author h-card">' + karta + '</div>'
+    + '</div>';
 }
 
 // Doplní do kostry aplikace údaje deníku nebo záznamu. Výchozí texty kostry nechává,
@@ -180,7 +214,12 @@ function sUdaji(odpoved, u) {
     .on('meta[name="twitter:title"]', obsah(u.titulek))
     .on('meta[name="twitter:description"]', obsah(u.popis))
     .on('link[rel="canonical"]', { element(e) { e.setAttribute('href', u.adresa); } })
-    .on('meta[name="robots"]', obsah(u.index ? 'index, follow, max-image-preview:large' : 'noindex, follow'));
+    .on('meta[name="robots"]', obsah(u.index ? 'index, follow, max-image-preview:large' : 'noindex, follow'))
+    // me557: feed readers find the journal's RSS from any of its pages
+    .on('head', { element(e) { if (u.feed) e.append('<link rel="alternate" type="application/rss+xml" title="' + proXml(u.feedNazev || u.titulek) + '" href="' + proXml(u.feed) + '" />', { html: true }); } })
+    // me568: rel="me" profile links and microformats
+    .on('head', { element(e) { (u.profily || []).forEach(x => e.append('<link rel="me" href="' + proXml(x) + '" />', { html: true })); } })
+    .on('body', { element(e) { if (u.domov) e.append(mikroformaty(u), { html: true }); } });
   if (u.obrazek) {
     r = r
       .on('meta[name="twitter:card"]', obsah('summary_large_image'))
@@ -219,6 +258,106 @@ async function mapaDeniku(jmeno, host, ctx) {
   polozky.forEach(p => radky.push('<url><loc>https://' + host + '/' + proXml(p[0]) + '</loc>' + (p[1] ? '<lastmod>' + p[1] + '</lastmod>' : '') + '</url>'));
   radky.push('</urlset>');
   return new Response(radky.join('\n') + '\n', { status: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+}
+
+// me557: RSS FEED OF A JOURNAL (/feed.xml, also /rss.xml, /feed, /rss).
+// Every journal is public, so every journal has a feed: the newest posts with their full
+// text (cleaned like the prerendered blog), newest first. Settings documents (about,
+// jinde, meta) are left out. A post with its own address links to /<slug>, the others to
+// /#journal/<id>. Without the search-engine consent the feed carries X-Robots-Tag: noindex.
+const V_FEEDU = 20;
+const CESTY_FEEDU = ['/feed.xml', '/rss.xml', '/feed', '/rss'];
+const NE_PRISPEVKY = ['about', 'jinde', 'meta'];
+const DNY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dvou = n => (n < 10 ? '0' : '') + n;
+const rfc822 = ms => { const d = new Date(ms); return DNY[d.getUTCDay()] + ', ' + dvou(d.getUTCDate()) + ' ' + MES[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' ' + dvou(d.getUTCHours()) + ':' + dvou(d.getUTCMinutes()) + ':' + dvou(d.getUTCSeconds()) + ' GMT'; };
+const cislo = v => Number(v && (v.integerValue || v.doubleValue)) || 0;
+// Publication time: the post's date (YYYY-MM-DD) with the time of day it was created; without a date, createdAt.
+function casPrispevku(f) {
+  const vznik = cislo(f.createdAt);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text(f, 'date'));
+  if (!m) return vznik;
+  const den = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  return den + (vznik ? ((vznik % 86400000) + 86400000) % 86400000 : 12 * 3600000);
+}
+// me569: collections the owner marked "only on pages" (meta.collections[].jenStranky).
+// Their posts are left out of the feed, like they are left out of the journal itself.
+const retezce = v => ((v && v.arrayValue && v.arrayValue.values) || []).map(x => x.stringValue || '').filter(Boolean);
+async function skryteKolekceDeniku(jmeno) {
+  try {
+    const r = await fetch(FIRESTORE + 'denik/' + jmeno + '/galerie-v2/meta');
+    if (r.status !== 200) return [];
+    const f = (await r.json()).fields || {};
+    const cols = (f.collections && f.collections.arrayValue && f.collections.arrayValue.values) || [];
+    return cols.map(c => (c && c.mapValue && c.mapValue.fields) || {})
+      .filter(c => c.jenStranky && c.jenStranky.booleanValue === true)
+      .map(c => ({ ids: retezce(c.entryIds), tags: retezce(c.tags).map(t => t.trim().toLowerCase()), bez: retezce(c.excludeIds) }));
+  } catch (e) { return []; }
+}
+function jeVeSkryte(id, f, skryte) {
+  if (!skryte || !skryte.length) return false;
+  const stitky = retezce(f.tags).map(t => t.trim().toLowerCase());
+  return skryte.some(c => c.bez.indexOf(id) === -1 && (c.ids.indexOf(id) !== -1 || stitky.some(t => c.tags.indexOf(t) !== -1)));
+}
+
+async function feedDeniku(jmeno, host, ctx) {
+  const neni = () => new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  const u = await udajeDeniku(jmeno, ctx);
+  if (!u) return neni();
+  const klic = jmeno + '/feed';
+  let polozky = await zPameti(klic);
+  if (polozky === undefined) {
+    // The ordered query needs the composite index deleted + date (galerie-v2). If the read
+    // fails anyway, fall back to all public posts and sort them here.
+    let d = null;
+    // me569: posts in collections marked "only on pages" stay out of the feed
+    const skryte = await skryteKolekceDeniku(jmeno);
+    try { d = await dotazZaznamu(jmeno, NESMAZANE, { orderBy: [{ field: { fieldPath: 'date' }, direction: 'DESCENDING' }], limit: V_FEEDU + 30 }); } catch (e) {}
+    if (!d) { try { d = await dotazZaznamu(jmeno, NESMAZANE, { limit: NEJVIC_V_MAPE }); } catch (e) {} }
+    if (!d) return neni();
+    polozky = d.map(x => {
+      const f = x.fields || {};
+      const id = String(x.name || '').split('/').pop();
+      if (!id || NE_PRISPEVKY.includes(id) || (f.meta && f.meta.booleanValue === true) || text(f, 'systemova')) return null;
+      if (jeVeSkryte(id, f, skryte)) return null;
+      const slug = text(f, 'slug');
+      const nazev = cisty(text(f, 'title'), 200);
+      const obal = text(f, 'cover');
+      const odkaz = text(f, 'titleUrl');
+      let telo = (/^https:\/\/[^\s"<>]+$/i.test(obal) ? '<p><img src="' + proXml(fotkaDetailu(obal)) + '" alt="' + proXml(nazev) + '"></p>' : '')
+        + (/^https?:\/\/[^\s"<>]+$/i.test(odkaz) ? '<p><a href="' + proXml(odkaz) + '">' + proXml(odkaz) + '</a></p>' : '')
+        + uklidRadkyUFotek(cisteHtml(text(f, 'notes'), nazev));
+      return {
+        id: id,
+        adresa: 'https://' + host + '/' + (SLUG.test(slug) ? slug : '#journal/' + id),
+        nazev: nazev || cisty(text(f, 'notes').slice(0, 4000), 80) || datumDlouze(text(f, 'date')) || 'Untitled',
+        cas: casPrispevku(f),
+        telo: telo.slice(0, 200000)
+      };
+    }).filter(Boolean).sort((a, b) => b.cas - a.cas).slice(0, V_FEEDU);
+    doPameti(klic, polozky, PAMET_S, ctx);
+  }
+  const nazevDeniku = u.titulek || (host.endsWith('.' + DOMENA) ? jmeno + ' · nothings.me' : host);
+  const radky = ['<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">', '<channel>',
+    '<title>' + proXml(nazevDeniku) + '</title>',
+    '<link>https://' + host + '/</link>',
+    '<description>' + proXml(u.popis || 'A journal on nothings.me') + '</description>',
+    '<atom:link href="https://' + host + '/feed.xml" rel="self" type="application/rss+xml"/>',
+    '<generator>nothings.me</generator>'];
+  if (polozky.length && polozky[0].cas) radky.push('<lastBuildDate>' + rfc822(polozky[0].cas) + '</lastBuildDate>');
+  polozky.forEach(p => radky.push('<item>'
+    + '<title>' + proXml(p.nazev) + '</title>'
+    + '<link>' + proXml(p.adresa) + '</link>'
+    + '<guid isPermaLink="false">' + proXml(jmeno + '/' + p.id) + '</guid>'
+    + (p.cas ? '<pubDate>' + rfc822(p.cas) + '</pubDate>' : '')
+    + '<description>' + proXml(p.telo) + '</description>'
+    + '</item>'));
+  radky.push('</channel>', '</rss>');
+  const hlavicky = { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=900', 'Access-Control-Allow-Origin': '*' };
+  if (!u.index) hlavicky['X-Robots-Tag'] = 'noindex';
+  return new Response(radky.join('\n') + '\n', { status: 200, headers: hlavicky });
 }
 
 // me399: PŘEDVYKRESLENÍ (zatím jen blog). Návštěvník dostane text článku nebo stránky
@@ -478,6 +617,11 @@ async function obsluz(request, env, ctx) {
       try { return await mapaDeniku(sub, host, ctx); }
       catch (e) { return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }); }
     }
+    // me557: RSS feed of the journal
+    if ((request.method === 'GET' || request.method === 'HEAD') && CESTY_FEEDU.includes(mala.replace(/\/+$/, '') || '/')) {
+      try { return await feedDeniku(sub, host, ctx); }
+      catch (e) { return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }); }
+    }
     if (request.method === 'GET' && mala === '/robots.txt') {
       try {
         const u = await udajeDeniku(sub, ctx);
@@ -526,8 +670,14 @@ async function obsluz(request, env, ctx) {
             titulek: u.titulek || (host.endsWith('.' + DOMENA) ? sub + ' · nothings.me' : host),
             popis: u.popis,
             adresa: 'https://' + host + (bezLomitka === '/' ? '/' : bezLomitka),
-            clanek: false, obrazek: ''
+            clanek: false, obrazek: '',
+            feed: 'https://' + host + '/feed.xml',
+            profily: u.profily || [],
+            domov: 'https://' + host + '/'
           };
+          udaje.feedNazev = udaje.titulek;
+          udaje.jmenoDeniku = udaje.titulek;
+          udaje.popisDeniku = u.popis || '';
           // Adresa z jednoho úseku může být záznam: pak platí jeho údaje.
           const usek = bezLomitka.slice(1);
           if (SLUG.test(usek)) {
@@ -537,6 +687,8 @@ async function obsluz(request, env, ctx) {
               if (z.titulek) udaje.titulek = z.titulek;
               if (z.popis) udaje.popis = z.popis;
               udaje.obrazek = z.obrazek || '';
+              udaje.nazevZaznamu = z.titulek || '';
+              udaje.datum = z.datum || '';
             }
           }
           let hotova = sUdaji(odpoved, udaje);

@@ -191,7 +191,8 @@ button.c-tl{border:0;width:100%;font-family:inherit;cursor:pointer}
 @media (max-width:639px){.lista .menu a.je-tu::after{display:none}}
 
     /* me361: na telefonu se všech šest odkazů patičky vejde na jeden řádek */
-    @media (max-width: 480px) { [data-pata-odkazy] { gap: 0 16px !important; } }
+    /* me558: on phones the footer links sit in a grid of four columns, so no link is left alone on the last row; me559: rows closer together. */
+    @media (max-width: 480px) { [data-pata-odkazy] { display: grid !important; grid-template-columns: repeat(4, auto); justify-content: start; gap: 0 22px !important; } [data-pata-odkazy] a { padding: 5px 0 !important; } }
   /* me384: místo pro posuvník vždy, ať se stránky služby při přechodu mezi sebou nehýbou do strany */
 html{scrollbar-gutter:stable}
 </style>
@@ -347,8 +348,8 @@ html{scrollbar-gutter:stable}
 <p>You would hear about it at least 90 days before, by e-mail and on the site. Until the last day your journal stays readable and you can download all of it. Nothing disappears overnight.</p>
 </section>
 <section>
-<h3>Do I need a new password?</h3>
-<p>No. You sign in with Google or with a link sent to your e-mail, so nothings never holds a password of yours.</p>
+<h3>How do I sign in?</h3>
+<p>With your Google account, or with your e-mail and a password. If you would rather not have a password, we can send you a sign-in link instead. Passwords are kept by Google, nothings never sees them.</p>
 </section>
 <section>
 <h3>What is public?</h3>

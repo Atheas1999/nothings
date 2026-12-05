@@ -340,7 +340,7 @@ service cloud.firestore {
       return z.hasOnly(['id', 'date', 'title', 'notes', 'deleted', 'koncept', 'createdAt', 'updatedAt',
           'deletedAt', 'recoveredAt', 'tags', 'cover', 'ar', 'thumb', 'photo', 'titleUrl', 'slug',
           'hl', 'hlnotes', 'pinned', 'kartaText', 'seoTitulek', 'seoPopis', 'article',
-          'meta', 'page', 'html', 'seoTitle', 'seoDescription'])
+          'meta', 'page', 'html', 'seoTitle', 'seoDescription', 'profily'])
         && (!('id' in z) || textDo(nove, 'id', 100))
         && (!('date' in z) || textDo(nove, 'date', 40))
         && (!('title' in z) || textDo(nove, 'title', 1000))
@@ -357,6 +357,7 @@ service cloud.firestore {
         && (!('seoPopis' in z) || textDo(nove, 'seoPopis', 1000))
         && (!('seoTitle' in z) || textDo(nove, 'seoTitle', 300))
         && (!('seoDescription' in z) || textDo(nove, 'seoDescription', 1000))
+        && (!('profily' in z) || textDo(nove, 'profily', 1100))
         && (!('createdAt' in z) || cisloNeboNic(nove, 'createdAt'))
         && (!('updatedAt' in z) || cisloNeboNic(nove, 'updatedAt'))
         && (!('deletedAt' in z) || cisloNeboNic(nove, 'deletedAt'))

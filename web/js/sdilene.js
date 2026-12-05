@@ -483,6 +483,20 @@
     return rozloz;   // me112: stránka /journals si po vyfiltrování deníku řekne o nové poskládání
   }
 
+  // me569: collections marked "only on pages" keep their posts off the shared wall too
+  function skryteKolekce(cols) {
+    return Array.isArray(cols) ? cols.filter(function (c) { return c && c.jenStranky === true; }) : [];
+  }
+  function jeVeSkryte(e, skryte) {
+    if (!skryte || !skryte.length) return false;
+    var n = function (x) { return String(x || '').trim().toLowerCase(); };
+    return skryte.some(function (c) {
+      if ((c.excludeIds || []).indexOf(e.id) !== -1) return false;
+      if ((c.entryIds || []).indexOf(e.id) !== -1) return true;
+      return (e.tags || []).some(function (t) { return (c.tags || []).some(function (ct) { return n(ct) === n(t); }); });
+    });
+  }
+
   // Deníky se souhlasem majitele. Vrací { zaznamy, deniky }.
   function zDeniku(nejvicDeniku, zJednoho) {
     var hl = NAST.firebase;
@@ -497,14 +511,16 @@
         // me221: volba deníku „Text na kartách“ (meta.kartyText); když se nepřečte, platí výchozí Schovaný
         // me463: meta se čte souběžně se záznamy, ne až po nich (o jednu cestu do databáze méně)
         var meta = db.doc('denik/' + j + '/galerie-v2/meta').get().then(function (m) {
-          return !!(m.exists && (m.data() || {}).kartyText === true);
-        }).catch(function () { return false; });
+          var d = m.exists ? (m.data() || {}) : {};
+          return { kartyText: d.kartyText === true, skryte: skryteKolekce(d.collections) };
+        }).catch(function () { return { kartyText: false, skryte: [] }; });
         return zaznamy.orderBy('date', 'desc').limit(40).get().catch(function (err) {
           if (err && err.code === 'failed-precondition') return zaznamy.limit(40).get();
           throw err;
         }).then(function (z) {
-          return meta.then(function (kartyText) {
-            return kZobrazeni(data(z)).slice(0, zJednoho).map(function (e) {
+          return meta.then(function (md) {
+            var kartyText = md.kartyText;
+            return kZobrazeni(data(z)).filter(function (e) { return !jeVeSkryte(e, md.skryte); }).slice(0, zJednoho).map(function (e) {
               e._adresa = 'https://' + hostDeniku(j) + '/'; e._popisek = hostDeniku(j);
               e._kartyText = e.kartaText === true || e.kartaText === false ? e.kartaText : kartyText;
               return e;

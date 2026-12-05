@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://nothings.me/features/posts">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="nothings.me">
+<meta property="og:url" content="https://nothings.me/features/posts">
+<meta property="og:title" content="Posts: nothings.me">
+<meta property="og:description" content="What a post in a nothings.me journal can be, how you write it, how the wall is ordered and how you find things again.">
+<meta property="og:image" content="https://nothings.me/og-nothings-me.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="nothings.me: Personal nothings, a quiet place for the small things, next to a journal wall with photos.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://nothings.me/og-nothings-me.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="/fav-m-32.png?7">
+<link rel="icon" type="image/svg+xml" href="/fav-m.svg?7">
+<link rel="apple-touch-icon" href="/apple-m-180.png?6">
+<title>Posts: nothings.me</title>
+<meta name="description" content="What a post in a nothings.me journal can be, how you write it, how the wall is ordered and how you find things again.">
+<link rel="preload" href="/fonts/spectral-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/satoshi-500-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/satoshi-400-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css?v=20261130me505">
+<style>
+body{margin:0}
+a{color:#3a2f24}a:hover{color:#7a5230}
+::selection{background:#efdcc0;color:#3a2f24}
+html{scroll-behavior:smooth}
+/* Vyrez deniku: karty se skladaji do sloupcu jako v aplikaci (3 / 2 sloupce). */
+.vyrez{column-count:3;column-gap:20px;min-height:420px}
+@media (max-width:999px){.vyrez{column-count:2}}
+@media (max-width:639px){.vyrez{column-gap:13px}}
+.vyrez.je-prazdny{min-height:0}
+.k{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;break-inside:avoid;margin:0 0 20px;background:#fffdf9;border:1px solid #ede6d8;border-radius:10px;overflow:hidden;box-shadow:0 1px 2px rgba(58,47,36,.035);position:relative}
+@media (max-width:639px){.k{margin-bottom:13px;border-radius:16px}}
+.k img{display:block;width:100%;height:auto;max-height:460px;object-fit:cover;background:#f5f0e5}
+.k-telo{padding:16px 19px 14px}
+.k-bez-fotky .k-telo{padding-top:34px}
+@media (max-width:639px){.k-telo{padding-left:11px;padding-right:11px}} /* me427 */
+.k-nazev{margin:0;font-size:18px;font-weight:500;line-height:1.3;text-wrap:balance;overflow-wrap:break-word}
+.k-text{margin:8px 0 0;font-size:13.5px;line-height:1.62;color:#7b6d5a;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}
+.k-text:first-child{margin-top:0;font-size:15px;color:#3a2f24}
+.k-odkaz{display:block;text-decoration:none;color:inherit}
+.k-odkaz:hover{border-color:#d9cdb8;color:inherit}
+.k-odkaz:focus-visible{outline:2px solid #7a5230;outline-offset:2px}
+.k-kdo{padding:9px 14px 10px;font-family:'Courier Prime','Courier New',monospace;font-size:12px;color:#6b5d4b;border-top:1px solid #ede6d8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-citat::before{content:'\201D';position:absolute;top:22px;right:12px;font-family:'Spectral',Georgia,serif;font-size:72px;line-height:1;color:#7a5230;opacity:.15;pointer-events:none}
+
+/* Horni lista. Na telefonu se odkazy schovaji do rozbalovaci nabidky. */
+.lista{max-width:1320px;margin:0 auto;padding:0 clamp(12px,3vw,36px);box-sizing:border-box;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative}
+/* me199: na počítači vyšší hlavička, víc vzduchu (stejně jako deníky) */
+@media (min-width:640px){.lista{min-height:72px}}
+.znacka{font-family:'Spectral',Georgia,serif;font-size:19px;font-weight:500;letter-spacing:.01em;text-decoration:none;padding:12px 0}
+/* me249: znak tří teček před nápisem, jako na návrhu loga (stejný jako favicona) */
+.znacka-znak{display:inline-block;vertical-align:-4px;margin-right:9px}
+.menu{display:flex;align-items:center;gap:4px 22px;font-size:14px;font-weight:500}
+.menu a{text-decoration:none;padding:12px 0}
+.menu a.tl{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;box-sizing:border-box;background:#7a5230;color:#fff;text-decoration:none;border-radius:10px;font-size:14px;font-weight:600}
+.menu a.tl:hover{color:#fff;background:#6a4628}
+.tl-start{display:inline-flex;align-items:center;min-height:40px;padding:0 8px;box-sizing:border-box;color:#7a5230;text-decoration:none;font-size:15px;font-weight:500;transition:color .15s ease}
+.tl-start:hover{color:#5c3d22}
+/* me452: Start v liště na telefonu jako hnědý text (dřív plné tlačítko), stejně jako odkaz v menu na počítači */
+.lista-pravo{display:none;align-items:center;gap:8px}
+.menu-tl{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-8px;padding:0;border:0;background:none;color:#3a2f24;border-radius:10px;cursor:pointer}
+.menu-tl:focus-visible,.menu a:focus-visible{outline:2px solid #7a5230;outline-offset:2px}
+.menu-tl .zavrit{display:none}
+.menu-tl[aria-expanded="true"] .otevrit{display:none}
+.menu-tl[aria-expanded="true"] .zavrit{display:block}
+@media (max-width:639px){
+  .lista-pravo{display:flex}
+  .menu{display:none;position:absolute;left:10px;right:10px;top:calc(100% + 6px);z-index:20;flex-direction:column;align-items:stretch;gap:0;padding:6px 18px 16px;background:#fffdf9;border:1px solid #ede6d8;border-radius:16px;box-shadow:0 12px 32px rgba(58,47,36,.12);font-size:17px}
+  .menu.je-otevrene{display:flex}
+  .menu a{padding:15px 2px;border-bottom:1px solid #ede6d8}
+  .menu a.tl{margin-top:14px;justify-content:center;min-height:48px;border-bottom:0;font-size:16px}
+}
+/* Bloky stranky jako ramecky: kazdy ma okraj, vlastni podklad a stitek nahore. */
+.ramy{max-width:1128px;margin:0 auto;padding:clamp(40px,7vw,88px) clamp(10px,3vw,24px) clamp(40px,6vw,72px);box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(16px,2.4vw,28px)}
+.ram{background:#fffdf9;border:1px solid #ede6d8;border-radius:16px;box-shadow:0 1px 2px rgba(58,47,36,.035);padding:clamp(26px,5vw,60px) clamp(20px,5vw,60px);box-sizing:border-box}
+.ram-tmavy{background:#f6f0e3;border-color:#e6dcc8}
+.stitek{margin:0 0 clamp(18px,3vw,30px);font-family:'Courier Prime','Courier New',monospace;font-size:13px;font-weight:400;color:#6b5d4b;display:flex;align-items:center;gap:12px}
+.stitek::after{content:'';flex:1;height:1px;background:#ede6d8}
+.ram-tmavy .stitek::after{background:#e0d5bf}
+.cenik{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:16px;align-items:stretch}
+.cena{background:#fdfbf6;border:1px solid #ede6d8;border-radius:12px;padding:26px 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
+.cena-hlavni{border-color:#7a5230;background:#fffdf9}
+
+
+/* Stranka Features: jako obsah male knihy. Zadne ramecky ani stiny, jen
+   sloupec temat vlevo, seznam vpravo a tenka linka mezi tematy. */
+.f-obal{max-width:1000px;margin:0 auto;padding:0 24px;box-sizing:border-box}
+.f-uvod{padding:clamp(36px,5vw,64px) 0 clamp(28px,3.6vw,44px)}
+.f-uvod h1{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:clamp(40px,4.5vw,52px);line-height:1.04;letter-spacing:-.028em;text-wrap:balance;max-width:12em}
+.f-uvod p{margin:22px 0 0;color:#6b5d4b;max-width:26em;text-wrap:pretty}
+.f-tema{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:8px 56px;padding:clamp(34px,5vw,56px) 0;border-top:1px solid #e6dcc8}
+.f-tema h2{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:clamp(26px,3vw,34px);line-height:1.15;letter-spacing:-.015em;position:sticky;top:24px;align-self:start}
+.f-tema dl{margin:0;display:grid;gap:22px}
+.f-tema dt{font-weight:500;font-size:17px;line-height:1.4;color:#3a2f24}
+.f-tema dd{margin:3px 0 0;color:#6b5d4b;font-size:16px;line-height:1.6;max-width:34em;text-wrap:pretty}
+.f-konec{border-top:1px solid #e6dcc8;padding:clamp(48px,7vw,88px) 0 clamp(56px,8vw,104px);display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:20px 40px}
+.f-konec p{margin:0;font-family:'Spectral',Georgia,serif;font-size:clamp(26px,3vw,34px);font-weight:500;line-height:1.2;letter-spacing:-.015em}
+.f-konec span{display:block;margin-top:6px;font-family:'Satoshi', system-ui,sans-serif;font-size:16px;font-weight:400;letter-spacing:0;color:#6b5d4b}
+/* me449: místo plného hnědého tlačítka hnědý odkaz se šipkou, stejně jako „Start“ na úvodu */
+.f-tl{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 2px;box-sizing:border-box;color:#7a5230;text-decoration:none;border-radius:6px;font-size:17px;font-weight:500}
+.f-tl::after{content:'';flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;transition:transform .18s ease}
+.f-tl:hover{color:#5c3d22}
+.f-tl:hover::after{transform:translateX(3px)}
+@media (prefers-reduced-motion:reduce){.f-tl::after{transition:none}.f-tl:hover::after{transform:none}}
+.f-tl:focus-visible{outline:2px solid #7a5230;outline-offset:3px}
+@media (max-width:719px){
+  .f-tema{grid-template-columns:1fr;gap:18px}
+  .f-tema h2{position:static}
+}
+.f-uvod .stitek{margin:0 0 clamp(18px,3vw,30px);max-width:none}
+.f-uvod h1{margin-bottom:22px}.f-uvod h1+p{margin-top:0}
+/* Features: jeden ramecek, v nem sedm sekci pod sebou. Nadpis a pod nim odstavec s obrazky v textu. */
+.f-sekce-vse{background:#fffdf9;border:1px solid #ede6d8;border-radius:18px;box-shadow:0 1px 2px rgba(58,47,36,.035);padding:0 clamp(20px,5vw,60px)}
+.f-sekce{padding:clamp(28px,4.2vw,48px) 0;border-top:1px solid #ede6d8}
+.f-sekce:first-child{border-top:0}
+.f-cislo{margin:0 0 10px;font-family:'Courier Prime','Courier New',monospace;font-size:13px;color:#9a8c78}
+.f-sekce h2{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:clamp(27px,3.4vw,40px);line-height:1.12;letter-spacing:-.015em;text-wrap:balance}
+.f-text{margin:14px 0 0;max-width:38em;color:#4f4336;font-size:clamp(17px,1.5vw,18px);line-height:1.8;text-wrap:pretty}
+.f-e{display:inline-block;font-size:1.15em;line-height:1;vertical-align:-.08em;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+.f-sekce:hover .f-e{transform:rotate(-8deg) scale(1.15)}
+.f-sekce:hover .f-e:nth-of-type(even){transform:rotate(8deg) scale(1.15)}
+.f-konec{border-top:0}
+/* me384: stejná šířka jako /changes, /terms a ostatní stránky služby (stranka.html, me340): obal 852 px,
+   popisek, nadpis, úvod, text oddílů i konec stránky na jedné svislé linii (sloupec 684 px). */
+.f-obal{max-width:852px}
+@media (min-width:900px){
+  .f-uvod>*,.f-sekce>*,.f-konec{max-width:684px !important;margin-left:auto !important;margin-right:auto !important}
+}
+/* me385: druhy příspěvků a What changed jako klidný seznam: bez puntíků, název tučně, příklad kurzívou */
+/* me439: body seznamu blíž k sobě než k okolním odstavcům, aby seznam držel pohromadě */
+.f-druhy{list-style:none;margin:16px 0 0;padding:0;max-width:38em;color:#4f4336;font-size:clamp(17px,1.5vw,18px);line-height:1.6;text-wrap:pretty}
+.f-druhy li{margin:0 0 7px}
+.f-druhy b{font-weight:600;color:#3a2f24}
+.f-druhy i{color:#7d6e5a}
+.f-druhy+.f-text{margin-top:22px}
+.f-text a{color:#7a5230;text-decoration-thickness:1px;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){.f-e{transition:none}}
+/* me485: snímky z ukázkového deníku: jen výřez, tenká linka a zakulacené rohy, bez rámečku telefonu a stínů */
+.f-snimek{margin:26px 0 4px;padding:0}
+.f-snimek img{display:block;width:100%;height:auto;border:1px solid #ede6d8;border-radius:14px;background:#fcfaf6}
+.f-snimek.f-uzky img{max-width:320px;margin:0 auto}
+@media (max-width:639px){.f-snimek{margin-top:20px}.f-snimek img{border-radius:12px}.f-snimek.f-uzky img{max-width:260px}}
+html{background:#fdfbf6}
+
+/* me488: Features živěji. Hlavní věci jako střídající se řádky (text a skutečný snímek s tenkou linkou a stínem, bez podložky),
+   drobnosti jako dlaždice po třech, „co jsme vynechali“ přeškrtnutými slovy. Snímky z deníků nothings.cz a mercatino. */
+.n-obal{max-width:1140px;margin:0 auto;padding:0 24px;box-sizing:border-box}
+.n-obal .f-uvod{max-width:760px;margin:0 auto;text-align:center;padding-bottom:clamp(20px,3vw,36px)}
+.n-obal .f-uvod h1{margin-left:auto;margin-right:auto}
+.n-obal .f-uvod p{margin-left:auto;margin-right:auto}
+.n-obal .f-uvod .stitek{max-width:none}
+.n-obal h2{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:clamp(28px,3.4vw,42px);line-height:1.1;letter-spacing:-.018em;text-wrap:balance}
+.n-radek{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:start;padding:clamp(40px,6vw,84px) 0}
+.n-obracene .n-slova{order:2}
+.n-radek .n-slova{padding-top:clamp(0px,2vw,24px)}
+.n-radek h2{text-wrap:pretty}
+@media (min-width:900px){.n-radek .n-scena{position:sticky;top:96px}}
+.n-siroky{grid-template-columns:1fr;gap:clamp(24px,3vw,36px);padding:clamp(36px,5vw,64px) 0}
+.n-siroky .n-slova{max-width:760px;margin:0 auto;text-align:center;padding-top:0}
+.n-siroky .f-text{margin-left:auto;margin-right:auto}
+.n-siroky .n-scena{position:static}
+.n-vlevo .n-slova{text-align:left;max-width:684px}
+.n-slova .f-text,.n-slova .f-druhy{font-size:17px}
+.n-scena{margin:0;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px rgba(90,70,40,.10),0 30px 60px -30px rgba(70,45,20,.45);background:#fdfbf6}
+.n-scena img{display:block;width:100%;height:auto}
+.zv-lze{cursor:zoom-in}
+.zv-lze:focus-visible{outline:2px solid #7a5230;outline-offset:4px}
+.zv-zamceno,.zv-zamceno body{overflow:hidden}
+.zv-ov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:clamp(12px,3vw,40px);background:rgba(40,30,20,.72);opacity:0;transition:opacity .18s;cursor:zoom-out;overscroll-behavior:contain}
+.zv-ov.je-videt{opacity:1}
+.zv-img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;border-radius:12px;box-shadow:0 30px 80px -20px rgba(0,0,0,.55);background:#fdfbf6;transform:scale(.98);transition:transform .18s}
+.zv-ov.je-videt .zv-img{transform:none}
+.zv-zavrit{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgba(255,253,249,.92);color:#3a2f24;cursor:pointer}
+.zv-zavrit:hover{background:#fff}
+@media (prefers-reduced-motion:reduce){.zv-ov,.zv-img{transition:none}}
+@media (max-width:700px) and (orientation:portrait){.zv-ov{justify-content:flex-start;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding:0 16px}.zv-img{max-width:none;max-height:none;height:min(78vh,620px);width:auto;flex:0 0 auto;border-radius:10px}.zv-ov::after{content:'';flex:0 0 16px}}
+.n-vysoka{max-height:600px}
+.n-vse{padding:clamp(56px,8vw,110px) 0 clamp(16px,3vw,32px)}
+.n-vse>.f-cislo,.n-vse>h2,.n-vse>.f-text{text-align:center;margin-left:auto;margin-right:auto}
+.n-skupiny{max-width:960px;margin:clamp(32px,4vw,52px) auto 0}
+.n-skupina{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 40px;padding:22px 0;border-top:1px solid #ede6d8}
+.n-skupina:last-child{border-bottom:1px solid #ede6d8}
+.n-skupina h3{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:21px;line-height:1.35;color:#3a2f24}
+.n-skupina p{margin:0;font-size:16px;line-height:1.85;color:#4f4336;text-wrap:pretty}
+.n-skupina p span{white-space:normal}
+.n-tecka{color:#c9b99c;padding:0 .15em}
+.n-skupina:hover .f-e{transform:rotate(-8deg) scale(1.15)}
+@media (max-width:639px){.n-skupina{grid-template-columns:1fr;gap:6px;padding:18px 0}.n-skupina p{font-size:15.5px;line-height:1.75}}
+.n-bez{max-width:760px;margin:0 auto;text-align:center;padding:clamp(56px,8vw,110px) 0 clamp(24px,4vw,48px)}
+.n-bez .f-text{margin-left:auto;margin-right:auto}
+.n-skrtnute{margin:26px auto 4px;font-family:'Spectral',Georgia,serif;font-size:clamp(30px,4.6vw,54px);line-height:1.25;letter-spacing:-.02em;color:#b7a88f;text-wrap:balance}
+.n-skrtnute s{text-decoration-thickness:2px;text-decoration-color:#7a5230;margin:0 .12em;white-space:nowrap}
+.n-cena{max-width:760px;margin:0 auto;text-align:center;padding:clamp(28px,4vw,48px) 0}
+.n-cena .f-text{margin-left:auto;margin-right:auto}
+.n-obal .f-konec{max-width:760px;margin:0 auto;border-top:1px solid #e6dcc8}
+@media (max-width:899px){
+  .n-radek{grid-template-columns:1fr;gap:26px}
+  .n-obracene .n-slova{order:0}
+    .n-scena{border-radius:10px}
+}
+
+/* me252: doplněk textu jen pro čtečky a vyhledávače („Start your journal“), vidět je dál jen „Start“ */
+.jen-ctecka{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* me272: v liště je vidět, kde člověk je: hnědá barva a malá tečka pod (jako tečky v logu).
+   Na telefonu (rozbalovací nabídka) jen barva. */
+.lista .menu a.je-tu,.lista .menu a.tl.tl-ticho.je-tu{color:#7a5230;position:relative}
+.lista .menu a.je-tu::after{content:'';position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#7a5230}
+@media (max-width:639px){.lista .menu a.je-tu::after{display:none}}
+
+    /* me361: na telefonu se všech šest odkazů patičky vejde na jeden řádek */
+    /* me558: on phones the footer links sit in a grid of four columns, so no link is left alone on the last row; me559: rows closer together. */
+    @media (max-width: 480px) { [data-pata-odkazy] { display: grid !important; grid-template-columns: repeat(4, auto); justify-content: start; gap: 0 22px !important; } [data-pata-odkazy] a { padding: 5px 0 !important; } }
+  /* me384: místo pro posuvník vždy, ať se stránky služby při přechodu mezi sebou nehýbou do strany */
+html{scrollbar-gutter:stable}
+/* me573: Features hub + topic pages */
+.r-obal{max-width:1000px;margin:0 auto;padding:0 24px;box-sizing:border-box}
+.r-obal .f-uvod{max-width:760px;margin:0 auto;text-align:center}
+.r-obal .f-uvod h1,.r-obal .f-uvod p{margin-left:auto;margin-right:auto}
+.r-obal h2{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;letter-spacing:-.018em}
+.r-zed{text-align:center;padding:clamp(8px,2vw,16px) 0 clamp(48px,7vw,80px)}
+.r-zed h2{font-size:clamp(30px,3.6vw,44px);line-height:1.1;text-wrap:balance}
+.r-zed p{margin:14px auto 0;max-width:30em;color:#6b5d4b;font-size:17px;line-height:1.65;text-wrap:pretty}
+.r-zed a{color:#7a5230;text-underline-offset:3px}
+.r-zed b{font-weight:600;color:#3a2f24}
+.r-oddil{scroll-margin-top:16px}
+.r-tema{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px 56px;align-items:center;padding:clamp(28px,4vw,44px) 0;border-top:1px solid #ede6d8;text-decoration:none;color:inherit}
+.r-tema:last-of-type{border-bottom:1px solid #ede6d8}
+.r-tema h2{font-size:clamp(32px,3.8vw,46px);line-height:1.08;transition:color .15s}
+.r-tema p{margin:10px 0 0;color:#6b5d4b;font-size:18px;line-height:1.6;max-width:26em;text-wrap:pretty}
+.r-tema .f-tl{margin-top:10px}
+.r-tema:hover{color:inherit}
+.r-tema:hover h2{color:#7a5230}
+.r-tema:hover .f-tl{color:#5c3d22}
+.r-tema:hover .f-tl::after{transform:translateX(3px)}
+.r-tema .r-nahled{margin:0;border-radius:12px;overflow:hidden;aspect-ratio:16/10;background:#fdfbf6;box-shadow:0 0 0 1px rgba(90,70,40,.10),0 18px 40px -26px rgba(70,45,20,.45)}
+.r-tema .r-nahled img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.r-tema:hover .f-e{transform:rotate(-8deg) scale(1.15)}
+.r-tema:focus-visible{outline:2px solid #7a5230;outline-offset:6px;border-radius:8px}
+.r-bez{text-align:center;padding:clamp(56px,8vw,96px) 0 0}
+.r-bez h2{font-size:clamp(26px,3vw,34px)}
+.r-bez .n-skrtnute{margin:14px auto 0;max-width:none;font-size:clamp(19px,2vw,23px);line-height:1.5;letter-spacing:-.005em;color:#a89a82}
+.r-bez .n-skrtnute s{text-decoration-thickness:1px;text-decoration-color:#a8875f;margin:0 .3em}
+.r-bez p:not(.n-skrtnute){margin:14px auto 0;color:#6b5d4b;font-size:17px;max-width:30em}
+.r-bez a{color:#7a5230;text-underline-offset:3px}
+.r-obal .f-konec{max-width:760px;margin:clamp(40px,6vw,72px) auto 0;border-top:1px solid #e6dcc8}
+@media (max-width:759px){.r-tema{grid-template-columns:1fr;gap:18px}.r-tema .r-nahled{order:-1}}
+.r-pod .f-uvod{text-align:left;padding-top:clamp(20px,3vw,32px)}
+.r-pod .f-uvod h1,.r-pod .f-uvod p{margin-left:0}
+.r-zpet{display:inline-flex;align-items:center;min-height:44px;margin:clamp(16px,2.4vw,28px) 0 0;font-family:'Courier Prime','Courier New',monospace;font-size:14px;color:#6b5d4b;text-decoration:none}
+.r-zpet:hover{color:#7a5230}
+.r-velky{margin:0 0 clamp(16px,2vw,24px)}
+.r-velky:last-of-type{margin-bottom:clamp(40px,6vw,64px)}
+.r-oddil{display:grid;grid-template-columns:240px minmax(0,1fr);gap:10px 48px;padding:clamp(26px,3.4vw,38px) 0;border-top:1px solid #ede6d8}
+.r-oddil h2{font-size:26px;line-height:1.2;text-wrap:balance}
+.r-oddil p{margin:0;color:#4f4336;font-size:17px;line-height:1.75;max-width:36em;text-wrap:pretty}
+.r-oddil p+p,.r-oddil p+.f-druhy,.r-oddil .f-druhy+p{margin-top:12px}
+.r-oddil .f-druhy{margin-top:0;font-size:17px}
+.r-oddil i{color:#7d6e5a}
+.r-oddil a{color:#7a5230;text-underline-offset:3px}
+.r-dalsi{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:clamp(24px,3.4vw,36px) 0 clamp(48px,7vw,80px);border-top:1px solid #ede6d8}
+.r-dalsi .r-zpet{margin:0;font-size:15px}
+@media (max-width:719px){.r-oddil{grid-template-columns:1fr}}
+</style>
+<script src="/js/domeny.js?v=20261130me495"></script>
+</head>
+<body>
+<div id="top" style="background: #fdfbf6; color: #3a2f24; font-family: 'Satoshi', system-ui, sans-serif; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.7">
+
+<header style="border-bottom: 1px solid #ede6d8; position: relative; z-index: 10">
+<div class="lista">
+<a class="znacka" href="/"><svg class="znacka-znak" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 64 64"><path d="M32 0C58 0 64 6 64 32S58 64 32 64 0 58 0 32 6 0 32 0Z" fill="#f1e9dc"/><path d="M14 52V30a18 18 0 0 1 36 0V42.5L40.5 52H39.5V30a7.5 7.5 0 0 0-15 0V52Z" fill="#3a2f24"/><path d="M50 42.5H40.5V52Z" fill="#b8a68c"/></svg>nothings.me<span style="margin-left:7px;padding:1px 7px;border:1px solid #d9cdb8;border-radius:999px;font-family:'Courier Prime','Courier New',monospace;font-size:11px;font-weight:400;letter-spacing:.06em;color:#8a7a63;vertical-align:middle">beta</span></a>
+<div class="lista-pravo">
+<a class="tl-start" href="/start">Start<span class="jen-ctecka"> your journal</span></a>
+<button class="menu-tl" id="menu-tl" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu">
+<svg class="otevrit" aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h14"></path><path d="M4 11h14"></path><path d="M4 15h14"></path></svg>
+<svg class="zavrit" aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l12 12"></path><path d="M17 5 5 17"></path></svg>
+</button>
+</div>
+<nav class="menu" id="menu" aria-label="Main">
+<a href="/features" class="je-tu">Features</a>
+<a href="/journals">Journals</a>
+<a href="/pricing">Pricing</a>
+<a href="https://blog.nothings.me/">Blog</a>
+<a href="/signin">Sign in</a>
+<!-- me180: stejně jako na úvodu, v liště obyčejný odkaz „Start“ -->
+<a href="/start">Start<span class="jen-ctecka"> your journal</span></a>
+</nav>
+</div>
+</header>
+<script>
+/* „Open my journal" pro toho, kdo už deník má. Tenhle prohlížeč si pamatuje jen jméno deníku
+   (žádné přihlášení, žádný e-mail): zapíše se po přihlášení na /start a když vlastník klikne
+   v deníku na nápis nothings (#muj=jméno, bere se jen při příchodu z téhož deníku), smaže se
+   po smazání deníku (#bye). Skript je schválně přímo ve stránce hned za menu: kdyby se stahoval
+   zvlášť, starý text menu by na okamžik problikl. STEJNÝ KUS je v index, features, journals a stranka. */
+(function () {
+  var KLIC = 'nothings-muj-denik';
+  var TVAR = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
+  var jmeno = '';
+  try {
+    var m = /^#muj=([a-z0-9-]+)$/.exec(location.hash || '');
+    var sbohem = location.hash === '#bye';
+    if (m || sbohem) {
+      // me86: deník může přijít i ze své vlastní domény (js/domeny.js)
+      var odkud = typeof window.nothingsDenikZAdresy === 'function' ? window.nothingsDenikZAdresy(document.referrer) : '';
+      history.replaceState(null, '', location.pathname + location.search);
+      if (m && odkud && odkud === m[1] && TVAR.test(m[1])) localStorage.setItem(KLIC, m[1]);
+      if (sbohem && odkud) localStorage.removeItem(KLIC);
+    }
+    jmeno = localStorage.getItem(KLIC) || '';
+  } catch (e) { jmeno = ''; }
+  if (!TVAR.test(jmeno)) return;
+  // me79: #moje řekne deníku, že přichází jeho vlastník. Deník si ověří přihlášení
+  // a když v prohlížeči chybí, pošle ho rovnou na přihlášení (jinak by zůstal návštěvníkem).
+  var hostDeniku = typeof window.nothingsHostDeniku === 'function' ? window.nothingsHostDeniku(jmeno) : jmeno + '.nothings.me';
+  var adresa = 'https://' + hostDeniku + '/#moje';
+  // Tlačítka „Start…" níž na stránce ještě nejsou načtená. Dokud se nepřepíšou, nejsou vidět,
+  // aby starý text neproblikl (po přepsání už jejich odkaz nevede na /start a pravidlo přestane platit).
+  try { var st = document.createElement('style'); st.textContent = 'a[href="/start"]{visibility:hidden}'; document.head.appendChild(st); } catch (e) {}
+  function uprav() {
+    // „Sign in" v menu už není potřeba
+    Array.prototype.slice.call(document.querySelectorAll('.menu a[href="/signin"]')).forEach(function (a) { a.style.display = 'none'; });
+    // všechna tlačítka „Start…" vedou do deníku
+    Array.prototype.slice.call(document.querySelectorAll('a[href="/start"]')).forEach(function (a) {
+      a.setAttribute('href', adresa);
+      // me163: v liště stačí krátce „My journal“
+      a.textContent = (a.classList.contains('tl-start') || (a.closest && a.closest('.menu'))) ? 'My journal' : 'Open my journal';
+      a.setAttribute('title', hostDeniku);
+    });
+    // me278: blog (jiná doména) se o deníku dozví z odkazu, ať má v menu taky „My journal“ a menu neposkakuje
+    Array.prototype.slice.call(document.querySelectorAll('a[href="https://blog.nothings.me/"]')).forEach(function (a) {
+      a.setAttribute('href', 'https://blog.nothings.me/#muj=' + jmeno);
+    });
+  }
+  uprav(); // menu je v dokumentu už teď, přepíše se dřív, než se vykreslí
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', uprav); // tlačítka níž na stránce
+})();
+</script>
+
+<main class="r-obal r-pod">
+<a class="r-zpet" href="/features">&larr; all features</a>
+<div class="f-uvod">
+<p class="stitek">posts</p>
+<h1>One small thing at a time.</h1>
+<p>Tap the pencil, put something in, and it becomes a card on your wall.</p>
+</div>
+<figure class="r-velky n-scena"><img src="/img/f-zed-489.webp" width="1600" height="1078" loading="lazy" decoding="async" alt="A real journal wall: a bar with a glass of beer, two cats asleep on a sofa, a film on the TV and a long note in a typewriter font, with collections above."></figure>
+
+<section class="r-oddil" id="what-you-can-put-in"><h2>What you can put in</h2><div>
+<ul class="f-druhy"><li><b>A photo.</b> Just the picture. <i>The sunset from the bus window.</i></li><li><b>A photo with words.</b> A picture, a title and a few lines, like a small blog post. <i>Grandma’s plum cake, finally right.</i></li><li><b>Just words.</b> A thought, a list, a note. <i>Things to fix this spring.</i></li><li><b>A quote.</b> Start with quotation marks and the card turns into a quote.</li><li><b>A link.</b> The card shows the page’s name and picture.</li><li><b>A video or a place.</b> A YouTube video or your own clip plays on the card, a place shows a little map.</li></ul>
+</div></section>
+
+<section class="r-oddil" id="writing"><h2>Writing</h2><div>
+<p>Headings, bold, italic, underline and strikethrough, coloured words and a soft highlighter. Lists, quotes and a thin divider line. Ghost text for the quiet lines of a list. Three fonts to choose from, and any size.</p>
+<p>Photos, videos and maps go right between the words. Select a few words and press the link button to turn them into a link. On a computer, grab the dots next to any line to drag it somewhere else, and move the toolbar wherever you like.</p>
+</div></section>
+
+<section class="r-oddil" id="how-the-wall-is-ordered"><h2>How the wall is ordered</h2><div>
+<p>Newest first, by the date of the post. You can change that date, so an old photo from last summer lands where it belongs, not on top.</p>
+<p>Pinned posts stay at the very top with a bigger card. Visitors can turn the order around to see the oldest first, or shuffle the whole wall for a change.</p>
+</div></section>
+
+<section class="r-oddil" id="how-a-card-looks"><h2>How a card looks</h2><div>
+<p>In Settings you choose whether a photo card shows the title and the start of the text, or only the photo with a small icon. Each post can choose for itself, too. A cover picture is used for the card and when you send a link.</p>
+<p>Give any card a soft colour. On a phone, photo cards show only the photo, and notes run across the full width, so they read like notes.</p>
+</div></section>
+
+<section class="r-oddil" id="finding-it-again"><h2>Finding it again</h2><div>
+<p>Stick a tag on anything, like <i>garden</i> or <i>kids</i>, and tap it later to see it all again. Tags are renamed or deleted in one place, and if you have many, only the most used ones wait up front.</p>
+<p>Keep posts in collections with an emoji of your choice, say Recipes or Trips. Search everything, or press / on a computer.</p>
+</div></section>
+
+<section class="r-oddil" id="reading-later"><h2>Reading later</h2><div>
+<p>Paste a link to an article and you keep a calm copy of it, without adverts, where you can mark the lines that matter. When one post links to another, the other one shows it.</p>
+</div></section>
+
+<section class="r-oddil" id="drafts-and-the-bin"><h2>Drafts and the bin</h2><div>
+<p>Not ready yet? Keep it as a draft only you can see, and press Publish when it feels right. The button confirms with ✓ Published.</p>
+<p>A deleted post goes to the bin first, so you can take it back.</p>
+</div></section>
+
+<section class="r-oddil" id="sharing-a-post"><h2>Sharing a post</h2><div>
+<p>Every post has its own short address and a Share button: on a phone it opens your share menu, on a computer it copies the link. There are no social media buttons, so nobody follows you around the web.</p>
+<p>If you want a post to be found on Google, give it your own title and description and see a small preview as you type. It shows up in search engines only when you turn them on in Settings.</p>
+</div></section>
+
+<div class="r-dalsi"><a class="r-zpet" href="/features">&larr; all features</a><a class="f-tl" href="/features/changes">Next: What changed</a></div>
+</main>
+
+<footer style="border-top: 1px solid #ede6d8">
+<div style="max-width: 1320px; margin: 0 auto; padding: 22px clamp(12px, 3vw, 36px) 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; line-height: 1.7; font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: #6b5d4b">
+<span data-pata-popis style="flex: 1 0 100%">nothings.me, an independent personal publishing project</span>
+<span><span data-pata-copyright>© 2026 Zoltán Kollárovič</span><span data-kontakt> · <a href="mailto:info@nothings.me" style="color: #6b5d4b; white-space: nowrap">info@nothings.me</a></span></span>
+<nav aria-label="Footer" data-pata-odkazy style="display: flex; flex-wrap: wrap; gap: 0 22px">
+<a href="https://blog.nothings.me/about" style="color: #6b5d4b; padding: 12px 0">about</a>
+<a href="/terms" style="color: #6b5d4b; padding: 12px 0">terms</a>
+<a href="/privacy" style="color: #6b5d4b; padding: 12px 0">privacy</a>
+<a href="/changes" style="color: #6b5d4b; padding: 12px 0">changes</a>
+<a href="/report" style="color: #6b5d4b; padding: 12px 0">report</a>
+<a href="https://blog.nothings.me/" style="color: #6b5d4b; padding: 12px 0">blog</a>
+<a href="https://github.com/Atheas1999/nothings" style="color: #6b5d4b; padding: 12px 0">code</a>
+</nav>
+</div>
+</footer>
+
+</div>
+<script>
+// Nabidka na telefonu: tlacitko ji otevre a zavre; zavre ji i klepnuti na odkaz, vedle nebo Esc.
+(function () {
+  var tl = document.getElementById('menu-tl'), menu = document.getElementById('menu');
+  if (!tl || !menu) return;
+  function nastav(otevrene) {
+    menu.classList.toggle('je-otevrene', otevrene);
+    tl.setAttribute('aria-expanded', otevrene ? 'true' : 'false');
+  }
+  tl.addEventListener('click', function () { nastav(tl.getAttribute('aria-expanded') !== 'true'); });
+  menu.addEventListener('click', function (e) { if (e.target.closest('a')) nastav(false); });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.lista')) nastav(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { nastav(false); } });
+})();
+</script>
+<script src="/js/kontakt.js?v=20261120me403" defer></script>
+<script src="/js/zvetseni.js?v=20261130me530" defer></script>
+<!-- me82: počítání návštěv stránek služby (Cloudflare Web Analytics, bez cookies). Jen tyhle stránky,
+     deníky uživatelů se neměří: aplikace deníku (app.html) tenhle kód nemá. -->
+<script type='module' async src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "9b6613bdf8bf4029a79ee89340c8ae86"}'></script>
+</body>
+</html>

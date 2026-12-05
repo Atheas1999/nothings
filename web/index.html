@@ -275,6 +275,8 @@ html{background:#fdfbf6}
 #top>main{flex:1}
 /* me384: místo pro posuvník vždy, ať se stránky služby při přechodu mezi sebou nehýbou do strany */
 html{scrollbar-gutter:stable}
+/* me558: on phones the footer links sit in a grid of four columns, so no link is left alone on the last row; me559: rows closer together. */
+@media (max-width: 480px) { [data-pata-odkazy] { display: grid !important; grid-template-columns: repeat(4, auto); justify-content: start; gap: 0 22px !important; } [data-pata-odkazy] a { padding: 5px 0 !important; } }
 </style>
 <script data-vlozeno="domeny.js">
 /* ============================================================
@@ -565,7 +567,7 @@ html{scrollbar-gutter:stable}
   pole.addEventListener('input', function () { var c = cisti(pole.value); if (c !== pole.value) pole.value = c; sirka(); maJmeno(); });
   maJmeno(); window.addEventListener('pageshow', function () { sirka(); maJmeno(); if (pole.value) { try { pole.dispatchEvent(new Event('input')); } catch (e) {} } });
   // me208: hned při psaní se ukáže, jestli je jméno volné (čtení denik/<jméno> a stara-jmena/<jméno> povolují pravidla komukoli)
-  var VYHRAZENA = ['js', 'netlify', 'start', 'app', 'index', 'admin', 'api', 'journals', 'pricing', 'terms', 'privacy', 'about', 'help', 'support', 'signin', 'login', 'signup', 'account', 'settings', 'blog', 'www', 'nothings', 'static', 'assets', 'u', 'denik', 'navod', 'robots', 'sitemap', 'favicon', 'manifest', 'root', 'administrator', 'moderator', 'refunds', 'mail', 'imap', 'pop3', 'smtp', 'webmail', 'autoconfig', 'autodiscover', 'dbadmin', 'ftp', 'ns1', 'ns2', 'cdn', 'email', 'status', 'dev', 'features', 'billing', 'payment', 'payments', 'pay', 'checkout', 'subscribe', 'subscription', 'security', 'secure', 'abuse', 'postmaster', 'hostmaster', 'webmaster', 'noreply', 'no-reply', 'contact', 'info', 'team', 'staff', 'official', 'auth', 'oauth', 'sso', 'password', 'verify', 'verification', 'news', 'press', 'legal', 'dmca', 'docs', 'download', 'downloads', 'shop', 'store', 'sign-in', 'log-in', 'sign-up', 'register', 'registration', 'premium', 'upgrade', 'invoice', 'invoices', 'paypal', 'stripe', 'paddle', 'google', 'firebase', 'cloudflare', 'nothingsme', 'owner', 'system', 'service', 'server', 'pop', 'mx', 'ns', 'ns3', 'ns4', 'vpn', 'img', 'images', 'media', 'files', 'upload', 'uploads', 'storage', 'backup', 'beta', 'staging', 'preview', 'localhost', 'well-known', 'report', 'changes'];
+  var VYHRAZENA = ['js', 'netlify', 'start', 'app', 'index', 'admin', 'api', 'journals', 'pricing', 'terms', 'privacy', 'about', 'help', 'support', 'signin', 'login', 'signup', 'account', 'settings', 'blog', 'www', 'nothings', 'static', 'assets', 'u', 'denik', 'navod', 'robots', 'sitemap', 'favicon', 'manifest', 'root', 'administrator', 'moderator', 'refunds', 'mail', 'imap', 'pop3', 'smtp', 'webmail', 'autoconfig', 'autodiscover', 'dbadmin', 'send', 'rsend', 'resend', 'ftp', 'ns1', 'ns2', 'cdn', 'email', 'status', 'dev', 'features', 'billing', 'payment', 'payments', 'pay', 'checkout', 'subscribe', 'subscription', 'security', 'secure', 'abuse', 'postmaster', 'hostmaster', 'webmaster', 'noreply', 'no-reply', 'contact', 'info', 'team', 'staff', 'official', 'auth', 'oauth', 'sso', 'password', 'verify', 'verification', 'news', 'press', 'legal', 'dmca', 'docs', 'download', 'downloads', 'shop', 'store', 'sign-in', 'log-in', 'sign-up', 'register', 'registration', 'premium', 'upgrade', 'invoice', 'invoices', 'paypal', 'stripe', 'paddle', 'google', 'firebase', 'cloudflare', 'nothingsme', 'owner', 'system', 'service', 'server', 'pop', 'mx', 'ns', 'ns3', 'ns4', 'vpn', 'img', 'images', 'media', 'files', 'upload', 'uploads', 'storage', 'backup', 'beta', 'staging', 'preview', 'localhost', 'well-known', 'report', 'changes'];
   var volne = document.getElementById('hero-volne'), kontrola = 0;
   // me443: věta o nothings stojí pod adresou; při psaní ji na stejném místě vystřídá zpráva o jménu
   var VETA = volne ? volne.textContent : '';
@@ -634,7 +636,7 @@ html{scrollbar-gutter:stable}
   } catch (e) {}
 })();
 </script>
-<script src="/js/sdilene.js?v=20261205me554" defer></script>
+<script src="/js/sdilene.js?v=20261205me572" defer></script>
 <script>
 /* Výřez na úvodní stránce: pár karet z deníků, které to dovolily, a z nothings.cz.
    Náhodný výběr, žádné pořadí podle oblíbenosti. Víc je na stránce /journals. */

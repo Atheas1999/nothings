@@ -49,6 +49,27 @@
   to = "/features.html"
   status = 200
 
+# me573: one page per main topic of Features
+[[redirects]]
+  from = "/features/posts"
+  to = "/features-posts.html"
+  status = 200
+
+[[redirects]]
+  from = "/features/changes"
+  to = "/features-changes.html"
+  status = 200
+
+[[redirects]]
+  from = "/features/pages"
+  to = "/features-pages.html"
+  status = 200
+
+[[redirects]]
+  from = "/features/settings"
+  to = "/features-settings.html"
+  status = 200
+
 [[redirects]]
   from = "/journals"
   to = "/journals.html"
@@ -186,6 +207,26 @@
     Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
+  for = "/features-posts.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/features-changes.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/features-pages.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/features-settings.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
   for = "/pricing.html"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
@@ -240,7 +281,7 @@
     # me231: naostro BEZ 'unsafe-inline' u skriptů. Vložené skripty stránek běží jen podle otisku (sha256),
     # zkušební režim me230. Po změně vloženého skriptu: node stavba/nastroje/csp-otisky.js web --zapis
     # (kontrola běží v pust-testy.sh). Skript Bot Fight Mode na denících pustí nonce, který přidává Worker.
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-NUteL9+Xj1GcRRduMbva955x0ePz0VFcuWB4gaLkXTA=' 'sha256-MWnqeNMisIwub4Pr3Zp/ByAmPAnEYTo6FsE2wya8H5w=' 'sha256-jTxsiqipcI7Ph4x/nmWdYW6ezvSMQQSlFIBOviIhOl4=' 'sha256-EXW/MJ1/AJVp0RrfkvY+50ATtKvIq49BO2767Lx/qII=' 'sha256-CzQDK7zgCIx1Exs+br3ZaAQejjz+xQY0QV69O2Km0MA=' 'sha256-gIIO/jmnoVhhM28YgCN+TnphxiQchR6xYtxDnb+FoxM=' 'sha256-oGqESr8NC1vv4NMvdT3uWByvPlEo0sqliFmtOfCfdA8=' 'sha256-ztHWYoQcM+QxPGOu/T5+ZOdnHk4VkMThp8GA52kKV4Q=' 'sha256-mUvPr/fs3Sq0BQrrkjYCnnY8HYjeov2Wx2HoWH9gSLs=' 'sha256-URAuM9TihtgRR5y73sPpQtVPwD69H5SkVaWxwmwgN84=' 'sha256-bdlShBvhHokeVzu8h1hpnL1h3LxJvJPBy01IMGiYGXI=' 'sha256-JPa9yLT6x0Dl0GBNY/b+IWpDPkiUe9Nk1O0V2zAP40Y=' 'sha256-H88dE7pcN6XqI0vZ/aEw4ZRKVWx+xdXwhMYWCwoZgN4=' 'sha256-bgbO6ud4K6c9O2Utq5RImdiwNguBNUe5+Jbu9yD8nag=' 'sha256-EXxzJZPGhjgfnwA6asNd7WLN2Bpo8aG5stsAeGjMEzA=' 'sha256-AXCcxgPWfcG0a5KZ5AcTCBJO8hvuaK0hJ76ZT5P+QoQ=' 'sha256-aKXm96gscMa6Qw71uc0DIL8RsSSXQpGvJMiMDOGB43w=' 'sha256-1eY0ZBUZvm5hZRUjHhMtCLCrCSsq3q+7Jzz25xO5GV0=' 'sha256-m91BGfsFEcG0bdVQ370zXkhbZXDFKrOKw6lPgutbUEo=' 'sha256-T1PZo1GoFRgdrGglOXXjiqOTMxdGdlsTtIeDs7PAAlI=' 'sha256-XoVhG96ZAr6TFEkGlUGK5B0U6WYNd4xvpkpoGLzygyA=' https://www.gstatic.com https://static.cloudflareinsights.com https://www.google.com https://apis.google.com https://challenges.cloudflare.com https://cdn.paddle.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com https://noembed.com https://open.spotify.com https://wsrv.nl https://cloudflareinsights.com https://*.paddle.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://mapy.cz https://*.mapy.cz https://mapy.com https://*.mapy.com https://www.google.com https://recaptcha.google.com https://nothings-me.firebaseapp.com https://challenges.cloudflare.com https://buy.paddle.com https://sandbox-buy.paddle.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; script-src-attr 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-7PVJxM/W/eDvMPf3Ai3VmyRgw3y0iz3xxm7bHFBzIiQ=' 'sha256-MWnqeNMisIwub4Pr3Zp/ByAmPAnEYTo6FsE2wya8H5w=' 'sha256-zva4UjJmAyufxFI72jWK8FgnX8gLzjjDJNuW4SmyfVs=' 'sha256-EXW/MJ1/AJVp0RrfkvY+50ATtKvIq49BO2767Lx/qII=' 'sha256-CzQDK7zgCIx1Exs+br3ZaAQejjz+xQY0QV69O2Km0MA=' 'sha256-gIIO/jmnoVhhM28YgCN+TnphxiQchR6xYtxDnb+FoxM=' 'sha256-oGqESr8NC1vv4NMvdT3uWByvPlEo0sqliFmtOfCfdA8=' 'sha256-ztHWYoQcM+QxPGOu/T5+ZOdnHk4VkMThp8GA52kKV4Q=' 'sha256-mUvPr/fs3Sq0BQrrkjYCnnY8HYjeov2Wx2HoWH9gSLs=' 'sha256-URAuM9TihtgRR5y73sPpQtVPwD69H5SkVaWxwmwgN84=' 'sha256-bdlShBvhHokeVzu8h1hpnL1h3LxJvJPBy01IMGiYGXI=' 'sha256-JPa9yLT6x0Dl0GBNY/b+IWpDPkiUe9Nk1O0V2zAP40Y=' 'sha256-H88dE7pcN6XqI0vZ/aEw4ZRKVWx+xdXwhMYWCwoZgN4=' 'sha256-e+kfeAxB4FDIdIdLPqJFO+mGJxybAV8GNR/4MvcUfrE=' 'sha256-EXxzJZPGhjgfnwA6asNd7WLN2Bpo8aG5stsAeGjMEzA=' 'sha256-AXCcxgPWfcG0a5KZ5AcTCBJO8hvuaK0hJ76ZT5P+QoQ=' 'sha256-aKXm96gscMa6Qw71uc0DIL8RsSSXQpGvJMiMDOGB43w=' 'sha256-1eY0ZBUZvm5hZRUjHhMtCLCrCSsq3q+7Jzz25xO5GV0=' 'sha256-m91BGfsFEcG0bdVQ370zXkhbZXDFKrOKw6lPgutbUEo=' 'sha256-JStN8k/7F7cvB6GaFOEeUCZxWbjxCnvMZZfAZV9imAY=' 'sha256-XoVhG96ZAr6TFEkGlUGK5B0U6WYNd4xvpkpoGLzygyA=' https://www.gstatic.com https://static.cloudflareinsights.com https://www.google.com https://apis.google.com https://challenges.cloudflare.com https://cdn.paddle.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com https://noembed.com https://open.spotify.com https://wsrv.nl https://cloudflareinsights.com https://*.paddle.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://mapy.cz https://*.mapy.cz https://mapy.com https://*.mapy.com https://www.google.com https://recaptcha.google.com https://nothings-me.firebaseapp.com https://challenges.cloudflare.com https://buy.paddle.com https://sandbox-buy.paddle.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; script-src-attr 'none'"
 
 # me229: kontakt pro hlášení bezpečnostních chyb (RFC 9116). Expires obnovit nejpozději 17. 11. 2027.
 [[headers]]

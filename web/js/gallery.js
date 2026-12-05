@@ -1018,6 +1018,22 @@ function useJednaRada(klic, popisek) {
   }, otevreno ? T("méně") : (skryto > 0 ? '+' + skryto : '+')) : null;
   return { ref, tlacitko, vnejsi: " mym-rada1" + (pretika ? " pretika" : "") + (otevreno ? " otevreno" : ""), vnitrni: "mym-rada1-in" + (otevreno ? " otevreno" : "") + (posuv ? " posuv-" + posuv : "") };
 }
+// me566: first steps for the owner of a new journal. Shown above the posts until all four
+// are done or the owner closes it. Done states and actions come from app.js (prvniKroky).
+function PrvniKroky({ kroky, onZavri }) {
+  const h = React.createElement;
+  return h("section", { className: "pk", "aria-label": T("První kroky") },
+    h("button", { type: "button", className: "pk-zavri", onClick: onZavri, "aria-label": T("Skrýt první kroky"), title: T("Skrýt") },
+      h("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", "aria-hidden": "true" }, h("path", { d: "M6 6l12 12M18 6L6 18" }))),
+    h("p", { className: "pk-nadpis" }, DENIK ? T("Vítej, ") + DENIK + "." : T("Vítej.")),
+    h("p", { className: "pk-pod" }, T("Pár drobností na začátek.")),
+    h("ul", { className: "pk-seznam" }, kroky.map(k => h("li", { key: k.id, className: k.hotovo ? "je-hotovo" : "" },
+      h("span", { className: "pk-znak", "aria-hidden": "true" }, k.hotovo ? h("svg", { width: 11, height: 11, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 3, strokeLinecap: "round", strokeLinejoin: "round" }, h("path", { d: "M5 12l5 5 9-10" })) : null),
+      h("span", { className: "pk-text" }, k.text, k.hotovo ? h("span", { className: "sr-only" }, " (" + T("hotovo") + ")") : null),
+      k.hotovo ? null : h("button", { type: "button", className: "pk-akce", onClick: k.akce }, k.tlacitko)))),
+    h("p", { className: "pk-pozn" }, T("Vidíš to jen ty. Až bude hotovo, zmizí to."))
+  );
+}
 function JournalPanel({
   otevritKos = false,
   onKosOtevren,
@@ -1060,7 +1076,8 @@ function JournalPanel({
   onSaveCredo,
   onMediaRatio,
   onOptimize,
-  onBackup
+  onBackup,
+  prvniKroky = null
 }) {
   const camRef = useRef(null);
   const galRef = useRef(null);
@@ -1221,7 +1238,12 @@ function JournalPanel({
   const cols = collections || [];
   const inCol = (e, c) => !!c && (c.excludeIds || []).indexOf(e.id) === -1 && ((c.entryIds || []).indexOf(e.id) !== -1 || (e.tags || []).some(t => (c.tags || []).some(ct => _norm(ct) === _norm(t))));
   const activeColObj = activeCol ? cols.find(c => c.id === activeCol) : null;
-  const colBase = activeColObj ? list.filter(e => inCol(e, activeColObj)) : list;
+  // me569: posts in a collection marked "only on pages" stay out of the journal itself.
+  // They show only inside that collection (for the owner) and in Posts blocks on pages.
+  const skryteKol = cols.filter(c => c.jenStranky === true);
+  const jenNaStrankach = e => skryteKol.some(c => inCol(e, c));
+  const colsVRade = canEdit ? cols : cols.filter(c => c.jenStranky !== true);
+  const colBase = activeColObj ? list.filter(e => inCol(e, activeColObj)) : (skryteKol.length ? list.filter(e => !jenNaStrankach(e)) : list);
   // tagy: nabídka jen z aktuální základny (celý journal, nebo jen otevřená kolekce)
   const allTags = [];
   const tagCount = {};
@@ -1727,6 +1749,7 @@ function JournalPanel({
     onStranky && /*#__PURE__*/React.createElement("button", { onClick: () => { setShowMobileMenu(false); onStranky(); } }, T("Upravit stránky")), // me518: ne „Pages“, to je odkaz na seznam stránek
     canEdit && /*#__PURE__*/React.createElement("button", { onClick: () => { setShowMobileMenu(false); setShowTrash(true); } }, T("Koš") + (deletedList.length ? " (" + deletedList.length + ")" : "")),
     user && onBackup && /*#__PURE__*/React.createElement("button", { onClick: () => { setShowMobileMenu(false); onBackup(); } }, T("St\xE1hnout z\xE1lohu")),
+    canEdit && lzeNaPlochu() && /*#__PURE__*/React.createElement("button", { className: "mym-menu-plocha", onClick: () => { setShowMobileMenu(false); naPlochu(); } }, T("Přidat na plochu")),
     user && /*#__PURE__*/React.createElement("button", { className: "mym-menu-odhlasit", onClick: () => { setShowMobileMenu(false); onSignOut(); } }, T("Odhlásit")),
     !user && onSignIn && ukazPrihlaseni() && /*#__PURE__*/React.createElement("button", { className: "mym-menu-prihlasit", onClick: () => { setShowMobileMenu(false); onSignIn(); } }, T("Přihlásit"))
   ),
@@ -1809,14 +1832,15 @@ function JournalPanel({
     accept: "image/*",
     onChange: onPickGal,
     className: "hidden"
-  })), (list.length > 0 && (cols.length > 0 || (canEdit && selMode) || krajZamichat || krajStitky)) && /*#__PURE__*/React.createElement("div", {
+  })), (list.length > 0 && (colsVRade.length > 0 || (canEdit && selMode) || krajZamichat || krajStitky)) && /*#__PURE__*/React.createElement("div", {
     className: "mym-colbar ma-kraje" + radaKol.vnejsi
   }, krajZamichat && /*#__PURE__*/React.createElement("button", { type: "button", onClick: () => setShuffleN(n => n + 1), title: T("Zam\xEDchat pořad\xED"), "aria-label": T("Zam\xEDchat pořad\xED"), className: "mym-kraj" },
     /*#__PURE__*/React.createElement("svg", { width: 17, height: 17, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("path", { d: "M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22" }), /*#__PURE__*/React.createElement("path", { d: "m18 2 4 4-4 4" }), /*#__PURE__*/React.createElement("path", { d: "M2 6h1.9c1.5 0 2.9.9 3.6 2.2" }), /*#__PURE__*/React.createElement("path", { d: "M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8" }), /*#__PURE__*/React.createElement("path", { d: "m18 14 4 4-4 4" }))),
-  /*#__PURE__*/React.createElement("div", { className: radaKol.vnitrni, ref: radaKol.ref }, /*#__PURE__*/React.createElement("span", { className: "mym-colbar-lbl" }, T("Kolekce")), cols.map(c => /*#__PURE__*/React.createElement("button", {
+  /*#__PURE__*/React.createElement("div", { className: radaKol.vnitrni, ref: radaKol.ref }, /*#__PURE__*/React.createElement("span", { className: "mym-colbar-lbl" }, T("Kolekce")), colsVRade.map(c => /*#__PURE__*/React.createElement("button", {
     key: c.id,
     onClick: () => { setColActionMenu(false); setColCreateMenu(false); setManageCol(false); setActiveCol(activeCol === c.id ? null : c.id); },
-    className: "mym-colchip" + (activeCol === c.id ? " on" : "")
+    className: "mym-colchip" + (activeCol === c.id ? " on" : "") + (c.jenStranky === true ? " jen-stranky" : ""),
+    title: c.jenStranky === true ? T("Jen na stránkách, v deníku se neukazuje") : undefined
   }, emojiKolekce(c.emoji) ? /*#__PURE__*/React.createElement("span", { className: "mym-colemoji", "aria-hidden": "true" }, emojiKolekce(c.emoji)) : /*#__PURE__*/React.createElement("svg", { className: "mym-colfolder", width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" }, /*#__PURE__*/React.createElement("path", { d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" })), /*#__PURE__*/React.createElement("span", { className: "mym-colname" }, c.name))), cols.length === 0 && !selMode && canEdit && /*#__PURE__*/React.createElement("span", { className: "mym-colempty" }, T("zat\xEDm ž\xE1dn\xE9 – přidej přes ＋")), canEdit && /*#__PURE__*/React.createElement("button", {
     className: "mym-coliconbtn",
     title: selMode ? T("Zrušit výběr") : T("Přidat příspěvky do kolekce"),
@@ -1853,15 +1877,24 @@ function JournalPanel({
     className: "mym-tagclear h-7 px-2 text-[12px] font-semibold text-faint hover:text-ink transition-colors"
   }, T("× Zrušit filtr"))), radaTag.tlacitko), syncState === 'error' && /*#__PURE__*/React.createElement("div", {
     className: "mb-8 text-[12px] text-red-500 font-semibold text-center"
-  }, '⚠ Synchronizace selhala (' + (syncErr || '?') + ')'), list.length === 0 && syncState === 'load' && /*#__PURE__*/React.createElement("div", {
+  }, '⚠ Synchronizace selhala (' + (syncErr || '?') + ')'), prvniKroky && canEdit && /*#__PURE__*/React.createElement(PrvniKroky, {
+    onZavri: prvniKroky.onZavri,
+    kroky: [
+      { id: 'fotka', hotovo: prvniKroky.fotka, text: T("Přidej první fotku"), tlacitko: T("Přidat fotku"), akce: () => galRef.current && galRef.current.click() },
+      { id: 'text', hotovo: prvniKroky.text, text: T("Napiš pár slov"), tlacitko: T("Napsat"), akce: onNew },
+      { id: 'citat', hotovo: prvniKroky.citat, text: T("Přidej nahoru svůj citát"), tlacitko: T("Přidat citát"), akce: prvniKroky.onCitat },
+      { id: 'stranka', hotovo: prvniKroky.stranka, text: T("Založ stránku About"), tlacitko: T("Založit"), akce: prvniKroky.onStranka },
+      { id: 'zmeny', hotovo: prvniKroky.zmeny, text: T("Zapni stránku What changed"), tlacitko: T("Zapnout"), akce: prvniKroky.onZmeny }
+    ].concat(prvniKroky.plochaJde ? [{ id: 'plocha', hotovo: prvniKroky.plocha, text: T("Dej si deník na plochu telefonu"), tlacitko: T("Přidat"), akce: prvniKroky.onPlocha }] : [])
+  }), list.length === 0 && syncState === 'load' && /*#__PURE__*/React.createElement("div", {
     className: "mym-empty mym-nacitam text-faint text-[14px]"
-  }, T("Nač\xEDt\xE1m z\xE1znamy…")), list.length === 0 && syncState !== 'load' && /*#__PURE__*/React.createElement("div", {
+  }, T("Nač\xEDt\xE1m z\xE1znamy…")), list.length === 0 && syncState !== 'load' && !prvniKroky && /*#__PURE__*/React.createElement("div", {
     className: "mym-empty"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "text-[15px] text-ink mb-1.5"
-  }, T("Zat\xEDm ž\xE1dn\xFD z\xE1znam")), /*#__PURE__*/React.createElement("div", {
+    className: canEdit ? "text-[15px] text-ink mb-1.5" : "mym-empty-nadpis"
+  }, canEdit ? T("Zat\xEDm ž\xE1dn\xFD z\xE1znam") : T("Deník teprve začíná.")), /*#__PURE__*/React.createElement("div", {
     className: "text-[13px] text-faint"
-  }, recoveryCount > 0 ? (T('Byla nalezena z\xE1loha (') + recoveryCount + T(' z\xE1znamů).')) : T("Z\xE1znam vytvoř\xEDš tlač\xEDtkem nahoře.")), recoveryCount > 0 && onRecover && /*#__PURE__*/React.createElement("button", {
+  }, recoveryCount > 0 ? (T('Byla nalezena z\xE1loha (') + recoveryCount + T(' z\xE1znamů).')) : canEdit ? T("Z\xE1znam vytvoř\xEDš tlač\xEDtkem nahoře.") : T("Zastav se zase brzy.")), recoveryCount > 0 && onRecover && /*#__PURE__*/React.createElement("button", {
     className: "mym-recover-btn",
     onClick: onRecover
   }, T("Obnovit z m\xEDstn\xED z\xE1lohy"))), list.length > 0 && filtered.length === 0 && /*#__PURE__*/React.createElement("div", {
@@ -4141,6 +4174,11 @@ function MenuStranek({ stranky, aktivni, onStranka, label = T('Stránky'), navic
   ));
 }
 
+// me561: „Přidat na plochu“ v menu vlastníka. Jen na telefonu a tabletu, jen když deník neběží z plochy
+// a prohlížeč to umí (logika je v js/instalace.js). Na počítači se položka neukáže.
+function lzeNaPlochu() { try { return !!(window.nothingsInstalace && window.nothingsInstalace.dostupna()); } catch (e) { return false; } }
+function naPlochu() { try { window.nothingsInstalace && window.nothingsInstalace.spust(); } catch (e) {} }
+
 // me521: menu vlastníka (≡) je na všech stránkách deníku stejné jako na hlavní (Nastavení, stránky, koš, záloha, odhlášení).
 // Dřív ho měla jen hlavní stránka a na stránku Nastavení se šlo jen přes logo.
 function MenuVlastnika({ vlastnik, stranky = [], onStranka, aktivni = null }) {
@@ -4173,6 +4211,7 @@ function MenuVlastnika({ vlastnik, stranky = [], onStranka, aktivni = null }) {
         v.onStranky && /*#__PURE__*/React.createElement("button", aktivni === 'stranky' ? { className: "aktivni", "aria-current": "page", onClick: pak(null) } : { onClick: pak(v.onStranky) }, T("Upravit stránky")),
         v.onKos && /*#__PURE__*/React.createElement("button", { onClick: pak(v.onKos) }, T("Koš")),
         v.onBackup && /*#__PURE__*/React.createElement("button", { onClick: pak(v.onBackup) }, T("St\xE1hnout z\xE1lohu")),
+        lzeNaPlochu() && /*#__PURE__*/React.createElement("button", { className: "mym-menu-plocha", onClick: pak(naPlochu) }, T("Přidat na plochu")),
         v.onSignOut && /*#__PURE__*/React.createElement("button", { className: "mym-menu-odhlasit", onClick: pak(v.onSignOut) }, T("Odhlásit"))
       ),
       v.onNew && /*#__PURE__*/React.createElement("button", { className: "primary jen-uzke", onClick: pak(v.onNew) }, T("+ Nový záznam"))
@@ -4184,7 +4223,159 @@ function MenuVlastnika({ vlastnik, stranky = [], onStranka, aktivni = null }) {
 
 // Zobrazení jedné vlastní stránky. Dostane hotový objekt stránky, takže je jedno,
 // jestli jde o „O projektu“, „Ke stažení“ nebo cokoli, co si správce založil sám.
-function AboutPage({ stranka, canEdit, user, vlastnik = null, upravitHned = false, onKonecUprav = null, onDoKose = null, onSave, onHome, onSignIn, onSignInPriprav, onSignOut, menuStranky = [], onStranka, jazyk = 'cs', onJazyk, extra = null }) {
+// me569: POSTS BLOCK ON A PAGE. The page HTML keeps only a placeholder
+// <div class="rte-karty" contenteditable="false" data-kol="<collection id>" | data-stitek="<tag>" data-pocet="12">.
+// The cards are drawn from the journal's own posts each time the page is shown, so they stay current.
+const KARTY_POCTY = [3, 6, 9, 12, 24];
+const KARTY_NEJVIC = 24;
+const _nk = s => String(s || '').trim().toLowerCase();
+const vKolekciKarty = (e, c) => !!c && (c.excludeIds || []).indexOf(e.id) === -1
+  && ((c.entryIds || []).indexOf(e.id) !== -1 || (e.tags || []).some(t => (c.tags || []).some(ct => _nk(ct) === _nk(t))));
+const cistyStitekKaret = v => String(v || '').replace(/^#+/, '').replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+const pocetKaret = v => { const n = parseInt(v, 10); return n >= 1 && n <= KARTY_NEJVIC ? n : 12; };
+// me571: hand-picked posts, in the order they were picked (data-ids="id1,id2,…")
+const idsKaret = v => String(v || '').split(',').map(x => x.trim()).filter(x => /^[a-z0-9_-]{1,80}$/i.test(x)).filter((x, i, a) => a.indexOf(x) === i).slice(0, KARTY_NEJVIC);
+function prispevkyBloku(blok, zaznamy, kolekce) {
+  const kol = blok.getAttribute('data-kol') || '';
+  const stitek = cistyStitekKaret(blok.getAttribute('data-stitek'));
+  const verejne = (zaznamy || []).filter(e => e && !e.deleted && !e.purged && !e.koncept && !e.meta && !e.page);
+  let vyber = [];
+  const ids = idsKaret(blok.getAttribute('data-ids'));
+  if (ids.length || blok.hasAttribute('data-ids')) return ids.map(id => verejne.find(e => e.id === id)).filter(Boolean);
+  if (kol) { const c = (kolekce || []).find(x => x.id === kol); vyber = c ? verejne.filter(e => vKolekciKarty(e, c)) : []; }
+  else if (stitek) vyber = verejne.filter(e => (e.tags || []).some(t => _nk(t) === _nk(stitek)));
+  return vyber.sort((a, b) => a.date > b.date ? -1 : a.date < b.date ? 1 : (b.createdAt || 0) - (a.createdAt || 0));
+}
+function popisBlokuKaret(blok, kolekce) {
+  if (blok.hasAttribute('data-ids')) { const n = idsKaret(blok.getAttribute('data-ids')).length; return n + ' ' + (n === 1 ? T('vybraný') : T('vybrané')); }
+  const kol = blok.getAttribute('data-kol') || '';
+  if (kol) { const c = (kolekce || []).find(x => x.id === kol); return c ? c.name : T('smazaná kolekce'); }
+  const st = cistyStitekKaret(blok.getAttribute('data-stitek'));
+  return st ? '#' + st : '';
+}
+// Draws the cards into every Posts block inside `koren`. Text goes in through textContent only.
+function vykresliKarty(koren, zaznamy, kolekce, onOtevri, vlastnik, vEditoru) {
+  if (!koren) return;
+  Array.from(koren.querySelectorAll('.rte-karty')).forEach(blok => {
+    const vse = prispevkyBloku(blok, zaznamy, kolekce);
+    const pocet = blok.hasAttribute('data-ids') ? KARTY_NEJVIC : pocetKaret(blok.getAttribute('data-pocet'));
+    blok.textContent = '';
+    blok.classList.add('je-vykreslene');
+    blok.classList.remove('je-prazdne');
+    // me570: in the editor the block shows a live preview with a small caption; clicking it opens the settings
+    if (vEditoru) { const c = document.createElement('div'); c.className = 'karty-popisek'; c.textContent = T('Příspěvky') + ': ' + popisBlokuKaret(blok, kolekce) + ' · ' + T('klikni pro změnu'); blok.appendChild(c); }
+    if (!vse.length) {
+      if (vlastnik) {
+        const p = document.createElement('p'); p.className = 'karty-prazdne';
+        const ma = blok.hasAttribute('data-ids') || blok.hasAttribute('data-kol') || blok.hasAttribute('data-stitek');
+        p.textContent = ma ? T('Vybrané příspěvky tu zatím nejsou (smazané nebo v konceptech).') : T('Zatím tu nejsou vybrané příspěvky. V úpravách stránky klikni sem a vyber je.');
+        blok.appendChild(p);
+      }
+      else blok.classList.add('je-prazdne');
+      return;
+    }
+    const mrizka = document.createElement('div');
+    mrizka.className = 'karty-mrizka';
+    const karta = e => {
+      const a = document.createElement('a');
+      a.className = 'karta-str';
+      const slug = typeof e.slug === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(e.slug) ? e.slug : '';
+      a.href = slug ? adresaDeniku('/' + slug) : adresaDeniku('/') + '#journal/' + encodeURIComponent(e.id);
+      a.addEventListener('click', ev => {
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;
+        ev.preventDefault();
+        if (onOtevri) onOtevri(e.id);
+      });
+      const src = cardImg(e, journalMedia(e.notes));
+      if (/^https:\/\//i.test(src)) {
+        const img = document.createElement('img');
+        img.className = 'karta-str-foto';
+        img.src = src; img.alt = String(e.title || ''); img.loading = 'lazy'; img.decoding = 'async';
+        a.appendChild(img);
+      } else a.classList.add('bez-fotky');
+      const nazev = String(e.title || '').trim();
+      if (nazev) { const h = document.createElement('span'); h.className = 'karta-str-nazev'; h.textContent = nazev; a.appendChild(h); }
+      const text = String(e.notes || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+      if (text) { const t = document.createElement('span'); t.className = 'karta-str-text'; t.textContent = text.length > 140 ? text.slice(0, 137).replace(/\s+\S*$/, '') + '…' : text; a.appendChild(t); }
+      return a;
+    };
+    vse.slice(0, pocet).forEach(e => mrizka.appendChild(karta(e)));
+    blok.appendChild(mrizka);
+    if (vse.length > pocet && !vEditoru) {
+      const dal = document.createElement('button');
+      dal.type = 'button';
+      dal.className = 'karty-dalsi';
+      dal.textContent = T('Ukázat další') + ' (' + (vse.length - pocet) + ')';
+      dal.addEventListener('click', () => { vse.slice(pocet, pocet + 48).forEach(e => mrizka.appendChild(karta(e))); dal.remove(); });
+      blok.appendChild(dal);
+    }
+  });
+}
+// me570: the editor shows real cards inside each block; before saving, each block goes back to its placeholder.
+function htmlKUlozeni(ed, kolekce) {
+  if (!ed) return '';
+  const kopie = ed.cloneNode(true);
+  Array.from(kopie.querySelectorAll('.rte-karty')).forEach(b => {
+    b.classList.remove('je-vykreslene', 'je-prazdne');
+    b.textContent = '';
+    const sp = document.createElement('span');
+    sp.textContent = T('Příspěvky') + ': ' + popisBlokuKaret(b, kolekce);
+    b.appendChild(sp);
+  });
+  return kopie.innerHTML;
+}
+// The placeholder as it sits in the editor (and in the saved HTML).
+function blokKaret(volba, kolekce) {
+  const b = document.createElement('div');
+  b.className = 'rte-karty';
+  b.setAttribute('contenteditable', 'false');
+  b.setAttribute('data-ids', idsKaret((volba.ids || []).join(',')).join(','));
+  const s = document.createElement('span');
+  s.textContent = T('Příspěvky') + ': ' + popisBlokuKaret(b, kolekce);
+  b.appendChild(s);
+  return b;
+}
+function DialogKaret({ volba, zaznamy, onHotovo, onOdebrat, onZavri }) {
+  const [vybrane, setVybrane] = useState(() => (volba && volba.ids) || []);
+  const [hledat, setHledat] = useState('');
+  const [chyba, setChyba] = useState('');
+  useEffect(() => {
+    const esc = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onZavri(); } };
+    document.addEventListener('keydown', esc, true);
+    return () => document.removeEventListener('keydown', esc, true);
+  }, []);
+  const textZaznamu = e => String(e.notes || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const bezDiak = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const vse = (zaznamy || []).filter(e => e && !e.deleted && !e.purged && !e.koncept && !e.meta && !e.page)
+    .sort((a, b) => a.date > b.date ? -1 : a.date < b.date ? 1 : (b.createdAt || 0) - (a.createdAt || 0));
+  const q = bezDiak(hledat.trim());
+  const videt = (q ? vse.filter(e => bezDiak((e.title || '') + ' ' + textZaznamu(e) + ' ' + (e.tags || []).join(' ')).indexOf(q) !== -1) : vse).slice(0, 200);
+  const prepni = id => { setChyba(''); setVybrane(v => v.indexOf(id) !== -1 ? v.filter(x => x !== id) : v.length >= KARTY_NEJVIC ? v : v.concat(id)); };
+  const hotovo = () => { if (!vybrane.length) { setChyba(T('Vyber aspoň jeden příspěvek.')); return; } onHotovo({ ids: vybrane }); };
+  return /*#__PURE__*/React.createElement("div", { className: "karty-dlg-ov", onMouseDown: e => { if (e.target === e.currentTarget) onZavri(); } },
+    /*#__PURE__*/React.createElement("div", { className: "karty-dlg karty-dlg-vyber", role: "dialog", "aria-modal": "true", "aria-label": T("Příspěvky na stránce") },
+      /*#__PURE__*/React.createElement("h3", null, T("Příspěvky na stránce")),
+      /*#__PURE__*/React.createElement("p", { className: "karty-dlg-uvod" }, T("Klikni na příspěvky, které chceš na stránce. Ukážou se v pořadí, v jakém je vybereš.")),
+      /*#__PURE__*/React.createElement("input", { type: "search", className: "karty-dlg-hledat", value: hledat, placeholder: T("Najít příspěvek…"), "aria-label": T("Najít příspěvek…"), onChange: e => setHledat(e.target.value) }),
+      /*#__PURE__*/React.createElement("div", { className: "karty-dlg-seznam" },
+        videt.length ? videt.map(e => {
+          const poradi = vybrane.indexOf(e.id);
+          const src = cardImg(e, journalMedia(e.notes));
+          const nazev = String(e.title || '').trim() || textZaznamu(e).slice(0, 80) || e.date;
+          return /*#__PURE__*/React.createElement("button", { key: e.id, type: "button", className: "karty-dlg-polozka" + (poradi !== -1 ? " on" : ""), "aria-pressed": poradi !== -1 ? "true" : "false", onClick: () => prepni(e.id) },
+            /^https:\/\//i.test(src) ? /*#__PURE__*/React.createElement("img", { src: src, alt: "", loading: "lazy" }) : /*#__PURE__*/React.createElement("span", { className: "karty-dlg-bezfoto", "aria-hidden": "true" }, "T"),
+            /*#__PURE__*/React.createElement("span", { className: "karty-dlg-nazev" }, nazev),
+            /*#__PURE__*/React.createElement("span", { className: "karty-dlg-cislo" }, poradi !== -1 ? String(poradi + 1) : ""));
+        }) : /*#__PURE__*/React.createElement("p", { className: "karty-dlg-pozn" }, q ? T("Nic takového tu není.") : T("Zatím tu nejsou žádné příspěvky."))),
+      /*#__PURE__*/React.createElement("p", { className: "karty-dlg-stav" }, T("Vybráno") + ': ' + vybrane.length + (vybrane.length >= KARTY_NEJVIC ? ' (' + T('víc nejde') + ')' : '')),
+      chyba && /*#__PURE__*/React.createElement("p", { className: "karty-dlg-chyba" }, chyba),
+      /*#__PURE__*/React.createElement("div", { className: "karty-dlg-akce" },
+        onOdebrat && /*#__PURE__*/React.createElement("button", { type: "button", className: "karty-dlg-odebrat", onClick: onOdebrat }, T("Odebrat")),
+        /*#__PURE__*/React.createElement("button", { type: "button", onClick: onZavri }, T("Zrušit")),
+        /*#__PURE__*/React.createElement("button", { type: "button", className: "karty-dlg-hlavni", onClick: hotovo }, volba ? T("Uložit") : T("Vložit")))));
+}
+
+function AboutPage({ stranka, canEdit, user, vlastnik = null, upravitHned = false, onKonecUprav = null, onDoKose = null, onSave, onHome, onSignIn, onSignInPriprav, onSignOut, menuStranky = [], onStranka, jazyk = 'cs', onJazyk, extra = null , zaznamy = [], kolekce = [], onOtevriZaznam = null}) {
   const s = stranka || {};
   // Když je zapnutá angličtina a stránka má anglickou verzi, ukáže se ta.
   const title = s.nazev || T('Stránka');
@@ -4199,6 +4390,43 @@ function AboutPage({ stranka, canEdit, user, vlastnik = null, upravitHned = fals
   const [saving, setSaving] = useState(false);
   const [hotovo, setHotovo] = useState(null); // me542: po uložení tlačítko chvíli ukáže Uloženo / Zveřejněno, pak se editor zavře
   const [error, setError] = useState('');
+  // me569: Posts block. dlgKaret = { blok: existing placeholder or null, volba }
+  const [dlgKaret, setDlgKaret] = useState(null);
+  const telo = useRef(null);
+  const stitkyDeniku = (() => {
+    const m = {};
+    (zaznamy || []).forEach(e => { if (e && !e.deleted && !e.koncept) (e.tags || []).forEach(t => { const k = _nk(t); if (k) { if (!m[k]) m[k] = { t: t, n: 0 }; m[k].n++; } }); });
+    return Object.keys(m).map(k => m[k]).sort((a, b) => b.n - a.n || a.t.localeCompare(b.t, 'cs')).map(x => x.t);
+  })();
+  const klicKaret = (zaznamy || []).length + '|' + (zaznamy || []).reduce((m, e) => Math.max(m, e.updatedAt || 0), 0) + '|' + JSON.stringify((kolekce || []).map(c => [c.id, c.name, c.entryIds, c.tags, c.excludeIds]));
+  useEffect(() => {
+    if (editing || !telo.current) return;
+    vykresliKarty(telo.current, zaznamy, kolekce, onOtevriZaznam, canEdit);
+  }, [editing, html, klicKaret, canEdit]);
+  useEffect(() => {
+    if (editing && bodyRef.current) vykresliKarty(bodyRef.current, zaznamy, kolekce, null, true, true);
+  }, [editing, klicKaret]);
+  // In the editor a click on a placeholder opens it for changes.
+  useEffect(() => {
+    if (!editing || !bodyRef.current) return;
+    const ed = bodyRef.current;
+    const klik = ev => {
+      const b = ev.target && ev.target.closest ? ev.target.closest('.rte-karty') : null;
+      if (!b || !ed.contains(b)) return;
+      ev.preventDefault();
+      setDlgKaret({ blok: b, volba: { ids: b.hasAttribute('data-ids') ? idsKaret(b.getAttribute('data-ids')) : prispevkyBloku(b, zaznamy, kolekce).slice(0, pocetKaret(b.getAttribute('data-pocet'))).map(e => e.id) } });
+    };
+    ed.addEventListener('click', klik);
+    return () => ed.removeEventListener('click', klik);
+  }, [editing]);
+  const hotovoKaret = volba => {
+    const novy = blokKaret(volba, kolekce);
+    if (dlgKaret && dlgKaret.blok && dlgKaret.blok.parentNode) dlgKaret.blok.replaceWith(novy);
+    else if (bodyRef.current) kamVlozit.current = vlozBlok(bodyRef.current, novy, kamVlozit.current);
+    if (bodyRef.current) vykresliKarty(bodyRef.current, zaznamy, kolekce, null, true, true);
+    setDlgKaret(null);
+  };
+  const odebratKarty = () => { if (dlgKaret && dlgKaret.blok) dlgKaret.blok.remove(); setDlgKaret(null); };
 
   useEffect(() => {
     if (!editing) {
@@ -4236,7 +4464,7 @@ function AboutPage({ stranka, canEdit, user, vlastnik = null, upravitHned = fals
     try {
       await onSave({
         nazev: titleBuf,
-        html: bodyRef.current ? bodyRef.current.innerHTML : s.html,
+        html: bodyRef.current ? htmlKUlozeni(bodyRef.current, kolekce) : s.html,
         slug: slugBuf,
         seoTitulek: seoTitleBuf,
         seoPopis: seoDescriptionBuf
@@ -4411,12 +4639,13 @@ function AboutPage({ stranka, canEdit, user, vlastnik = null, upravitHned = fals
         /*#__PURE__*//*#__PURE__*/React.createElement(PlovouciNastroje, {
     editor: () => bodyRef.current,
     format: [],
-    vlozit: [React.createElement(EditorButton, { onClick: () => { zapamatujMisto(); if (fileRef.current) fileRef.current.click(); }, title: T("Vložit obrázek") }, /*#__PURE__*/React.createElement("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("rect", { x: 3, y: 3, width: 18, height: 18, rx: 2 }), /*#__PURE__*/React.createElement("circle", { cx: 8.5, cy: 8.5, r: 1.5 }), /*#__PURE__*/React.createElement("path", { d: "M21 15l-5-5L5 21" }))), React.createElement(EditorButton, { onClick: addLink, title: T("Odkaz") }, /*#__PURE__*/React.createElement("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("path", { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" }), /*#__PURE__*/React.createElement("path", { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" }))), React.createElement(EditorButton, { onClick: () => { zapamatujMisto(); kamVlozit.current = vlozBlok(bodyRef.current, document.createElement('hr'), kamVlozit.current); }, title: T("Oddělovač") }, React.createElement("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", "aria-hidden": "true" }, React.createElement("path", { d: "M3 12h18" }), React.createElement("path", { d: "M8 6h8", opacity: .45 }), React.createElement("path", { d: "M8 18h8", opacity: .45 })))]
+    vlozit: [React.createElement(EditorButton, { onClick: () => { zapamatujMisto(); if (fileRef.current) fileRef.current.click(); }, title: T("Vložit obrázek") }, /*#__PURE__*/React.createElement("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("rect", { x: 3, y: 3, width: 18, height: 18, rx: 2 }), /*#__PURE__*/React.createElement("circle", { cx: 8.5, cy: 8.5, r: 1.5 }), /*#__PURE__*/React.createElement("path", { d: "M21 15l-5-5L5 21" }))), React.createElement(EditorButton, { onClick: addLink, title: T("Odkaz") }, /*#__PURE__*/React.createElement("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("path", { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" }), /*#__PURE__*/React.createElement("path", { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" }))), React.createElement(EditorButton, { onClick: () => { zapamatujMisto(); kamVlozit.current = vlozBlok(bodyRef.current, document.createElement('hr'), kamVlozit.current); }, title: T("Oddělovač") }, React.createElement("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", "aria-hidden": "true" }, React.createElement("path", { d: "M3 12h18" }), React.createElement("path", { d: "M8 6h8", opacity: .45 }), React.createElement("path", { d: "M8 18h8", opacity: .45 }))), React.createElement(EditorButton, { onClick: () => { zapamatujMisto(); setDlgKaret({ blok: null, volba: null }); }, title: T("Příspěvky jako karty") }, React.createElement("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, React.createElement("rect", { x: 3, y: 3, width: 7, height: 7, rx: 1.5 }), React.createElement("rect", { x: 14, y: 3, width: 7, height: 7, rx: 1.5 }), React.createElement("rect", { x: 3, y: 14, width: 7, height: 7, rx: 1.5 }), React.createElement("rect", { x: 14, y: 14, width: 7, height: 7, rx: 1.5 })))]
   }),
         React.createElement(PresouvaniRadku, { editor: () => bodyRef.current }),
         /*#__PURE__*/React.createElement("div", { ref: bodyRef, className: "about-editor rte jrn-notes", contentEditable: true, suppressContentEditableWarning: true, role: "textbox", "aria-multiline": "true", "aria-label": T("Obsah stránky"), "data-ph": T("Sem napiš text stránky…"), onPaste: pasteSafe, onDrop: dropSafe, dangerouslySetInnerHTML: { __html: sanitizeRichHtml(s.html || '') } }),
         ),
         /*#__PURE__*/React.createElement("input", { ref: fileRef, type: "file", accept: "image/*", multiple: true, onChange: onPickFiles, style: { display: 'none' } }),
+        dlgKaret && /*#__PURE__*/React.createElement(DialogKaret, { volba: dlgKaret.volba, zaznamy: zaznamy, onHotovo: hotovoKaret, onOdebrat: dlgKaret.blok ? odebratKarty : null, onZavri: () => setDlgKaret(null) }),
         /*#__PURE__*/React.createElement(SeoStranky, { slug: slugBuf, setSlug: setSlugBuf, titulek: seoTitleBuf, setTitulek: setSeoTitleBuf, popis: seoDescriptionBuf, setPopis: setSeoDescriptionBuf, nazev: titleBuf, puvodniSlug: s.slug, nahradniPopis: s.seoPopis ? '' : ((document.querySelector('meta[name="description"]') || {}).content || '') })
       ) : /*#__PURE__*/React.createElement(React.Fragment, null,
         // me337: stránky deníku stejně jako What changed: drobný popisek s linkou, velký nadpis, text v rámečku
@@ -4432,7 +4661,7 @@ function AboutPage({ stranka, canEdit, user, vlastnik = null, upravitHned = fals
         // Mezera místo textu znamená, že se ještě čeká na data. Tělo je pak
         // průhledné a jakmile dorazí skutečný text, jemně naskočí, ať se
         // neobjeví ze vteřiny na vteřinu.
-        html ? /*#__PURE__*/React.createElement("div", { className: "about-body rte" + (String(html).trim() ? " je-hotove" : " je-prazdne"), dangerouslySetInnerHTML: { __html: uklidRadkyUFotekHtml(doplnPopiskyFotek(sanitizeRichHtml(html), title)) } }) : /*#__PURE__*/React.createElement("p", { className: "about-empty" }, canEdit ? "Stránka je zatím prázdná. Klikni nahoře na Upravit a napiš vlastní text." : T("Stránka se teprve plní.")),
+        html ? /*#__PURE__*/React.createElement("div", { ref: telo, className: "about-body rte" + (String(html).trim() ? " je-hotove" : " je-prazdne"), dangerouslySetInnerHTML: { __html: uklidRadkyUFotekHtml(doplnPopiskyFotek(sanitizeRichHtml(html), title)) } }) : /*#__PURE__*/React.createElement("p", { className: "about-empty" }, canEdit ? "Stránka je zatím prázdná. Klikni nahoře na Upravit a napiš vlastní text." : T("Stránka se teprve plní.")),
         extra
       )
     )

@@ -108,9 +108,11 @@ function Seg({
 function PRow({
   label,
   hint,
-  children
+  children,
+  id
 }) {
   return /*#__PURE__*/React.createElement("div", {
+    id: id, // me568: the first-steps list scrolls to a row
     className: "mym-prow"
   }, /*#__PURE__*/React.createElement("span", {
     className: "mym-prow-label"
@@ -194,6 +196,7 @@ function TextNaKartach({ hodnota, zmen }) {
    Vypnutím se zápisy nesmažou, stránka se jen schová. */
 function StrankaZmen({ hodnota, zmen }) {
   return /*#__PURE__*/React.createElement(PRow, {
+    id: "nastaveni-zmeny",
     label: T("Stránka What changed"),
     hint: T("Krátké zápisy ze života po dnech, s pevnými druhy New, Made it, Noticed, Joy, Plan a Tip. Zapnutá se objeví v menu deníku. Vypnutím se zápisy nesmažou.")
   }, /*#__PURE__*/React.createElement(Seg, {
@@ -304,7 +307,7 @@ function ZamekAplikace() {
       e("li", null, T("Platí na všech tvých zařízeních se stejným PINem.")),
       e("li", null, T("Zamkne se, když deník otevřeš, když jsi 5 minut pryč a když se odhlásíš.")),
       e("li", null, T("PIN se neukládá jako číslice, jen jako zašifrovaný otisk, ze kterého ho nikdo nepřečte.")),
-      e("li", null, T("Zapomeneš PIN? Odhlásíš se, přihlásíš znovu přes Google a zámek se zruší."))),
+      e("li", null, T("Zapomeneš PIN? Odhlásíš se, přihlásíš znovu a zámek se zruší."))),
     krok === 'zvol' && e("div", { className: "mz-krok" },
       e("p", { className: "mz-vyzva" }, T("Zvol si čtyři číslice")),
       e(PinPolicka, { key: 'zvol', hodnota: pin1, zmen: napsanPrvni, delka: D, autoFocus: true }),
@@ -366,6 +369,7 @@ function Prefs({
   spravaStitku = null,
   spravaKolekci = null,
   seoWebu = null,
+  profily = null,
   citat = null
 }) {
   // me539: Esc zavře nastavení (a nic pod ním)
@@ -387,7 +391,7 @@ function Prefs({
     onClick: onClose,
     className: "mym-prefs-close",
     title: T("Zav\u0159\xEDt")
-  }, "\xD7")), citat, spravaStranek ? /*#__PURE__*/React.createElement(SdileniNaUvodu, null) : null, spravaStranek ? /*#__PURE__*/React.createElement(VeVyhledavacich, null) : null, kartyText ? /*#__PURE__*/React.createElement(TextNaKartach, kartyText) : null, zmenyStranka ? /*#__PURE__*/React.createElement(StrankaZmen, zmenyStranka) : null, seznamStranek ? /*#__PURE__*/React.createElement(StrankaSeznamu, seznamStranek) : null, /* me513: stránky mají vlastní přehled (menu → Stránky) */ spravaKolekci, spravaStitku, seoWebu, spravaStranek ? /*#__PURE__*/React.createElement(ZamekAplikace, null) : null, spravaStranek ? /*#__PURE__*/React.createElement(SmazaniDeniku, null) : null, /*#__PURE__*/React.createElement("div", {
+  }, "\xD7")), citat, spravaStranek ? /*#__PURE__*/React.createElement(SdileniNaUvodu, null) : null, spravaStranek ? /*#__PURE__*/React.createElement(VeVyhledavacich, null) : null, kartyText ? /*#__PURE__*/React.createElement(TextNaKartach, kartyText) : null, zmenyStranka ? /*#__PURE__*/React.createElement(StrankaZmen, zmenyStranka) : null, seznamStranek ? /*#__PURE__*/React.createElement(StrankaSeznamu, seznamStranek) : null, /* me513: stránky mají vlastní přehled (menu → Stránky) */ spravaKolekci, spravaStitku, seoWebu, profily, spravaStranek ? /*#__PURE__*/React.createElement(ZamekAplikace, null) : null, spravaStranek ? /*#__PURE__*/React.createElement(SmazaniDeniku, null) : null, /*#__PURE__*/React.createElement("div", {
     className: "mym-prefs-foot"
   }, "nothings \u2022 ", APP_VERSION)));
 }
@@ -841,7 +845,7 @@ function SpravaStitku({ stitky, onPrejmenuj, onSmaz }) {
    Stejný řádek jako u štítků, navíc ikona vlevo: kliknutím se změní na políčko pro emoji.
    Nová kolekce se zakládá políčkem pod seznamem; záznamy se do ní dávají v editoru záznamu
    (dole vedle štítků) nebo hromadně tlačítkem ＋ v přehledu. */
-function RadekKolekce({ kolekce, onPrejmenuj, onEmoji, onSmaz }) {
+function RadekKolekce({ kolekce, onPrejmenuj, onEmoji, onSmaz, onJenStranky }) {
   const [text, setText] = useState(kolekce.name);
   const [maze, setMaze] = useState(false);
   const [ikona, setIkona] = useState(false);
@@ -880,12 +884,21 @@ function RadekKolekce({ kolekce, onPrejmenuj, onEmoji, onSmaz }) {
           /*#__PURE__*/React.createElement("button", { type: "button", className: "ano", onClick: () => { setMaze(false); onSmaz(kolekce.id); } }, T("Ano, smazat")),
           /*#__PURE__*/React.createElement("button", { type: "button", onClick: () => setMaze(false) }, T("Ne")))
       : /*#__PURE__*/React.createElement(React.Fragment, null,
+          // me569: eye = shown in the journal; crossed eye = only on pages (Posts block)
+          onJenStranky && /*#__PURE__*/React.createElement("button", { type: "button", className: "kol-jen" + (kolekce.jenStranky ? " je-zap" : ""),
+            title: kolekce.jenStranky ? T("Jen na stránkách. Klikni a ukáže se zase v deníku.") : T("Ukazuje se v deníku. Klikni a bude jen na stránkách."),
+            "aria-label": T("Jen na stránkách") + ' ' + kolekce.name, "aria-pressed": kolekce.jenStranky ? "true" : "false",
+            onClick: () => onJenStranky(kolekce.id, !kolekce.jenStranky) },
+            kolekce.jenStranky
+              ? /*#__PURE__*/React.createElement("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("path", { d: "M10.6 6.1A10 10 0 0 1 12 6c5.5 0 9 6 9 6a17 17 0 0 1-2.6 3.3M6.2 7.6C3.9 9.2 3 12 3 12s3.5 6 9 6a9 9 0 0 0 4.4-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" }))
+              : /*#__PURE__*/React.createElement("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("path", { d: "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z" }), /*#__PURE__*/React.createElement("circle", { cx: 12, cy: 12, r: 3 }))),
+          kolekce.jenStranky && /*#__PURE__*/React.createElement("span", { className: "kol-jen-text" }, T("jen na stránkách")),
           /*#__PURE__*/React.createElement("span", { className: "stitek-pocet", title: T("Počet záznamů") }, kolekce.pocet),
           /*#__PURE__*/React.createElement("button", { type: "button", className: "stitek-smaz", title: T("Smazat kolekci"), "aria-label": T("Smazat kolekci") + ' ' + kolekce.name, onClick: () => setMaze(true) },
             /*#__PURE__*/React.createElement("svg", { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" }, /*#__PURE__*/React.createElement("path", { d: "M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" }))))
   );
 }
-function SpravaKolekci({ kolekce, onPrejmenuj, onEmoji, onSmaz, onNova }) {
+function SpravaKolekci({ kolekce, onPrejmenuj, onEmoji, onSmaz, onNova, onJenStranky }) {
   const seznam = kolekce || [];
   const [hledat, setHledat] = useState('');
   const [nova, setNova] = useState('');
@@ -899,14 +912,14 @@ function SpravaKolekci({ kolekce, onPrejmenuj, onEmoji, onSmaz, onNova }) {
   return /*#__PURE__*/React.createElement("section", { className: "str-sekce kolekce-sekce" },
     /*#__PURE__*/React.createElement("div", { className: "str-sekce-hlava" }, /*#__PURE__*/React.createElement("h3", null, T("Kolekce"))),
     /*#__PURE__*/React.createElement("p", { className: "str-uvod" }, seznam.length
-      ? T("Klikni na název a přepiš ho. Ikonu změníš kliknutím na ni. Záznamy do kolekce přidáš dole v editoru záznamu.")
+      ? T("Klikni na název a přepiš ho. Ikonu změníš kliknutím na ni. Záznamy do kolekce přidáš dole v editoru záznamu. Oko schová kolekci z deníku, její příspěvky pak ukážeš jen na stránce blokem Příspěvky.")
       : T("Zatím tu žádná kolekce není. Založ ji tady, záznamy do ní přidáš dole v editoru záznamu.")),
     seznam.length > STITKU_BEZ_HLEDANI && /*#__PURE__*/React.createElement("label", { className: "stitky-hledani" },
       /*#__PURE__*/React.createElement("svg", { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("circle", { cx: 11, cy: 11, r: 7 }), /*#__PURE__*/React.createElement("path", { d: "M21 21l-4.3-4.3" })),
       /*#__PURE__*/React.createElement("input", { type: "search", value: hledat, autoComplete: "off", spellCheck: false, placeholder: T("Najít kolekci…"), "aria-label": T("Najít kolekci…"),
         onChange: e => setHledat(e.target.value),
         onKeyDown: e => { if (e.key === 'Escape' && hledat) { e.preventDefault(); e.stopPropagation(); setHledat(''); } } })),
-    videt.map(k => /*#__PURE__*/React.createElement(RadekKolekce, { key: k.id, kolekce: k, onPrejmenuj: onPrejmenuj, onEmoji: onEmoji, onSmaz: onSmaz })),
+    videt.map(k => /*#__PURE__*/React.createElement(RadekKolekce, { key: k.id, kolekce: k, onPrejmenuj: onPrejmenuj, onEmoji: onEmoji, onSmaz: onSmaz, onJenStranky: onJenStranky })),
     shody && !shody.length && /*#__PURE__*/React.createElement("p", { className: "stitky-pozn" }, T("Taková kolekce tu není.")),
     dalsich > 0 && /*#__PURE__*/React.createElement("p", { className: "stitky-pozn" }, T("Dalších kolekcí:") + ' ' + dalsich + '. ' + T("Napiš název nahoře a najdu ji.")),
     /*#__PURE__*/React.createElement("label", { className: "stitky-hledani kol-nova" },
@@ -930,7 +943,7 @@ function CitatDeniku({ text, autor, onUloz }) {
     try { await onUloz(t.trim(), a.trim()); setStav('ulozeno'); setTimeout(() => setStav(s => s === 'ulozeno' ? '' : s), 2500); }
     catch (e) { setStav('chyba'); }
   };
-  return /*#__PURE__*/React.createElement("section", { className: "str-sekce" },
+  return /*#__PURE__*/React.createElement("section", { className: "str-sekce", id: "nastaveni-citat" }, // me568: the first-steps list scrolls here
     /*#__PURE__*/React.createElement("div", { className: "str-sekce-hlava" }, /*#__PURE__*/React.createElement("h3", null, T("Hlavní citát"))),
     /*#__PURE__*/React.createElement("p", { className: "str-uvod" }, T("Velký nadpis na úvodní stránce deníku. Když ho necháte prázdný, úvod začne rovnou příspěvky.")),
     /*#__PURE__*/React.createElement("label", { className: "str-pole" }, T("Citát nebo krátký text"),
@@ -939,6 +952,28 @@ function CitatDeniku({ text, autor, onUloz }) {
     ),
     /*#__PURE__*/React.createElement("label", { className: "str-pole" }, T("Autor (nepovinné)"),
       /*#__PURE__*/React.createElement("input", { value: a, maxLength: 80, onChange: e => setA(e.target.value) })
+    ),
+    /*#__PURE__*/React.createElement("div", { className: "str-akce" },
+      /*#__PURE__*/React.createElement("button", { type: "button", className: "str-hlavni", onClick: uloz, disabled: stav === 'ukladam' },
+        stav === 'ukladam' ? T("Ukládám…") : stav === 'ulozeno' ? T("Uloženo") : stav === 'chyba' ? T("Uložení selhalo") : T("Uložit"))
+    )
+  );
+}
+// me568: Settings → Your profiles elsewhere. Links become rel="me" on every journal page.
+function ProfilyJinde({ text, onUloz }) {
+  const [t, setT] = useState(text || '');
+  const [stav, setStav] = useState('');
+  useEffect(() => { setT(text || ''); }, [text]);
+  const uloz = async () => {
+    setStav('ukladam');
+    try { await onUloz(t); setStav('ulozeno'); setTimeout(() => setStav(s => s === 'ulozeno' ? '' : s), 2500); }
+    catch (e) { setStav('chyba'); }
+  };
+  return /*#__PURE__*/React.createElement("section", { className: "str-sekce" },
+    /*#__PURE__*/React.createElement("div", { className: "str-sekce-hlava" }, /*#__PURE__*/React.createElement("h3", null, T("Tvoje profily jinde"))),
+    /*#__PURE__*/React.createElement("p", { className: "str-uvod" }, T("Odkazy na tvé profily, třeba na Mastodonu. Když na Mastodonu přidáš do profilu adresu deníku, ukáže se u ní zelené ověření.")),
+    /*#__PURE__*/React.createElement("label", { className: "str-pole" }, T("Adresy profilů, každá na nový řádek"),
+      /*#__PURE__*/React.createElement("textarea", { value: t, rows: 3, maxLength: 1000, placeholder: "https://mastodon.social/@you", spellCheck: false, onChange: e => setT(e.target.value) })
     ),
     /*#__PURE__*/React.createElement("div", { className: "str-akce" },
       /*#__PURE__*/React.createElement("button", { type: "button", className: "str-hlavni", onClick: uloz, disabled: stav === 'ukladam' },

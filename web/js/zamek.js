@@ -471,7 +471,7 @@
     odkazZapom.type = 'button';
     zapomBlok = el('div', 'nz-zapom');
     zapomBlok.hidden = true;
-    zapomBlok.appendChild(el('div', null, tr('Odhlásíš se. Až se znovu přihlásíš přes Google, zámek se zruší a můžeš si nastavit nový PIN.')));
+    zapomBlok.appendChild(el('div', null, tr('Odhlásíš se. Až se znovu přihlásíš, zámek se zruší a můžeš si nastavit nový PIN.')));
     var tl = el('div', 'nz-zapom-tl');
     var ano = el('button', 'nz-ano', tr('Odhlásit'));
     ano.type = 'button';

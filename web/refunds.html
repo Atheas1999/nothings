@@ -98,7 +98,8 @@ h1{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:clamp
 .jen-ctecka{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
     /* me361: na telefonu se všech šest odkazů patičky vejde na jeden řádek */
-    @media (max-width: 480px) { [data-pata-odkazy] { gap: 0 16px !important; } }
+    /* me558: on phones the footer links sit in a grid of four columns, so no link is left alone on the last row; me559: rows closer together. */
+    @media (max-width: 480px) { [data-pata-odkazy] { display: grid !important; grid-template-columns: repeat(4, auto); justify-content: start; gap: 0 22px !important; } [data-pata-odkazy] a { padding: 5px 0 !important; } }
   /* me384: místo pro posuvník vždy, ať se stránky služby při přechodu mezi sebou nehýbou do strany */
 html{scrollbar-gutter:stable}
 </style>
@@ -179,7 +180,7 @@ html{scrollbar-gutter:stable}
 <main>
   <p class="stitek">the small print</p>
   <h1 id="nazev">Refunds</h1>
-  <div id="text" data-otisk="tvi87g"><p>Last updated: 29 November 2026</p><div class="f-sekce-vse"><section class="f-sekce"><div class="f-cislo">one</div><h2>The simple rule</h2><p>💸 If Nothings is not for you, you can ask for your money back within 30 days of any payment. You do not need to give a reason.</p></section><section class="f-sekce"><div class="f-cislo">two</div><h2>Monthly and yearly plans</h2><p>📅 This works the same for both. If you cancel without asking for a refund, you keep your plan until the end of the period you paid for, and 14 more days after that. Then your journal moves to Free. It stays online and readable, and nothing is deleted.</p></section><section class="f-sekce"><div class="f-cislo">three</div><h2>How refunds are paid</h2><p>💳 Payments are handled by Paddle.com, our online reseller and Merchant of Record. Ask for a refund at <a href="https://paddle.net" rel="noopener">https://paddle.net</a>, or reply to your receipt. You can also write to us at <a href="mailto:info@nothings.me">info@nothings.me</a> and we will arrange it with Paddle. The money goes back the way you paid.</p></section><section class="f-sekce"><div class="f-cislo">four</div><h2>If something goes wrong on our side</h2><p>🛠️ If Nothings is down for a long time or does not work as promised, write to us even after 30 days. We will make it right.</p></section></div></div>
+  <div id="text" data-otisk="4ehmtz"><p>Last updated: 5 December 2026</p><div class="f-sekce-vse"><section class="f-sekce"><div class="f-cislo">one</div><h2>The simple rule</h2><p>💸 If Nothings is not for you, you can ask for your money back within 30 days of any payment. You do not need to give a reason.</p></section><section class="f-sekce"><div class="f-cislo">two</div><h2>Monthly and yearly plans</h2><p>📅 This works the same for both. If you cancel without asking for a refund, you keep your plan until the end of the period you paid for, and 14 more days after that. Then your journal moves to Free. It stays online and readable, and nothing is deleted.</p></section><section class="f-sekce"><div class="f-cislo">three</div><h2>How refunds are paid</h2><p>💳 Payments are handled by Paddle.com, our online reseller and Merchant of Record. Ask for a refund at <a href="https://paddle.net" rel="noopener">https://paddle.net</a>, or reply to your receipt. You can also write to us at <a href="mailto:info@nothings.me">info@nothings.me</a> and we will arrange it with Paddle. The money goes back the way you paid.</p></section><section class="f-sekce"><div class="f-cislo">four</div><h2>If something goes wrong on our side</h2><p>🛠️ If Nothings is down for a long time or does not work as promised, write to us even after 30 days. We will make it right.</p></section><section class="f-sekce"><div class="f-cislo">five</div><h2>Who is responsible</h2><p>👋 Nothings is run by Zoltán Kollárovič, a sole trader registered in the Czech Republic (Company ID / IČO 87826330), 8. května 1068, 783 53 Velká Bystřice, Czech Republic. Contact: <a href="mailto:info@nothings.me">info@nothings.me</a></p></section></div></div>
 </main>
 <footer style="border-top: 1px solid #ede6d8">
 <div style="max-width: 1320px; margin: 0 auto; padding: 22px clamp(12px, 3vw, 36px) 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; line-height: 1.7; font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: #6b5d4b">
@@ -213,7 +214,7 @@ html{scrollbar-gutter:stable}
 })();
 </script>
 <script src="/js/config.js?v=20261120me403"></script>
-<script src="/js/texty.js?v=20261205me556"></script>
+<script src="/js/texty.js?v=20261205me573"></script>
 <script>
 /* nothings.me – stránka služby (podmínky, soukromí, vracení peněz).
    Která to je, se pozná z adresy. Platí verze upravená v administraci

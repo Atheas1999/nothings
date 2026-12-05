@@ -182,6 +182,15 @@ function App() {
   const [aboutHtml, setAboutHtml] = useState(() => { try { return sanitizeRichHtml(localStorage.getItem('galerie-about-html') || ''); } catch (e) { return ''; } });
   const [seoTitle, setSeoTitle] = useState(() => { try { return cleanSeoText(localStorage.getItem('galerie-seo-title'), DEFAULT_SEO_TITLE, 70); } catch (e) { return DEFAULT_SEO_TITLE; } });
   const [seoDescription, setSeoDescription] = useState(() => { try { return cleanSeoText(localStorage.getItem('galerie-seo-description'), DEFAULT_SEO_DESCRIPTION, 180); } catch (e) { return DEFAULT_SEO_DESCRIPTION; } });
+  // me568: links to the owner's profiles elsewhere (Mastodon…), published as rel="me" by the Worker
+  const [profily, setProfily] = useState('');
+  const saveProfily = text => {
+    const cisty = vycistiProfily(text);
+    setProfily(cisty);
+    if (!FIREBASE_ON || !fbDb) return Promise.resolve();
+    if (!user) return Promise.reject(new Error(T('Nejdřív se přihlas jako správce.')));
+    return journalCol().doc(ABOUT_META_ID).set({ meta: true, page: 'about', deleted: false, profily: cisty, updatedAt: Date.now() }, { merge: true });
+  };
   const saveCredo = (text, author) => {
     text = (text || '').trim(); author = (author || '').trim();
     setCredo(text); setCredoAuthor(author);
@@ -382,6 +391,22 @@ function App() {
       // na které návštěvník právě je (počítá se až při kliknutí, deník adresu mění bez načtení).
       const stareN = document.getElementById('mym-footer-nahlasit');
       if (stareN) stareN.remove();
+      // me568: visible link to the journal's RSS feed (the Worker serves /feed.xml)
+      const stareR = document.getElementById('mym-footer-rss');
+      if (stareR) stareR.remove();
+      if (pata && FIREBASE_ON && DENIK !== 'blog') {
+        const r = document.createElement('span');
+        r.id = 'mym-footer-rss';
+        r.appendChild(document.createTextNode(' \u00a0\u00b7\u00a0 '));
+        const ra = document.createElement('a');
+        ra.href = '/feed.xml';
+        ra.type = 'application/rss+xml';
+        ra.textContent = 'RSS';
+        ra.title = T('Odebírat deník ve čtečce RSS');
+        ra.style.cssText = 'color:inherit;text-decoration:underline;text-underline-offset:2px;';
+        r.appendChild(ra);
+        pata.appendChild(r);
+      }
       // me276: blog služby má patičku nothings.me s vlastním odkazem „report“
       if (pata && DENIK !== 'blog') {
         const n = document.createElement('span');
@@ -469,16 +494,19 @@ function App() {
     return { ...normalizujStranku(stranka.id, data, cil) };
   };
 
-  const novaStranka = async () => {
+  // me568: optional name and address (the first-steps list creates an "About" page)
+  const novaStranka = async (volby) => {
+    const v = volby && typeof volby === 'object' ? volby : {};
     const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const zaklad = {
-      id: id, slug: '', aliasy: [], nazev: T('Nová stránka'), html: '',
+      id: id, slug: '', aliasy: [], nazev: v.nazev || T('Nová stránka'), html: '',
       seoTitulek: '', seoPopis: '', vMenu: false, vPaticce: false,
       poradi: 100, systemova: '', createdAt: Date.now(), updatedAt: Date.now(), stav: 'koncept'
     };
-    let slug = 'nova-stranka';
+    const zakladSlugu = cleanPageSlug(v.slug || '') || 'nova-stranka';
+    let slug = zakladSlugu;
     let i = 2;
-    while (!zkontrolujSlug(slug, id).ok) { slug = 'nova-stranka-' + i; i++; if (i > 50) break; }
+    while (!zkontrolujSlug(slug, id).ok) { slug = zakladSlugu + '-' + i; i++; if (i > 50) break; }
     return ulozStranku({ ...zaklad, slug: slug }, 'koncept');
   };
 
@@ -1032,6 +1060,7 @@ function App() {
             setAboutHtml(nextHtml);
             setSeoTitle(nextSeoTitle);
             setSeoDescription(nextSeoDescription);
+            setProfily(vycistiProfily(_dd.profily));
             try {
               localStorage.setItem('galerie-about-title', nextTitle);
               localStorage.setItem('galerie-about-html', nextHtml);
@@ -1464,6 +1493,8 @@ function App() {
   const signIn = () => {
     // me365: přihlášený vlastník se zamčeným deníkem: místo Googlu číselník
     try { if (window.nothingsZamek && window.nothingsZamek.zamceno()) { window.nothingsZamek.odemknout(); return; } } catch (e) {}
+    // me560: vlastník přihlašovaný e-mailem jde na nothings.me/signin (tam má Google i e-mail)
+    if (prihlasujeEmailem()) { try { location.href = UVOD_SLUZBY + 'signin'; } catch (e) {} return; }
     chcePrihlasitRef.current = true;
     zajistiAppCheck();
     if (fbAuth && googleProvider) { otevriPrihlaseni(fbAuth); return; }
@@ -1516,6 +1547,7 @@ function App() {
       vlastnikDeniku().then(v => smiUpravovat(u, v)).then(smi => {
         if (smi) {
           zapamatujVlastnika(u.email);
+          zapamatujZpusob(u); // me560
           // me417: zámek se čte souběžně se stavem účtu, ne až po něm
           let zamekPredem = null;
           try { if (window.nothingsZamek && fbDb) { zamekPredem = fbDb.doc('zamky/' + u.uid).get().then(d => d.exists ? d.data() : null); zamekPredem.catch(() => {}); } } catch (e) { zamekPredem = null; }
@@ -1872,7 +1904,7 @@ function App() {
   };
   // ---------- Nastavení → Kolekce: přehled, přejmenování, ikona, smazání, založení ----------
   const prehledKolekci = (collections || []).map(c => ({
-    id: c.id, name: c.name || '', emoji: c.emoji || '',
+    id: c.id, name: c.name || '', emoji: c.emoji || '', jenStranky: c.jenStranky === true,
     pocet: journal.filter(e => !e.deleted && !e.purged && (c.excludeIds || []).indexOf(e.id) === -1
       && ((c.entryIds || []).indexOf(e.id) !== -1 || (e.tags || []).some(t => (c.tags || []).some(ct => _ns(ct) === _ns(t))))).length
   })).sort((x, y) => y.pocet - x.pocet || x.name.localeCompare(y.name, 'cs'));
@@ -1889,6 +1921,10 @@ function App() {
     saveCollections((collections || []).map(c => { if (c.id !== id) return c; const n = { ...c }; if (z) n.emoji = z; else delete n.emoji; return n; }));
   };
   const smazKolekci = id => saveCollections((collections || []).filter(c => c.id !== id));
+  // me569: "only on pages": the collection's posts leave the journal, RSS and the shared wall; Posts blocks on pages still show them
+  const jenNaStrankachKolekce = (id, zap) => saveCollections((collections || []).map(c => {
+    if (c.id !== id) return c; const n = { ...c }; if (zap) n.jenStranky = true; else delete n.jenStranky; return n;
+  }));
   const novaKolekce = nazev => {
     const nm = String(nazev || '').replace(/\s+/g, ' ').trim().slice(0, 60);
     const cols = collections || [];
@@ -1902,6 +1938,48 @@ function App() {
       .forEach(e => upsertJournal({ ...e, tags: (e.tags || []).filter(t => _ns(t) !== _ns(stary)) }));
     _prepisStitekVKolekcich(stary, '');
   };
+
+  // me568: first steps for the owner of a new journal (photo, words, quote, About page).
+  // Only on a journal with at most 3 posts, once posts, pages and meta are loaded,
+  // until all four are done or the owner closes it (remembered in this browser).
+  const PRVNI_KROKY_KLIC = 'nothings-prvni-kroky-skryte:' + (DENIK || 'denik');
+  const [prvniKrokySkryte, setPrvniKrokySkryte] = useState(() => { try { return localStorage.getItem(PRVNI_KROKY_KLIC) === '1'; } catch (e) { return false; } });
+  const zivePrispevky = journal.filter(x => !x.deleted && !x.purged);
+  const krokyStav = {
+    fotka: zivePrispevky.some(x => !!x.cover || /<img\b/i.test(x.notes || '')),
+    text: zivePrispevky.some(x => !!String(x.title || '').trim() || !!stripHtml(x.notes || '').replace(/\s+/g, '').length),
+    citat: !!String(credo || '').trim(),
+    stranka: stranky.length > 0,
+    zmeny: !!zmenyZapnute,
+    // me568: home-screen step only where it can be done (a phone in the browser, see js/instalace.js)
+    plochaJde: !!(typeof window !== 'undefined' && window.nothingsInstalace),
+    plocha: false
+  };
+  const [naPlocheHotovo, setNaPlocheHotovo] = useState(false);
+  useEffect(() => { const f = () => setNaPlocheHotovo(true); window.addEventListener('appinstalled', f); return () => window.removeEventListener('appinstalled', f); }, []);
+  krokyStav.plocha = naPlocheHotovo || (krokyStav.plochaJde && !window.nothingsInstalace.dostupna());
+  const krokyHotovo = krokyStav.fotka && krokyStav.text && krokyStav.citat && krokyStav.stranka && krokyStav.zmeny && (!krokyStav.plochaJde || krokyStav.plocha);
+  const zalozAbout = async () => {
+    const stara = strankyVse.find(x => x.slug === 'about');
+    if (stara) { setZPrehledu(stara.id); goStranka(stara.slug); return; }
+    try {
+      const nova = await novaStranka({ nazev: 'About', slug: 'about' });
+      if (nova && nova.slug) { setZPrehledu(nova.id); goStranka(nova.slug); }
+    } catch (e) { alert((e && e.message) || T('Stránku se nepodařilo založit.')); }
+  };
+  const doNastaveni = (id, pole) => {
+    setShowPrefs(true);
+    setTimeout(() => { try { const el = document.getElementById(id); if (el) { el.scrollIntoView({ block: 'start' }); const t = pole && el.querySelector(pole); if (t) t.focus({ preventScroll: true }); } } catch (e) {} }, 120);
+  };
+  const prvniKroky = (FIREBASE_ON && user && canEdit && DENIK !== 'blog' && !prvniKrokySkryte && !krokyHotovo
+    && jSync === 'ok' && strankyNacteno && metaNacteno && zivePrispevky.length <= 3) ? {
+    ...krokyStav,
+    onCitat: () => doNastaveni('nastaveni-citat', 'textarea'),
+    onZmeny: () => doNastaveni('nastaveni-zmeny'),
+    onPlocha: () => { try { window.nothingsInstalace && window.nothingsInstalace.spust(); } catch (e) {} },
+    onStranka: zalozAbout,
+    onZavri: () => { setPrvniKrokySkryte(true); try { localStorage.setItem(PRVNI_KROKY_KLIC, '1'); } catch (e) {} }
+  } : null;
 
   // me521: menu vlastníka (≡) i na stránkách, seznamu stránek a What changed
   const vlastnik = canEdit ? {
@@ -1973,6 +2051,7 @@ function App() {
       kolekce: prehledKolekci,
       onPrejmenuj: prejmenujKolekci,
       onEmoji: ikonaKolekce,
+      onJenStranky: jenNaStrankachKolekce,
       onSmaz: smazKolekci,
       onNova: novaKolekce
     }) : null,
@@ -1990,6 +2069,10 @@ function App() {
       titulek: seoTitle,
       popis: seoDescription,
       onUloz: ulozSeoWebu
+    }) : null,
+    profily: canEdit ? /*#__PURE__*/React.createElement(ProfilyJinde, {
+      text: profily,
+      onUloz: saveProfily
     }) : null
   }), dialog && /*#__PURE__*/React.createElement(Modal, {
     dialog: dialog,
@@ -2045,6 +2128,10 @@ function App() {
     onJazyk: zmenJazyk
   }) : otevrenaStranka ? /*#__PURE__*/React.createElement(AboutPage, {
     vlastnik: vlastnik,
+    // me569: Posts blocks on the page draw cards from these
+    zaznamy: journal,
+    kolekce: collections || [],
+    onOtevriZaznam: goJournalEntry,
     key: otevrenaStranka.id,
     stranka: otevrenaStranka,
     canEdit: canEdit,
@@ -2160,6 +2247,7 @@ function App() {
     readerErr: readerErr,
     onPrefs: canEdit ? () => setShowPrefs(true) : null,
     onStranky: canEdit ? () => setShowStranky(true) : null,
+    prvniKroky: prvniKroky,
     kartyText: kartyText,
     collections: collections,
     setCollections: saveCollections,

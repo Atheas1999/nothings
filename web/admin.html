@@ -201,7 +201,7 @@ main{max-width:1240px}.hl{max-width:1240px}
 .d-num b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
 .d-num span{font-size:12px;color:var(--svetla)}
 .d-zmena{font-size:13px;color:var(--tlum);text-align:right}
-.akce{grid-column:1;display:grid;grid-template-columns:auto auto 1fr;grid-template-areas:"hlava hlava hlava" "kv kv kv" "ucet ucet ucet" "feed feed feed" "prep blok smaz";align-items:center;column-gap:0;margin:6px 0 14px;padding:22px;border:1px solid var(--ramecek);border-radius:16px;background:var(--podklad)}
+.akce{grid-column:1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"hlava hlava hlava" "kv kv kv" "ucet ucet ucet" "feed feed feed" "prep blok smaz";align-items:center;column-gap:0;margin:6px 0 14px;padding:22px;border:1px solid var(--ramecek);border-radius:16px;background:var(--podklad)}
 .akce[hidden]{display:none}
 .a-hlava{grid-area:hlava}.a-kv{grid-area:kv}
 .a-hlava h3{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:26px;line-height:1.15;overflow-wrap:anywhere}
@@ -231,6 +231,9 @@ main{max-width:1240px}.hl{max-width:1240px}
 .a-prepinac:disabled{opacity:.5;cursor:default}
 .a-odkaz{min-height:28px;padding:0;border:0;background:none;color:var(--tlum);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
 .a-odkaz:hover{color:var(--inkoust)}
+/* me563: the three bottom actions must fit the 340px detail card (they overflowed its frame) */
+.a-prep,.a-blok,.a-smaz{align-self:stretch}
+.a-prep .a-odkaz{white-space:normal;text-align:left;line-height:1.3}
 .a-odkaz.zle{color:#8f2f20}.a-odkaz.zle:hover{text-decoration:underline}
 .a-odkaz:disabled{opacity:.5;cursor:default}
 @media (min-width:1000px){
@@ -320,7 +323,7 @@ main{max-width:1240px}.hl{max-width:1240px}
     <h2 id="h-deniky">Deníky</h2>
     <details class="napoveda"><summary>Jak fungují účty, blokování a mazání</summary>
       <p>Psát do deníku smí vlastník vždycky. Verze určuje jen, kolik smí přibýt: zdarma 50 příspěvků, deník založený během bety 100, s předplatným 3000. Nových nejvýš 20 denně, první týden bez omezení. Skrytý strop nahraných fotek: 200, 300, 10 000. Svůj vlastní deník si nastav na Doživotně.</p>
-      <p>Číslo „příspěvků“ je z počítadla, podle kterého pravidla hlídají limit. Kdyby nesedělo se skutečností, oprav ho v Spravovat → Přepočítat příspěvky.</p>
+      <p>Číslo „příspěvků“ je z počítadla, podle kterého pravidla hlídají limit. Kdyby nesedělo se skutečností, oprav ho v detailu deníku tlačítkem Přepočítat (příspěvky i stránky).</p>
       <p>Zablokovaný deník nejde číst ani do něj psát, dokud ho neodblokuješ. Fotky, na které už někdo má přímý odkaz, ale zablokování neschová. Smazání je nevratné.</p>
     </details>
     <div class="nastroje">
@@ -418,7 +421,7 @@ main{max-width:1240px}.hl{max-width:1240px}
 </main>
 
 <script src="/js/config.js?v=20261120me403"></script>
-<script src="/js/texty.js?v=20261205me556"></script>
+<script src="/js/texty.js?v=20261205me573"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
@@ -877,7 +880,7 @@ main{max-width:1240px}.hl{max-width:1240px}
       if (blok || !d.uid) sw.disabled = true;
       sFeed.appendChild(sw); akce.appendChild(sFeed);
       var sPrep = prvek('div', 'a-sekce a-prep');
-      sPrep.appendChild(tlacitko('Přepočítat příspěvky a stránky', 'a-odkaz', function (b) { prepocitej(jmeno, b); }));
+      var tPrep = tlacitko('Přepočítat', 'a-odkaz', function (b) { prepocitej(jmeno, b); }); tPrep.title = 'Přepočítat příspěvky a stránky'; sPrep.appendChild(tPrep);
       akce.appendChild(sPrep);
       karta.appendChild(akce);
       t.appendChild(karta);

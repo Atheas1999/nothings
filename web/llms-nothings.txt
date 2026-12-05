@@ -8,7 +8,7 @@ nothings.me is a personal journal service, currently in beta. Each journal lives
 
 - Run by one person, Zoltán Kollárovič, a sole trader registered in the Czech Republic. Contact: info@nothings.me
 - If the service ever has to close, every owner hears about it at least 90 days before, by e-mail and on the site, and can download the whole journal until the last day.
-- No password of its own: owners sign in with Google or with a link sent to their e-mail.
+- Sign-in: owners sign in with Google, with their e-mail and a password, or with a one-time link sent to their e-mail. Passwords are kept by Google (Firebase Authentication); the operator never sees them.
 - Everything an owner publishes is public. Drafts, the trash and settings are visible only to the owner.
 - The database is backed up every day and every week, and owners can download their own full backup (texts and photos) at any time.
 
@@ -16,10 +16,14 @@ nothings.me is a personal journal service, currently in beta. Each journal lives
 
 - [Home](https://nothings.me/): what nothings.me is, in one page
 - [Features](https://nothings.me/features): everything a journal can do, in plain words
+  - [Posts](https://nothings.me/features/posts): what a post can be, writing, how the wall is ordered, finding things again
+  - [What changed](https://nothings.me/features/changes): a page of short notes from your life in six kinds
+  - [Pages](https://nothings.me/features/pages): pages of your own, the page editor, menu and footer, a list of pages, one overview
+  - [Settings and safety](https://nothings.me/features/settings): settings, signing in, the PIN lock, backups, the shared wall, leaving
 - [Pricing](https://nothings.me/pricing): free to start, plans for more room after the beta
 - [Journals](https://nothings.me/journals): photos from journals whose authors chose to show them
 - [What changed](https://nothings.me/changes): dated list of changes to the service, newest first
-- [Start a journal](https://nothings.me/start): sign up with Google or an e-mail link
+- [Start a journal](https://nothings.me/start): sign up with Google or with an e-mail and a password
 
 ## Writing
 

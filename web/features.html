@@ -9,7 +9,7 @@
 <meta property="og:site_name" content="nothings.me">
 <meta property="og:url" content="https://nothings.me/features">
 <meta property="og:title" content="Features: nothings.me">
-<meta property="og:description" content="Everything a nothings.me journal can do: photos, notes, links and quotes, tags and collections, your own pages and your own address.">
+<meta property="og:description" content="Everything a nothings.me journal can do: posts, What changed, pages of your own, and settings that keep you safe.">
 <meta property="og:image" content="https://nothings.me/og-nothings-me.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <link rel="icon" type="image/svg+xml" href="/fav-m.svg?7">
 <link rel="apple-touch-icon" href="/apple-m-180.png?6">
 <title>Features: nothings.me</title>
-<meta name="description" content="Everything a nothings.me journal can do: photos, notes, links and quotes, tags and collections, your own pages and your own address.">
+<meta name="description" content="Everything a nothings.me journal can do: posts, What changed, pages of your own, and settings that keep you safe.">
 <link rel="preload" href="/fonts/spectral-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-500-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-400-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
@@ -216,9 +216,58 @@ html{background:#fdfbf6}
 @media (max-width:639px){.lista .menu a.je-tu::after{display:none}}
 
     /* me361: na telefonu se všech šest odkazů patičky vejde na jeden řádek */
-    @media (max-width: 480px) { [data-pata-odkazy] { gap: 0 16px !important; } }
+    /* me558: on phones the footer links sit in a grid of four columns, so no link is left alone on the last row; me559: rows closer together. */
+    @media (max-width: 480px) { [data-pata-odkazy] { display: grid !important; grid-template-columns: repeat(4, auto); justify-content: start; gap: 0 22px !important; } [data-pata-odkazy] a { padding: 5px 0 !important; } }
   /* me384: místo pro posuvník vždy, ať se stránky služby při přechodu mezi sebou nehýbou do strany */
 html{scrollbar-gutter:stable}
+/* me573: Features hub + topic pages */
+.r-obal{max-width:1000px;margin:0 auto;padding:0 24px;box-sizing:border-box}
+.r-obal .f-uvod{max-width:760px;margin:0 auto;text-align:center}
+.r-obal .f-uvod h1,.r-obal .f-uvod p{margin-left:auto;margin-right:auto}
+.r-obal h2{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;letter-spacing:-.018em}
+.r-zed{text-align:center;padding:clamp(8px,2vw,16px) 0 clamp(48px,7vw,80px)}
+.r-zed h2{font-size:clamp(30px,3.6vw,44px);line-height:1.1;text-wrap:balance}
+.r-zed p{margin:14px auto 0;max-width:30em;color:#6b5d4b;font-size:17px;line-height:1.65;text-wrap:pretty}
+.r-zed a{color:#7a5230;text-underline-offset:3px}
+.r-zed b{font-weight:600;color:#3a2f24}
+.r-oddil{scroll-margin-top:16px}
+.r-tema{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px 56px;align-items:center;padding:clamp(28px,4vw,44px) 0;border-top:1px solid #ede6d8;text-decoration:none;color:inherit}
+.r-tema:last-of-type{border-bottom:1px solid #ede6d8}
+.r-tema h2{font-size:clamp(32px,3.8vw,46px);line-height:1.08;transition:color .15s}
+.r-tema p{margin:10px 0 0;color:#6b5d4b;font-size:18px;line-height:1.6;max-width:26em;text-wrap:pretty}
+.r-tema .f-tl{margin-top:10px}
+.r-tema:hover{color:inherit}
+.r-tema:hover h2{color:#7a5230}
+.r-tema:hover .f-tl{color:#5c3d22}
+.r-tema:hover .f-tl::after{transform:translateX(3px)}
+.r-tema .r-nahled{margin:0;border-radius:12px;overflow:hidden;aspect-ratio:16/10;background:#fdfbf6;box-shadow:0 0 0 1px rgba(90,70,40,.10),0 18px 40px -26px rgba(70,45,20,.45)}
+.r-tema .r-nahled img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.r-tema:hover .f-e{transform:rotate(-8deg) scale(1.15)}
+.r-tema:focus-visible{outline:2px solid #7a5230;outline-offset:6px;border-radius:8px}
+.r-bez{text-align:center;padding:clamp(56px,8vw,96px) 0 0}
+.r-bez h2{font-size:clamp(26px,3vw,34px)}
+.r-bez .n-skrtnute{margin:14px auto 0;max-width:none;font-size:clamp(19px,2vw,23px);line-height:1.5;letter-spacing:-.005em;color:#a89a82}
+.r-bez .n-skrtnute s{text-decoration-thickness:1px;text-decoration-color:#a8875f;margin:0 .3em}
+.r-bez p:not(.n-skrtnute){margin:14px auto 0;color:#6b5d4b;font-size:17px;max-width:30em}
+.r-bez a{color:#7a5230;text-underline-offset:3px}
+.r-obal .f-konec{max-width:760px;margin:clamp(40px,6vw,72px) auto 0;border-top:1px solid #e6dcc8}
+@media (max-width:759px){.r-tema{grid-template-columns:1fr;gap:18px}.r-tema .r-nahled{order:-1}}
+.r-pod .f-uvod{text-align:left;padding-top:clamp(20px,3vw,32px)}
+.r-pod .f-uvod h1,.r-pod .f-uvod p{margin-left:0}
+.r-zpet{display:inline-flex;align-items:center;min-height:44px;margin:clamp(16px,2.4vw,28px) 0 0;font-family:'Courier Prime','Courier New',monospace;font-size:14px;color:#6b5d4b;text-decoration:none}
+.r-zpet:hover{color:#7a5230}
+.r-velky{margin:0 0 clamp(16px,2vw,24px)}
+.r-velky:last-of-type{margin-bottom:clamp(40px,6vw,64px)}
+.r-oddil{display:grid;grid-template-columns:240px minmax(0,1fr);gap:10px 48px;padding:clamp(26px,3.4vw,38px) 0;border-top:1px solid #ede6d8}
+.r-oddil h2{font-size:26px;line-height:1.2;text-wrap:balance}
+.r-oddil p{margin:0;color:#4f4336;font-size:17px;line-height:1.75;max-width:36em;text-wrap:pretty}
+.r-oddil p+p,.r-oddil p+.f-druhy,.r-oddil .f-druhy+p{margin-top:12px}
+.r-oddil .f-druhy{margin-top:0;font-size:17px}
+.r-oddil i{color:#7d6e5a}
+.r-oddil a{color:#7a5230;text-underline-offset:3px}
+.r-dalsi{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:clamp(24px,3.4vw,36px) 0 clamp(48px,7vw,80px);border-top:1px solid #ede6d8}
+.r-dalsi .r-zpet{margin:0;font-size:15px}
+@media (max-width:719px){.r-oddil{grid-template-columns:1fr}}
 </style>
 <script src="/js/domeny.js?v=20261130me495"></script>
 </head>
@@ -296,132 +345,32 @@ html{scrollbar-gutter:stable}
 })();
 </script>
 
-<main class="n-obal">
+<main class="r-obal">
 
 <div class="f-uvod">
 <p class="stitek">features</p>
 <h1>Everything it does.</h1>
-<p>All of it, in plain words.</p>
+<p>Four things, each with its own page.</p>
 </div>
 
-<section class="n-radek n-siroky n-vlevo">
-<div class="n-slova">
-<p class="f-cislo">one</p>
-<h2><span class="f-e" aria-hidden="true">📷</span> Put a small thing in.</h2>
-<p class="f-text">That is the whole game. One little thing at a time. Tap the pencil, and what you put in decides how its card looks on your wall:</p>
-<ul class="f-druhy">
-<li><b>A photo.</b> Just the picture, nothing else. <i>The sunset from the bus window.</i></li>
-<li><b>A photo with words.</b> Like a small blog post: a picture on top, a title and a few lines. You choose if the card shows the words or keeps them inside. <i>Grandma’s plum cake, finally right.</i></li>
-<li><b>Just words.</b> A thought, a list, a short note. <i>Things to fix this spring.</i></li>
-<li><b>A quote.</b> Start with quotation marks and the card turns into a quote, big and calm. <i>“Not all those who wander are lost.”</i></li>
-<li><b>A link.</b> Paste it and the card shows the page’s name. If it is an article, you keep a calm copy to read later.</li>
-<li><b>A video or a place.</b> A YouTube video or your own clip plays on the card, a place shows a little map. <i>Where we swam last summer.</i></li>
-</ul>
-<p class="f-text">Pin your favourite and it gets a bigger card. Not ready yet? Keep it as a draft only you can see, and publish it when it feels right.</p>
-</div>
-<figure class="n-scena"><img src="/img/f-zed-489.webp" width="1600" height="1078" loading="lazy" decoding="async" alt="A real journal wall: a bar with a glass of beer, two cats asleep on a sofa, a film on the TV and a long note in a typewriter font, with collections Byznys, Travel, Kočky and Hobies above."></figure>
+<section class="r-zed">
+<h2>The shared wall? Only if you want.</h2>
+<p>Journals meet on the nothings.me front page and in <a href="/journals">Journals</a>. Your posts show up there only after you say <b>yes</b> in Settings. Nobody is ranked, nothing is counted. <a href="/features/settings#who-sees-what">Read who sees what</a></p>
 </section>
-<section class="n-radek n-siroky n-vlevo">
-<div class="n-slova">
-<p class="f-cislo">two</p>
-<h2><span class="f-e" aria-hidden="true">✍️</span> Write it your way.</h2>
-<p class="f-text">Big headings, bold and coloured words, highlights, lists, your choice of letters and size, pictures right between the words. Paste a link to an article and you keep a calm copy to read later, without adverts, where you can mark the lines that matter. When one post links to another, the other one shows it.</p>
-</div>
-<figure class="n-scena"><img src="/img/f-prispevek-489.webp" width="1600" height="1078" loading="lazy" decoding="async" alt="An opened post called Ztracené iluse: a photo of an old Balzac book, the date, three tags, a Share link and the afterword in a typewriter font."></figure>
-</section>
-<section class="n-radek n-siroky n-vlevo">
-<div class="n-slova">
-<p class="f-cislo">three</p>
-<h2><span class="f-e" aria-hidden="true">📝</span> What changed, in a few words.</h2>
-<p class="f-text">Your journal can have its own What changed page, like a small diary of your life. Each note is a line or two, and you pick one of six kinds:</p>
-<ul class="f-druhy">
-<li><b>New.</b> Something that started. <i>Got my first bike.</i></li>
-<li><b>Made it.</b> Something you finished or got right. <i>Ran 5 km without stopping.</i></li>
-<li><b>Noticed.</b> A small thing you saw. <i>The swallows are back.</i></li>
-<li><b>Joy.</b> A moment that made you glad. <i>Finally home.</i></li>
-<li><b>Plan.</b> A wish or something ahead. <i>One day, a little boat.</i></li>
-<li><b>Tip.</b> A book, a place or a thing worth passing on. <i>The quiet café behind the station.</i></li>
-</ul>
-<p class="f-text">Notes line up day by day, and visitors can show just one kind. No photos, no long posts, just what moved. Turn it on in Settings.</p>
-</div>
-<figure class="n-scena"><img src="/img/f-zmeny-489.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="A What changed page: filters All, New, Made it, Noticed, Joy, Plan and Tip, and short notes by day, like Joy: First snow of the year."></figure>
-</section>
-<section class="n-radek n-siroky n-vlevo">
-<div class="n-slova">
-<p class="f-cislo">four</p>
-<h2><span class="f-e" aria-hidden="true">📄</span> Pages of your own.</h2>
-<p class="f-text">Besides posts, your journal can have pages: about you, your opening hours, a list of books. Put up to three in the menu, more in the footer, or keep them only on a list of pages, sorted into groups you name yourself, with a tab for each group. Every page shows a short description under its name, and you can rewrite it right there.</p>
-<p class="f-text">One overview in the menu holds them all. Drag them into order, and pick a group and a place for each one.</p>
-</div>
-<figure class="n-scena"><img src="/img/f-stranky-529.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The list of pages on a journal called anna: tabs All, Me, Reading and Home, and under the group Me the pages About me and Contact, each with a short description under its name."></figure>
-<figure class="n-scena"><img src="/img/f-prehled-529.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The Pages overview on the journal anna: eight pages, each with its group and where it shows, like Menu or Pages, a draft called Summer by the sea, and the group menu open on Garden diary with Home, Me and Reading."></figure>
-</section>
-<section class="n-radek n-siroky n-vlevo">
-<div class="n-slova">
-<p class="f-cislo">five</p>
-<h2><span class="f-e" aria-hidden="true">🔎</span> Lost it? Found it.</h2>
-<p class="f-text">Stick a word on anything as a tag, like garden or kids, and tap it later to see it all again. Keep things in collections, say Recipes or Trips, with an emoji of your choice, search everything, pin the best on top, give a card a soft colour or shuffle the whole wall.</p>
-</div>
-<figure class="n-scena"><img src="/img/f-stitky-489.webp" width="1600" height="1078" loading="lazy" decoding="async" alt="A journal with collections Antikvariát, Výkup, History and Doporučujeme and a long row of tags like knihy, gramodesky, jazz and klasika under them."></figure>
-</section>
-<section class="n-radek n-siroky n-vlevo">
-<div class="n-slova">
-<p class="f-cislo">six</p>
-<h2><span class="f-e" aria-hidden="true">⚙️</span> Every switch in one place.</h2>
-<p class="f-text">One calm panel holds it all: the line at the top of your journal, whether you show up on nothings.me and in search engines, how cards look, your What changed page, your pages, collections and tags, the PIN lock, and the button to delete it all.</p>
-<p class="f-text">Each switch says in plain words what it does. Nothing is on unless you turn it on.</p>
-</div>
-<figure class="n-scena"><img src="/img/f-nastaveni-489.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="A journal with the Settings panel open on the right: numbered cards for Main quote, Show on nothings.me and Show in search engines."></figure>
-</section>
-<section class="n-vse">
-<p class="f-cislo">seven</p>
-<h2>And everything else.</h2>
-<p class="f-text">The small things that make it feel like yours.</p>
-<div class="n-skupiny">
-<div class="n-skupina">
-<h3><span class="f-e" aria-hidden="true">✍️</span> Writing</h3>
-<p><span>Headings, bold, italic, underline, strikethrough</span><span class="n-tecka" aria-hidden="true"> · </span><span>A highlighter in soft colours</span><span class="n-tecka" aria-hidden="true"> · </span><span>Ghost text for the quiet lines of a list</span><span class="n-tecka" aria-hidden="true"> · </span><span>Bullet and numbered lists</span><span class="n-tecka" aria-hidden="true"> · </span><span>Quotes and a thin divider line</span><span class="n-tecka" aria-hidden="true"> · </span><span>Your choice of font and size</span><span class="n-tecka" aria-hidden="true"> · </span><span>Select words and turn them into a link</span><span class="n-tecka" aria-hidden="true"> · </span><span>Drag any line to a new place</span><span class="n-tecka" aria-hidden="true"> · </span><span>A toolbar you can move anywhere on a computer</span><span class="n-tecka" aria-hidden="true"> · </span><span>Photos, videos and maps right between the words</span></p>
-</div>
-<div class="n-skupina">
-<h3><span class="f-e" aria-hidden="true">🗂️</span> Posts</h3>
-<p><span>A photo, a note, a quote, a link, a video or a place</span><span class="n-tecka" aria-hidden="true"> · </span><span>A cover picture for the card and for sharing</span><span class="n-tecka" aria-hidden="true"> · </span><span>Drafts only you can see</span><span class="n-tecka" aria-hidden="true"> · </span><span>Pin a post and it gets a bigger card</span><span class="n-tecka" aria-hidden="true"> · </span><span>A soft colour for any card</span><span class="n-tecka" aria-hidden="true"> · </span><span>Show the text on the card or keep it inside</span><span class="n-tecka" aria-hidden="true"> · </span><span>Articles saved as a calm copy to read later</span><span class="n-tecka" aria-hidden="true"> · </span><span>Mark the lines that matter in an article</span><span class="n-tecka" aria-hidden="true"> · </span><span>Posts that link to each other show it</span></p>
-</div>
-<div class="n-skupina">
-<h3><span class="f-e" aria-hidden="true">🔎</span> Finding</h3>
-<p><span>Tags, renamed or deleted in one place</span><span class="n-tecka" aria-hidden="true"> · </span><span>Only your most used tags up front, the rest behind +N</span><span class="n-tecka" aria-hidden="true"> · </span><span>Collections with an emoji of your choice</span><span class="n-tecka" aria-hidden="true"> · </span><span>Search everything, press / on a computer</span><span class="n-tecka" aria-hidden="true"> · </span><span>Shuffle the whole wall</span></p>
-</div>
-<div class="n-skupina">
-<h3><span class="f-e" aria-hidden="true">🏡</span> Your place</h3>
-<p><span>Your own address, yourname.nothings.me</span><span class="n-tecka" aria-hidden="true"> · </span><span>A line you love at the top</span><span class="n-tecka" aria-hidden="true"> · </span><span>Pages of your own, in the menu, in the footer or only on a list</span><span class="n-tecka" aria-hidden="true"> · </span><span>A list of all your pages, in groups you name yourself</span><span class="n-tecka" aria-hidden="true"> · </span><span>All pages in one overview: their order, group and place</span><span class="n-tecka" aria-hidden="true"> · </span><span>A What changed page about your life</span><span class="n-tecka" aria-hidden="true"> · </span><span>Every post has its own short address</span></p>
-</div>
-<div class="n-skupina">
-<h3><span class="f-e" aria-hidden="true">🔗</span> Sharing</h3>
-<p><span>A Share button on every post</span><span class="n-tecka" aria-hidden="true"> · </span><span>A preview picture when you send a link</span><span class="n-tecka" aria-hidden="true"> · </span><span>Search engines only if you switch them on</span><span class="n-tecka" aria-hidden="true"> · </span><span>Your own title and description for Google</span><span class="n-tecka" aria-hidden="true"> · </span><span>On the nothings.me front page and in Journals only if you say yes</span></p>
-</div>
-<div class="n-skupina">
-<h3><span class="f-e" aria-hidden="true">📱</span> On your phone</h3>
-<p><span>Opens like an app from the first screen</span><span class="n-tecka" aria-hidden="true"> · </span><span>No shop, no download, nothing to update</span><span class="n-tecka" aria-hidden="true"> · </span><span>Take a picture straight into a post</span><span class="n-tecka" aria-hidden="true"> · </span><span>Small arrows from post to post</span></p>
-</div>
-<div class="n-skupina">
-<h3><span class="f-e" aria-hidden="true">🔒</span> Safety</h3>
-<p><span>Sign in with Google, no new password</span><span class="n-tecka" aria-hidden="true"> · </span><span>A PIN lock, with fingerprint or face on phones</span><span class="n-tecka" aria-hidden="true"> · </span><span>Anyone can read, only you can write</span><span class="n-tecka" aria-hidden="true"> · </span><span>A bin to take things back</span><span class="n-tecka" aria-hidden="true"> · </span><span>Copied every day, photos back for 30 days</span><span class="n-tecka" aria-hidden="true"> · </span><span>Robots that collect texts and photos for AI are sent away</span><span class="n-tecka" aria-hidden="true"> · </span><span>Report anything that does not belong here</span></p>
-</div>
-<div class="n-skupina">
-<h3><span class="f-e" aria-hidden="true">📦</span> Leaving</h3>
-<p><span>One click packs everything into one file</span><span class="n-tecka" aria-hidden="true"> · </span><span>The file opens in any browser, even without us</span><span class="n-tecka" aria-hidden="true"> · </span><span>Delete your journal yourself, any time</span></p>
-</div>
-</div>
-</section>
-<section class="n-bez">
-<p class="f-cislo">eight</p>
-<h2><span class="f-e" aria-hidden="true">🙈</span> What we left out. On purpose.</h2>
+
+<a class="r-tema" href="/features/posts"><div><h2><span class="f-e" aria-hidden="true">📷</span> Posts</h2><p>A photo, a few words, a link or a video. One small thing at a time, on a wall that is yours.</p><span class="f-tl">More about posts</span></div>
+<figure class="r-nahled"><img src="/img/f-zed-489.webp" width="1600" height="1078" loading="lazy" decoding="async" alt="A real journal wall: a bar with a glass of beer, two cats asleep on a sofa, a film on the TV and a long note in a typewriter font, with collections above."></figure></a>
+<a class="r-tema" href="/features/changes"><div><h2><span class="f-e" aria-hidden="true">📝</span> What changed</h2><p>A small diary of your life, a line or two at a time.</p><span class="f-tl">More about What changed</span></div>
+<figure class="r-nahled"><img src="/img/f-zmeny-489.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="A What changed page: filters All, New, Made it, Noticed, Joy, Plan and Tip, and short notes by day, like Joy: First snow of the year."></figure></a>
+<a class="r-tema" href="/features/pages"><div><h2><span class="f-e" aria-hidden="true">📄</span> Pages</h2><p>About you, your opening hours, a list of books. In the menu, in the footer or on a list.</p><span class="f-tl">More about pages</span></div>
+<figure class="r-nahled"><img src="/img/f-stranky-529.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The list of pages on a journal called anna: tabs All, Me, Reading and Home, and under the group Me the pages About me and Contact, each with a short description under its name."></figure></a>
+<a class="r-tema" href="/features/settings"><div><h2><span class="f-e" aria-hidden="true">⚙️</span> Settings and safety</h2><p>Every switch in one calm place. Nothing is on unless you turn it on, and you can take it all with you.</p><span class="f-tl">More about settings</span></div>
+<figure class="r-nahled"><img src="/img/f-nastaveni-575.webp" width="1359" height="849" loading="lazy" decoding="async" alt="The journal zoli with the Settings panel open on the right: Main quote, Show on nothings.me and Show in search engines, each with a short explanation and a No or Yes switch."></figure></a>
+
+<section class="r-bez">
+<h2>Left out, on purpose.</h2>
 <p class="n-skrtnute" aria-hidden="true"><s>likes</s> <s>comments</s> <s>numbers</s> <s>adverts</s> <s>trackers</s> <s>followers</s></p>
-<p class="f-text">No likes, no comments, no numbers. No adverts, no trackers, no followers. Nobody counts anything in your house and nobody is watching it. Your posts show up on the nothings.me front page only if you choose so in Settings. Those that do are picked at random: nobody is ranked, nobody is boosted. Only these few pages about nothings.me count how many people stop by, without cookies and without knowing who they are.</p>
-</section>
-<section class="n-cena">
-<p class="f-cislo">nine</p>
-<h2><span class="f-e" aria-hidden="true">🎈</span> A small, fair price.</h2>
-<p class="f-text">After the beta, a small journal stays free forever and a bigger one costs a few dollars a month. <a href="/pricing">See pricing</a>.</p>
+<p><span class="jen-ctecka">No likes, no comments, no numbers, no adverts, no trackers, no followers. </span>After the beta, a small journal stays free forever. <a href="/pricing">See pricing</a></p>
 </section>
 
 <div class="f-konec">

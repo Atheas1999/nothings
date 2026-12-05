@@ -11,6 +11,8 @@
    - jen tomu, kdo se na tomhle prohlížeči už někdy přihlásil
      (běžnému návštěvníkovi cizího deníku se nevnucuje),
    - jen dokud ho člověk nezavře; zavření si pamatuje napořád.
+   Od me561 má vlastník v menu deníku (≡) položku „Přidat na plochu“,
+   která funguje i po zavření pruhu (window.nothingsInstalace).
 
    Android (Chrome): tlačítko, které spustí instalaci.
    iPhone a iPad (Safari): krátký návod, tlačítko tam udělat nejde.
@@ -24,7 +26,8 @@
     window.navigator.standalone === true;
   var dotyk = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   if (zPlochy || !dotyk) return;
-  if (cti(KLIC) === '1' || cti('nothings-byl-prihlasen') !== '1') return;
+  // me561: pruh sám se ukáže jen jednou; položka „Přidat na plochu“ v menu vlastníka funguje vždycky
+  var pruhSam = !(cti(KLIC) === '1' || cti('nothings-byl-prihlasen') !== '1');
 
   var cs = ((window.NOTHINGS_CONFIG || {}).jazyk === 'cs') && cti('nothings-jazyk') !== 'en';
   if (cti('nothings-jazyk') === 'cs') cs = true;
@@ -32,11 +35,13 @@
     android: 'Měj deník na ploše jako aplikaci.',
     tlacitko: 'Nainstalovat',
     ios: 'Přidej si deník na plochu: klepni na Sdílet a pak na „Přidat na plochu“.',
+    jinde: 'Otevři menu prohlížeče (⋮) a klepni na „Přidat na plochu“ nebo „Nainstalovat aplikaci“.',
     zavrit: 'Zavřít nápovědu'
   } : {
     android: 'Keep your journal on your home screen, like an app.',
     tlacitko: 'Install',
     ios: 'Add your journal to your Home Screen: tap Share, then “Add to Home Screen”.',
+    jinde: 'Open your browser menu (⋮) and tap “Add to home screen” or “Install app”.',
     zavrit: 'Close this tip'
   };
 
@@ -52,10 +57,16 @@
     pruh = null;
   }
 
-  function ukaz(text, akce) {
-    if (pruh || !document.body) return;
-    // Když je dole pruh se stavem účtu, s nápovědou k instalaci počkáme.
-    if (document.getElementById('nothings-ucet')) return;
+  var zMenu = false; // pruh otevřený z menu: zavření křížkem si nepamatujeme
+  function ukaz(text, akce, zNabidky) {
+    if (!document.body) return;
+    if (zNabidky) { schovej(false); zMenu = true; }
+    else {
+      if (pruh || !pruhSam) return;
+      // Když je dole pruh se stavem účtu, s nápovědou k instalaci počkáme.
+      if (document.getElementById('nothings-ucet')) return;
+      zMenu = false;
+    }
     pruh = document.createElement('div');
     pruh.id = 'nothings-instalace';
     pruh.setAttribute('role', 'region');
@@ -81,29 +92,41 @@
     x.setAttribute('aria-label', TEXT.zavrit);
     x.textContent = '×';
     x.style.cssText = 'flex:0 0 auto;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:#6b5d4b;font-size:24px;line-height:1;cursor:pointer;';
-    x.addEventListener('click', function () { schovej(true); });
+    x.addEventListener('click', function () { schovej(!zMenu); });
     pruh.appendChild(x);
     document.body.appendChild(pruh);
   }
 
   // Android: prohlížeč dá vědět, že instalaci umí, a nechá si ji spustit tlačítkem.
   var nabidka = null;
+  var nainstalovano = false;
+  function instaluj() {
+    var n = nabidka;
+    nabidka = null;
+    if (!n) { schovej(false); return; }
+    n.prompt();
+    var konec = function () { schovej(true); };
+    if (n.userChoice && n.userChoice.then) n.userChoice.then(konec, konec); else konec();
+  }
   window.addEventListener('beforeinstallprompt', function (ev) {
     ev.preventDefault();
     nabidka = ev;
     // chvíli počkej, ať pruh nevyskočí do načítání stránky
-    setTimeout(function () {
-      ukaz(TEXT.android, function () {
-        var n = nabidka;
-        nabidka = null;
-        if (!n) { schovej(false); return; }
-        n.prompt();
-        var konec = function () { schovej(true); };
-        if (n.userChoice && n.userChoice.then) n.userChoice.then(konec, konec); else konec();
-      });
-    }, 2500);
+    setTimeout(function () { if (nabidka) ukaz(TEXT.android, instaluj); }, 2500);
   });
-  window.addEventListener('appinstalled', function () { schovej(true); });
+  window.addEventListener('appinstalled', function () { nainstalovano = true; nabidka = null; schovej(true); });
+
+  // me561: pro položku „Přidat na plochu“ v menu deníku (js/gallery.js).
+  // Android: rovnou systémové okno instalace. iPhone a iPad: krátký návod (jedním klepnutím to Apple nedovolí).
+  window.nothingsInstalace = {
+    // me562: položka je na telefonu v prohlížeči vždycky. Chrome na Androidu instalační okno nenabídne,
+    // když už je deník na ploše nebo v jiném prohlížeči (Samsung, Firefox); pak ukáže, kde to najít v menu.
+    dostupna: function () { return !nainstalovano; },
+    spust: function () {
+      if (nabidka) { instaluj(); return; }
+      ukaz(jeIos ? TEXT.ios : TEXT.jinde, null, true);
+    }
+  };
 
   // iPhone a iPad: jen návod.
   if (jeSafariIos) {

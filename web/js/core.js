@@ -134,7 +134,7 @@ const cleanPageSlug = value => {
 // vyhledávače a šel sdílet samostatně. Tahle slova adresou záznamu být nesmí:
 // patří stránkám služby a souborům (stejný seznam hlídá Worker).
 const SLUG_VYHRAZENE = ['journal', 'start', 'signin', 'features', 'journals', 'admin', 'terms', 'privacy', 'refunds',
-  'js', 'netlify', 'app', 'index', 'sitemap', 'robots', 'favicon', 'manifest'];
+  'js', 'netlify', 'app', 'index', 'sitemap', 'robots', 'favicon', 'manifest', 'feed', 'rss'];
 // Z chtěného textu (název nebo ručně zadaná adresa) udělá adresu, která v deníku
 // ještě není: nekryje se s jiným záznamem, se stránkou ani s vyhrazeným slovem.
 // Když je obsazeno, přidá -2, -3… Prázdný text = žádná adresa.
@@ -274,16 +274,19 @@ const vyridMujDenik = prihlasen => {
 const prevezmiPrihlaseni = auth => {
   const d = _prevzatyDoklad;
   _prevzatyDoklad = '';
-  if (!d || !auth || !firebase.auth || !firebase.auth.GoogleAuthProvider) return;
+  if (!d || !auth || !firebase.auth) return;
   if (auth.currentUser) return; // už přihlášený z dřívějška
-  const cred = d.indexOf('I.') === 0 ? firebase.auth.GoogleAuthProvider.credential(d.slice(2))
-    : d.indexOf('A.') === 0 ? firebase.auth.GoogleAuthProvider.credential(null, d.slice(2)) : null;
-  if (!cred) return;
+  // me560: C. = custom token z funkce predani (přihlášení odkazem z e-mailu nebo z dřívějška)
+  const vlastni = d.indexOf('C.') === 0 && d.length > 2 ? d.slice(2) : '';
+  const G = firebase.auth.GoogleAuthProvider;
+  const cred = vlastni || !G ? null : d.indexOf('I.') === 0 ? G.credential(d.slice(2))
+    : d.indexOf('A.') === 0 ? G.credential(null, d.slice(2)) : null;
+  if (!cred && !vlastni) return;
   // me367: čerstvé přihlášení pro zámek aplikace (hlídač přihlášení se ozve dřív než .then)
   try { window.__nothingsPrevzatoV = Date.now(); } catch (e) {}
   // Předané přihlášení platí jen pro majitele tohohle deníku. Kdyby doklad
   // patřil někomu jinému, hned ho zase odhlásíme.
-  auth.signInWithCredential(cred).then(vysl => {
+  (vlastni ? auth.signInWithCustomToken(vlastni) : auth.signInWithCredential(cred)).then(vysl => {
     const u = (vysl && vysl.user) || auth.currentUser;
     return vlastnikDeniku().then(v => smiUpravovat(u, v)).then(smi => {
       if (!smi) return auth.signOut();
@@ -403,6 +406,19 @@ if (FIREBASE_ON && DENIK) {
 const VLASTNIK_UCET = 'nothings-vlastnik-ucet:' + (DENIK || location.hostname);
 const zapamatujVlastnika = email => {
   try { if (email) localStorage.setItem(VLASTNIK_UCET, String(email)); } catch (e) {}
+};
+// me560: vlastník bez účtu Google (přihlašuje se odkazem z e-mailu) by v okně Googlu
+// neměl co vybrat. Zařízení si pamatuje způsob a Přihlásit ho pošle na nothings.me/signin.
+const VLASTNIK_ZPUSOB = 'nothings-vlastnik-zpusob:' + (DENIK || location.hostname);
+const zapamatujZpusob = u => {
+  try {
+    const pd = (u && Array.isArray(u.providerData)) ? u.providerData.map(p => p && p.providerId) : [];
+    if (pd.indexOf('google.com') >= 0) localStorage.setItem(VLASTNIK_ZPUSOB, 'google');
+    else if (pd.indexOf('password') >= 0) localStorage.setItem(VLASTNIK_ZPUSOB, 'email');
+  } catch (e) {}
+};
+const prihlasujeEmailem = () => {
+  try { return localStorage.getItem(VLASTNIK_ZPUSOB) === 'email'; } catch (e) { return false; }
 };
 const nastavVyberUctu = provider => {
   if (!provider || !provider.setCustomParameters) return;
@@ -777,7 +793,13 @@ const buildLinkCardEl = (url, d) => {
 
 /* ---------- localStorage ---------- */
 const STORAGE_KEY = 'teuxdeux-data-v3';
-const APP_VERSION = 'build 20261205me556'; // zobrazuje se v Nastavení a u tlačítek LUMEN – pro kontrolu, jaká verze běží
+// me568: profile links elsewhere (Mastodon, GitHub…): one https address per line, at most 5.
+// The Worker puts them into journal pages as <link rel="me">, so Mastodon can show the journal as verified.
+const PROFILY_MAX = 5;
+const vycistiProfily = text => String(text || '').split(/[\s,]+/)
+  .map(x => x.trim()).filter(x => /^https:\/\/[^\s"'<>]{3,200}$/i.test(x))
+  .filter((x, i, vse) => vse.indexOf(x) === i).slice(0, PROFILY_MAX).join('\n');
+const APP_VERSION = 'build 20261205me572'; // zobrazuje se v Nastavení a u tlačítek LUMEN – pro kontrolu, jaká verze běží
 const PREF_KEY = 'galerie-prefs-v2';
 const JOURNAL_KEY = 'galerie-eshop-v1';
 const loadJournal = () => {

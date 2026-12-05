@@ -19,7 +19,7 @@ const DROP_RICH_TAGS = new Set([
 const SAFE_RICH_ATTRS = [
   'alt', 'aria-hidden', 'class', 'color', 'contenteditable',
   'controls', 'd', 'data-fallback-src', 'data-fb', 'data-hid', 'data-jid',
-  'data-shot', 'data-url', 'data-ytid', 'dir', 'face', 'fill', 'focusable', 'allowfullscreen',
+  'data-shot', 'data-url', 'data-ytid', 'data-kol', 'data-stitek', 'data-pocet', 'data-ids', 'dir', 'face', 'fill', 'focusable', 'allowfullscreen',
   'height', 'href', 'lang', 'loading', 'loop', 'muted', 'playsinline', 'poster',
   'preload', 'referrerpolicy', 'rel', 'size', 'src', 'style',
   'target', 'title', 'type', 'viewbox', 'width'
@@ -27,7 +27,8 @@ const SAFE_RICH_ATTRS = [
 
 const SAFE_DATA_ATTRS = new Set([
   'data-fallback-src', 'data-fb', 'data-hid', 'data-jid', 'data-shot',
-  'data-url', 'data-ytid'
+  'data-url', 'data-ytid',
+  'data-kol', 'data-stitek', 'data-pocet', 'data-ids' // me569/me571: Posts block on a page
 ]);
 
 const SAFE_STYLE_PROPS = new Set([
@@ -138,6 +139,17 @@ const sanitizeRichHtml = html => {
       if (/^https?:/i.test(safe)) el.setAttribute('data-url', safe); else el.removeAttribute('data-url');
     }
     if (el.hasAttribute('data-ytid') && !/^[\w-]{11}$/.test(el.getAttribute('data-ytid'))) el.removeAttribute('data-ytid');
+    // me569: Posts block: collection id, tag (plain text) and number of cards
+    if (el.hasAttribute('data-kol') && !/^[a-z0-9_-]{1,80}$/i.test(el.getAttribute('data-kol'))) el.removeAttribute('data-kol');
+    if (el.hasAttribute('data-stitek')) {
+      const st = String(el.getAttribute('data-stitek') || '').replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (st) el.setAttribute('data-stitek', st); else el.removeAttribute('data-stitek');
+    }
+    if (el.hasAttribute('data-ids')) {
+      const ids = String(el.getAttribute('data-ids') || '').split(',').map(x => x.trim()).filter(x => /^[a-z0-9_-]{1,80}$/i.test(x)).slice(0, 24);
+      el.setAttribute('data-ids', ids.join(','));
+    }
+    if (el.hasAttribute('data-pocet') && !/^([1-9]|1[0-9]|2[0-4])$/.test(el.getAttribute('data-pocet'))) el.removeAttribute('data-pocet');
     ['data-jid', 'data-hid'].forEach(name => {
       if (el.hasAttribute(name) && !/^[a-z0-9_-]{1,80}$/i.test(el.getAttribute(name))) el.removeAttribute(name);
     });

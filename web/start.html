@@ -41,6 +41,33 @@ section.krok p.souhlas{max-width:520px;font-size:14px;margin-top:10px}
 /* me270: tři velikosti textu (18 úvod, 16 akce, 14 drobné), nad tlačítkem 28 px, pod ním 10 px */
 #jinam-prihlaseni,#krok-neni p:last-child,#krok-jmeno>p:last-child{font-size:16px;color:#6b5d4b}
 #text-prihlaseni{margin-bottom:28px}
+/* me560: přihlášení odkazem z e-mailu pod tlačítkem Google */
+.nebo{display:flex;align-items:center;gap:14px;max-width:420px;margin:26px 0 18px;font-family:'Courier Prime','Courier New',monospace;font-size:13px;color:#9a8a74}
+.nebo::before,.nebo::after{content:'';flex:1;height:1px;background:#ede6d8}
+.krok .radek-email{display:flex;flex-wrap:wrap;gap:10px;max-width:520px}
+.radek-email input{flex:1 1 220px;min-width:0;height:48px;padding:0 14px;border:1px solid #d9cdb8;border-radius:10px;background:#fffdf9;color:#3a2f24;font:inherit;font-size:16px}
+.radek-email input:focus{outline:none;border-color:#7a5230}
+.tl.tl-obrys{background:none;color:#7a5230;border:1px solid #d9cdb8}
+.tl.tl-obrys:hover{background:#f6efe3;color:#5c3d22}
+#form-email .hl2{margin:8px 0 0}
+#krok-poslano .adresa{font-weight:600;color:#3a2f24;overflow-wrap:break-word}
+#hl-poslano:empty{min-height:0;margin:0}
+/* me560: e-mail a heslo */
+#form-heslo,#form-email{max-width:420px}
+.vstup{display:block;width:100%;height:48px;padding:0 14px;margin:0 0 16px;border:1px solid #d9cdb8;border-radius:10px;background:#fffdf9;color:#3a2f24;font:inherit;font-size:16px}
+.vstup:focus{outline:none;border-color:#7a5230}
+.radek-heslo{position:relative}
+.radek-heslo .vstup{margin-bottom:0;padding-right:64px}
+.ukaz-heslo{position:absolute;right:6px;top:6px;height:36px;padding:0 10px;border:0;border-radius:8px;background:none;color:#6b5d4b;font-family:'Courier Prime','Courier New',monospace;font-size:13px;cursor:pointer}
+.ukaz-heslo:hover{color:#3a2f24}
+#form-heslo .hl2{margin:8px 0 14px}
+#form-heslo .hl2:empty{min-height:0;margin:0 0 18px}
+.male-volby{display:flex;flex-wrap:wrap;gap:0 22px;margin:8px 0 0}
+#krok-potvrdit .adresa{font-weight:600;color:#3a2f24;overflow-wrap:break-word}
+#hl-potvrdit:empty{min-height:0;margin:0 0 6px}
+#krok-noveheslo .adresa{font-weight:600;color:#3a2f24;overflow-wrap:break-word}
+#form-noveheslo{max-width:420px}
+#form-noveheslo .hl2{margin:8px 0 14px}
 
 /* me271: na počítači s vyšší obrazovkou karta uprostřed volného místa na výšku, mírně nad středem.
    Na nižších obrazovkách a na telefonu zůstává nahoře. */
@@ -114,7 +141,8 @@ label{display:block;margin:0 0 8px;font-weight:600;font-size:15px}
 @media (max-width:639px){.lista .menu a.je-tu::after{display:none}}
 
     /* me361: na telefonu se všech šest odkazů patičky vejde na jeden řádek */
-    @media (max-width: 480px) { [data-pata-odkazy] { gap: 0 16px !important; } }
+    /* me558: on phones the footer links sit in a grid of four columns, so no link is left alone on the last row; me559: rows closer together. */
+    @media (max-width: 480px) { [data-pata-odkazy] { display: grid !important; grid-template-columns: repeat(4, auto); justify-content: start; gap: 0 22px !important; } [data-pata-odkazy] a { padding: 5px 0 !important; } }
   /* me384: místo pro posuvník vždy, ať se stránky služby při přechodu mezi sebou nehýbou do strany */
 html{scrollbar-gutter:stable}
 </style>
@@ -150,12 +178,87 @@ html{scrollbar-gutter:stable}
 <section class="krok" id="krok-prihlaseni" hidden>
   <p class="stitek" id="stitek-prihlaseni">start</p>
   <h1 id="nadpis-prihlaseni">Start your journal</h1>
-  <p id="text-prihlaseni">Create your journal with your Google account. 🔑 No password to remember, no card needed. Free during the beta.</p>
+  <p id="text-prihlaseni">Create your journal with your Google account, or with your e-mail and a password. No card needed. Free during the beta.</p>
   <button class="tl tl-g" id="tl-google" type="button"><span class="tl-g-logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span>Continue with Google</button>
-  <p class="souhlas">By continuing you agree to the <a href="/terms">terms</a>. What we keep from your Google account is explained on the <a href="/privacy">privacy</a> page.</p>
+  <p class="nebo" aria-hidden="true">or</p>
+  <form id="form-heslo" novalidate>
+    <label for="h-email">E-mail</label>
+    <input class="vstup" id="h-email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="160">
+    <label for="h-heslo">Password</label>
+    <div class="radek-heslo">
+      <input class="vstup" id="h-heslo" name="password" type="password" autocomplete="current-password" maxlength="200" aria-describedby="hl-heslo">
+      <button class="ukaz-heslo" id="tl-ukaz-heslo" type="button" aria-label="Show password" aria-pressed="false">show</button>
+    </div>
+    <p class="hl2" id="hl-heslo" role="status"></p>
+    <button class="tl" id="tl-heslo" type="submit">Sign in</button>
+    <p class="male-volby"><button class="odk" id="tl-zapomenute" type="button">Forgot password?</button> <button class="odk" id="tl-chci-odkaz" type="button">Email me a link instead</button></p>
+  </form>
+  <form id="form-email" novalidate hidden>
+    <label for="email">Your e-mail</label>
+    <div class="radek-email">
+      <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="160" aria-describedby="hl-email">
+      <button class="tl tl-obrys" id="tl-email" type="submit">Email me a link</button>
+    </div>
+    <p class="hl2" id="hl-email" role="status">We send you a link to sign in. No password needed.</p>
+    <p class="male-volby"><button class="odk" id="tl-chci-heslo" type="button">Use a password instead</button></p>
+  </form>
+  <p class="souhlas">By continuing you agree to the <a href="/terms">terms</a>. What we keep from your account is explained on the <a href="/privacy">privacy</a> page.</p>
   <p class="hl2" id="hl-prihlaseni" role="status"></p>
   <p style="margin-top:4px" id="jinam-prihlaseni">Already have a journal? <a href="/signin">Sign in</a></p>
   <p id="jiny-ucet" hidden><button class="odk" id="tl-odhlasit3" type="button">Use a different account</button></p>
+</section>
+
+<section class="krok" id="krok-poslano" hidden>
+  <p class="stitek">check your inbox</p>
+  <h1>Check your inbox</h1>
+  <p>📬 We sent a sign-in link to <span class="adresa" id="poslano-adresa"></span>. Open it and you are in. It can take a minute to arrive, and sometimes it lands in spam.</p>
+  <p class="hl2" id="hl-poslano" role="status"></p>
+  <p style="margin-top:4px"><button class="odk" id="tl-znovu" type="button">Send it again</button> &nbsp; <button class="odk" id="tl-jiny-email" type="button">Use a different e-mail</button></p>
+</section>
+
+<section class="krok" id="krok-potvrdit" hidden>
+  <p class="stitek">one more step</p>
+  <h1>Confirm your e-mail</h1>
+  <p>📬 We sent a link to <span class="adresa" id="potvrdit-adresa"></span>. Click it to confirm this is your e-mail, then come back here. This page notices by itself. You only do this once.</p>
+  <p class="hl2" id="hl-potvrdit" role="status"></p>
+  <button class="tl" id="tl-potvrzeno" type="button">I have confirmed it</button>
+  <p style="margin-top:20px"><button class="odk" id="tl-potvrdit-znovu" type="button">Send it again</button> &nbsp; <button class="odk" id="tl-potvrdit-jinak" type="button">Use a different account</button></p>
+</section>
+
+<section class="krok" id="krok-potvrzeno" hidden>
+  <p class="stitek">confirmed</p>
+  <h1>Your e-mail is confirmed</h1>
+  <p id="potvrzeno-text">✅ Thank you. Go back to the window where you signed up, it continues by itself.</p>
+  <button class="tl" id="tl-potvrzeno-dal" type="button">Continue here</button>
+</section>
+
+<section class="krok" id="krok-noveheslo" hidden>
+  <p class="stitek">new password</p>
+  <h1>Choose a new password</h1>
+  <p>🔑 For <span class="adresa" id="noveheslo-adresa"></span>. At least 8 characters.</p>
+  <form id="form-noveheslo" novalidate>
+    <input type="email" id="noveheslo-email" autocomplete="username" hidden>
+    <label for="noveheslo-pole">New password</label>
+    <div class="radek-heslo">
+      <input class="vstup" id="noveheslo-pole" name="password" type="password" autocomplete="new-password" maxlength="200" aria-describedby="hl-noveheslo">
+    </div>
+    <p class="hl2" id="hl-noveheslo" role="status"></p>
+    <button class="tl" id="tl-noveheslo" type="submit">Save and sign in</button>
+  </form>
+</section>
+
+<section class="krok" id="krok-overit" hidden>
+  <p class="stitek">sign in</p>
+  <h1>Confirm your e-mail</h1>
+  <p>🔐 You opened the link on a different device or browser. Type the e-mail the link was sent to, so we know it is really you.</p>
+  <form id="form-overit" novalidate>
+    <label for="email-overit">Your e-mail</label>
+    <div class="radek-email">
+      <input id="email-overit" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="160" aria-describedby="hl-overit">
+      <button class="tl" id="tl-overit" type="submit">Sign in</button>
+    </div>
+    <p class="hl2" id="hl-overit" role="status"></p>
+  </form>
 </section>
 
 <section class="krok" id="krok-neni" hidden>
@@ -251,7 +354,7 @@ html{scrollbar-gutter:stable}
     'signin', 'login', 'signup', 'account', 'settings', 'blog', 'www',
     'nothings', 'static', 'assets', 'u', 'denik',
     'navod', 'robots', 'sitemap', 'favicon', 'manifest', 'root', 'administrator', 'moderator', 'refunds',
-    'mail', 'imap', 'pop3', 'smtp', 'webmail', 'autoconfig', 'autodiscover', 'dbadmin', 'ftp', 'ns1', 'ns2', 'cdn', 'email', 'status', 'dev',
+    'mail', 'imap', 'pop3', 'smtp', 'webmail', 'autoconfig', 'autodiscover', 'dbadmin', 'send', 'rsend', 'resend', 'ftp', 'ns1', 'ns2', 'cdn', 'email', 'status', 'dev',
     'features', 'billing', 'payment', 'payments', 'pay', 'checkout', 'subscribe', 'subscription', 'security', 'secure', 'abuse', 'postmaster', 'hostmaster', 'webmaster', 'noreply', 'no-reply', 'contact', 'info', 'team', 'staff', 'official', 'auth', 'oauth', 'sso', 'password', 'verify', 'verification', 'news', 'press', 'legal', 'dmca', 'docs', 'download', 'downloads', 'shop', 'store', 'sign-in', 'log-in', 'sign-up', 'register', 'registration', 'premium', 'upgrade', 'invoice', 'invoices', 'paypal', 'stripe', 'paddle', 'google', 'firebase', 'cloudflare', 'nothingsme', 'owner', 'system', 'service', 'server', 'pop', 'mx', 'ns', 'ns3', 'ns4', 'vpn', 'img', 'images', 'media', 'files', 'upload', 'uploads', 'storage', 'backup', 'beta', 'staging', 'preview', 'localhost', 'well-known', 'report', 'changes'];
   var TVAR = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
   // Adresa deníku: na nothings.me má každý deník vlastní subdoménu
@@ -279,7 +382,7 @@ html{scrollbar-gutter:stable}
   var NAPOVEDA = '3 to 30 characters: small letters, numbers and hyphens.';
 
   var $ = function (id) { return document.getElementById(id); };
-  var kroky = ['krok-cekam', 'krok-prihlaseni', 'krok-jmeno', 'krok-chyba', 'krok-neni'];
+  var kroky = ['krok-cekam', 'krok-prihlaseni', 'krok-jmeno', 'krok-chyba', 'krok-neni', 'krok-poslano', 'krok-overit', 'krok-potvrdit', 'krok-potvrzeno', 'krok-noveheslo'];
   // Jedna stránka, dvě podoby: /start je registrace, /signin přihlášení.
   // Mechanismus je stejný (účet Google), liší se texty a to, co se stane,
   // když přihlášený člověk ještě deník nemá.
@@ -295,7 +398,7 @@ html{scrollbar-gutter:stable}
       if (h === '/signin') { a.classList.add('je-tu'); a.setAttribute('aria-current', 'page'); }
       if (h === '/start') { a.classList.remove('je-tu'); a.removeAttribute('aria-current'); }
     });
-    $('text-prihlaseni').textContent = '👋 Welcome back. Use the Google account you started your journal with.';
+    $('text-prihlaseni').textContent = '👋 Welcome back. Use the Google account or the e-mail you started your journal with.';
     $('jinam-prihlaseni').textContent = 'New here? ';
     var odk = document.createElement('a'); odk.href = '/start'; odk.textContent = 'Start your journal';
     $('jinam-prihlaseni').appendChild(odk);
@@ -340,23 +443,70 @@ html{scrollbar-gutter:stable}
   var uzivatel = null;
 
   var cekaNaOkno = false;
+  // me560: PŘEDÁNÍ PŘES SERVER. Kdo přišel odkazem z e-mailu nebo je přihlášený
+  // z dřívějška, doklad od Googlu nemá. Funkce /.netlify/functions/predani ověří
+  // čerstvý ID token Firebase a vrátí krátce platný custom token pro stejné uid.
+  // Deník se jím přihlásí sám (js/core.js, #nt=C.…).
+  var PREDANI_URL = '/.netlify/functions/predani';
+  function pripravPredani(u) {
+    if (!u || !u.getIdToken || typeof fetch !== 'function') return Promise.resolve(false);
+    var hotovo = false;
+    return Promise.race([
+      u.getIdToken(true).then(function (t) {
+        return fetch(PREDANI_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + t }, credentials: 'omit', cache: 'no-store' });
+      }).then(function (r) { return r && r.ok ? r.json() : null; }).then(function (j) {
+        if (hotovo || !j || typeof j.token !== 'string' || !j.token) return false;
+        predani = 'C.' + j.token;
+        return true;
+      }).catch(function () { return false; }),
+      new Promise(function (ok) { setTimeout(function () { hotovo = true; ok(false); }, 9000); })
+    ]);
+  }
+  function maGoogle(u) {
+    return !!(u && u.providerData && u.providerData.some(function (p) { return p && p.providerId === 'google.com'; }));
+  }
+  var kolo = 0, odkazCeka = false;
   auth.onAuthStateChanged(function (u) { zpracuj(u); });
   function zpracuj(u) {
     uzivatel = u;
     oznac(!!u);
+    var moje = ++kolo;
+    // me560: čeká se na e-mail k otevřenému odkazu (krok-overit), obrazovku neměnit
+    if (odkazCeka) return;
     if (!u) { if (!cekaNaOkno) ukaz('krok-prihlaseni'); return; }
     ukaz('krok-cekam');
     // Přihlašovací okno je ještě otevřené: počkáme na doklad, který z něj přijde.
     if (cekaNaOkno) return;
-    // Přihlášený z dřívějška (bez čerstvého dokladu od Googlu): deník na své
-    // adrese by ho nepoznal. Necháme ho kliknout na Google ještě jednou.
-    if (naSubdomenu() && !predani) {
-      $('text-prihlaseni').textContent = '👋 Welcome back. One more click to open your journal.';
-      $('jinam-prihlaseni').hidden = true;
-      $('jiny-ucet').hidden = false;
-      ukaz('krok-prihlaseni');
+    // me560: účet s heslem musí mít potvrzený e-mail (pravidla pouštějí jen ověřené adresy).
+    if (chcePotvrzeni(u)) {
+      u.reload().then(function () {
+        if (moje !== kolo) return;
+        var t = auth.currentUser || u;
+        if (t.emailVerified) { t.getIdToken(true).then(function () { zpracuj(t); }, function () { zpracuj(t); }); return; }
+        ukazPotvrzeni(t);
+      }, function () { if (moje === kolo) ukazPotvrzeni(u); });
       return;
     }
+    // Přihlášený z dřívějška nebo odkazem z e-mailu: doklad pro deník si vyžádáme
+    // od serveru. Když se to nepovede, Googlem přihlášený klikne ještě jednou (jako dřív).
+    if (naSubdomenu() && !predani) {
+      pripravPredani(u).then(function (ok) {
+        if (moje !== kolo) return;
+        if (ok) { pokracuj(u); return; }
+        if (maGoogle(u)) {
+          $('text-prihlaseni').textContent = '👋 Welcome back. One more click to open your journal.';
+          $('jinam-prihlaseni').hidden = true;
+          $('jiny-ucet').hidden = false;
+          ukaz('krok-prihlaseni');
+        } else {
+          chyba('We could not open your journal right now. Please reload the page in a moment.');
+        }
+      });
+      return;
+    }
+    pokracuj(u);
+  }
+  function pokracuj(u) {
     db.doc('ucty/' + u.uid).get().then(function (d) {
       var j = d.exists ? String((d.data() || {}).jmeno || '') : '';
       if (TVAR.test(j)) { doDeniku(j); return; }
@@ -397,6 +547,374 @@ html{scrollbar-gutter:stable}
         : 'Sign-in did not work. Please try again.', true);
     });
   });
+
+  // ——— me560: přihlášení odkazem z e-mailu (Firebase, bez hesla) ———
+  // 1) Člověk napíše e-mail, Firebase mu pošle odkaz zpátky na tuhle stránku.
+  // 2) Po otevření odkazu se přihlásíme e-mailem uloženým v tomhle prohlížeči.
+  //    Otevřený jinde (jiný prohlížeč, telefon) se na e-mail zeptáme znovu:
+  //    tak to chce Firebase, aby cizí přeposlaný odkaz nikoho nepřihlásil.
+  // 3) Dál stejně jako po Googlu: deník, nebo volba adresy.
+  var EMAIL_KLIC = 'nothings-email-odkaz';
+  var TVAR_EMAILU = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
+  function ulozEmail(e) { try { localStorage.setItem(EMAIL_KLIC, e); } catch (x) {} }
+  function nactiEmail() { try { return localStorage.getItem(EMAIL_KLIC) || ''; } catch (x) { return ''; } }
+  function zapomenEmail() { try { localStorage.removeItem(EMAIL_KLIC); } catch (x) {} }
+  var poslanoNa = '', posilaSe = false, znovuOd = 0;
+  // me564: VLASTNÍ E-MAILY. Odkaz pošle naše funkce /.netlify/functions/posli-odkaz
+  // (hezký e-mail přes Resend, odkaz vede rovnou na nothings.me). Když funkce není
+  // nastavená nebo nejde (503, výpadek), pošle e-mail Firebase jako dřív.
+  // Vrací 'ok', 'limit' (429) nebo 'zaloha' (použít Firebase).
+  var POSLI_URL = '/.netlify/functions/posli-odkaz';
+  function posliVlastni(data, idToken) {
+    if (typeof fetch !== 'function') return Promise.resolve('zaloha');
+    data.stranka = PRIHLASENI ? 'signin' : 'start';
+    data.blog = /[?&]blog(=|&|$)/.test(location.search);
+    var hl = { 'Content-Type': 'application/json' };
+    if (idToken) hl.Authorization = 'Bearer ' + idToken;
+    return fetch(POSLI_URL, { method: 'POST', headers: hl, body: JSON.stringify(data), credentials: 'omit', cache: 'no-store' })
+      .then(function (r) { return r && r.ok ? 'ok' : (r && r.status === 429 ? 'limit' : 'zaloha'); })
+      .catch(function () { return 'zaloha'; });
+  }
+  var HLASKA_LIMIT = 'Too many e-mails in a short time. Please wait a little and try again, or use Google.';
+  function posliOdkaz(email, el) {
+    if (posilaSe) return;
+    if (!TVAR_EMAILU.test(email)) { hlaska(el, 'This does not look like an e-mail address.', true); return; }
+    posilaSe = true;
+    hlaska(el, 'Sending…', false);
+    // Odkaz vede zpátky sem (/start nebo /signin). ?blog zůstává kvůli založení blogu služby.
+    var zpet = location.origin + location.pathname + (/[?&]blog(=|&|$)/.test(location.search) ? '?blog' : '');
+    posliVlastni({ typ: 'prihlaseni', email: email }).then(function (v) {
+      if (v === 'ok') return;
+      if (v === 'limit') { var x = new Error('limit'); x.code = 'nothings/limit'; throw x; }
+      return auth.sendSignInLinkToEmail(email, { url: zpet, handleCodeInApp: true });
+    }).then(function () {
+      posilaSe = false;
+      ulozEmail(email);
+      poslanoNa = email;
+      znovuOd = Date.now() + 30000;
+      $('poslano-adresa').textContent = email;
+      hlaska($('hl-poslano'), '', false);
+      ukaz('krok-poslano');
+    }).catch(function (e) {
+      posilaSe = false;
+      var kod = (e && e.code) || '';
+      hlaska(el, kod === 'auth/invalid-email' ? 'This does not look like an e-mail address.'
+        : kod === 'nothings/limit' ? HLASKA_LIMIT
+        : kod === 'auth/quota-exceeded' ? 'We cannot send more sign-in e-mails today. Please use Google, or try again tomorrow.'
+        : kod === 'auth/too-many-requests' ? 'Too many tries. Please wait a few minutes and try again.'
+        : kod === 'auth/operation-not-allowed' ? 'Signing in by e-mail is not available yet. Please use Google.'
+        : 'We could not send the e-mail. Please try again.', true);
+    });
+  }
+  $('form-email').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    hlaska($('hl-prihlaseni'), '', false);
+    posliOdkaz(String($('email').value || '').trim(), $('hl-email'));
+  });
+  $('tl-znovu').addEventListener('click', function () {
+    if (Date.now() < znovuOd) { hlaska($('hl-poslano'), 'Give it a moment. You can send it again in half a minute.', false); return; }
+    if (poslanoNa) posliOdkaz(poslanoNa, $('hl-poslano'));
+  });
+  function formularOdkazu() { $('form-heslo').hidden = true; $('form-email').hidden = false; }
+  $('tl-jiny-email').addEventListener('click', function () {
+    formularOdkazu();
+    $('email').value = '';
+    hlaska($('hl-email'), 'We send you a link to sign in. No password needed.', false);
+    ukaz('krok-prihlaseni');
+    $('email').focus();
+  });
+  // Adresa po otevření odkazu nese jednorázový kód (?mode=signIn&oobCode=…). Po použití ho smažeme.
+  function vycistiAdresu() {
+    try { history.replaceState(null, '', location.pathname + (/[?&]blog(=|&|$)/.test(location.search) ? '?blog' : '')); } catch (x) {}
+  }
+  function dokonciOdkaz(email, el) {
+    odkazCeka = false;
+    cekaNaOkno = true;
+    ukaz('krok-cekam');
+    var odkaz = location.href;
+    auth.signInWithEmailLink(email, odkaz).then(function (vysl) {
+      vycistiAdresu();
+      zapomenEmail();
+      var u = (vysl && vysl.user) || auth.currentUser;
+      return (naSubdomenu() ? pripravPredani(u) : Promise.resolve(true)).then(function (ok) {
+        cekaNaOkno = false;
+        if (naSubdomenu() && !ok) { chyba('You are signed in, but we could not open your journal right now. Please reload the page in a moment.'); return; }
+        zpracuj(auth.currentUser || u);
+      });
+    }).catch(function (e) {
+      cekaNaOkno = false;
+      var kod = (e && e.code) || '';
+      if (kod === 'auth/invalid-email' && el) { odkazCeka = true; ukaz('krok-overit'); hlaska(el, 'This is not the e-mail the link was sent to.', true); return; }
+      vycistiAdresu();
+      formularOdkazu();
+      ukaz('krok-prihlaseni');
+      hlaska($('hl-email'), (kod === 'auth/invalid-action-code' || kod === 'auth/expired-action-code')
+        ? 'This link has expired or was already used. We can send you a new one.'
+        : 'Signing in with this link did not work. Please try again.', true);
+    });
+  }
+  $('form-overit').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var e = String($('email-overit').value || '').trim();
+    if (!TVAR_EMAILU.test(e)) { hlaska($('hl-overit'), 'This does not look like an e-mail address.', true); return; }
+    dokonciOdkaz(e, $('hl-overit'));
+  });
+  if (auth.isSignInWithEmailLink && auth.isSignInWithEmailLink(location.href)) {
+    var ulozeny = nactiEmail();
+    cekaNaOkno = true; // hlídač přihlášení zatím nic nedělá, odkaz dokončíme sami
+    if (ulozeny) dokonciOdkaz(ulozeny, null);
+    else { odkazCeka = true; ukaz('krok-overit'); $('email-overit').focus(); }
+  }
+
+  // ——— me560: e-mail a heslo (Firebase Email/Password) ———
+  // /start: nový účet (createUserWithEmailAndPassword), potom jednou potvrdit e-mail.
+  // /signin: přihlášení heslem, „Forgot password?“ pošle odkaz na nové heslo.
+  // Hesla drží Firebase (Google), nothings je nikdy nevidí.
+  var MIN_HESLO = 8;
+  if (!PRIHLASENI) {
+    $('tl-heslo').textContent = 'Create account';
+    $('h-heslo').setAttribute('autocomplete', 'new-password');
+    $('tl-zapomenute').hidden = true;
+    hlaska($('hl-heslo'), 'At least ' + MIN_HESLO + ' characters.', false);
+  }
+  function chcePotvrzeni(u) {
+    if (!u || u.emailVerified || typeof u.reload !== 'function') return false;
+    var pd = (u.providerData || []).map(function (p) { return p && p.providerId; });
+    return pd.indexOf('password') >= 0 && pd.indexOf('google.com') < 0;
+  }
+  var hlidaniPotvrzeni = 0;
+  function ukazPotvrzeni(u) {
+    $('potvrdit-adresa').textContent = String((u && u.email) || '');
+    ukaz('krok-potvrdit');
+    clearInterval(hlidaniPotvrzeni);
+    hlidaniPotvrzeni = setInterval(zkontrolujPotvrzeni, 4000);
+  }
+  var kontrolujeSe = false;
+  function zkontrolujPotvrzeni(rucne) {
+    var u = auth.currentUser;
+    if (!u || kontrolujeSe || $('krok-potvrdit').hidden) { if (!u || $('krok-potvrdit').hidden) clearInterval(hlidaniPotvrzeni); return; }
+    kontrolujeSe = true;
+    u.reload().then(function () {
+      kontrolujeSe = false;
+      var t = auth.currentUser || u;
+      if (!t.emailVerified) { if (rucne) hlaska($('hl-potvrdit'), 'Not confirmed yet. Open the link in the e-mail, then try again.', true); return; }
+      clearInterval(hlidaniPotvrzeni);
+      return t.getIdToken(true).then(function () { zpracuj(t); });
+    }).catch(function () { kontrolujeSe = false; });
+  }
+  function posliPotvrzeni(u, el) {
+    return u.getIdToken().then(function (t) { return posliVlastni({ typ: 'overeni' }, t); }, function () { return 'zaloha'; }).then(function (v) {
+      if (v === 'ok') return;
+      if (v === 'limit') { var x = new Error('limit'); x.code = 'auth/too-many-requests'; throw x; }
+      // Záloha přes Firebase: po potvrzení vede zpět s ?overeno (viz níže), ne rovnou dál.
+      return u.sendEmailVerification({ url: location.origin + '/' + (PRIHLASENI ? 'signin' : 'start') + '?overeno' + (/[?&]blog(=|&|$)/.test(location.search) ? '&blog' : ''), handleCodeInApp: false });
+    }).then(function () {
+      if (el) hlaska(el, 'Sent. Check your inbox, and spam too.', false);
+    }).catch(function (e) {
+      if (el) hlaska(el, (e && e.code) === 'auth/too-many-requests' ? 'Too many e-mails in a short time. Please wait a few minutes.' : 'We could not send the e-mail. Please try again.', true);
+    });
+  }
+  $('tl-potvrzeno').addEventListener('click', function () { zkontrolujPotvrzeni(true); });
+  $('tl-potvrdit-znovu').addEventListener('click', function () { if (auth.currentUser) posliPotvrzeni(auth.currentUser, $('hl-potvrdit')); });
+  $('tl-potvrdit-jinak').addEventListener('click', function () { clearInterval(hlidaniPotvrzeni); zapomenDenik(); auth.signOut().then(function () { location.reload(); }); });
+  try {
+    window.addEventListener('focus', function () { zkontrolujPotvrzeni(false); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) zkontrolujPotvrzeni(false); });
+  } catch (x) {}
+
+  $('tl-ukaz-heslo').addEventListener('click', function () {
+    var pole = $('h-heslo'), videt = pole.type === 'password';
+    pole.type = videt ? 'text' : 'password';
+    this.textContent = videt ? 'hide' : 'show';
+    this.setAttribute('aria-pressed', videt ? 'true' : 'false');
+    this.setAttribute('aria-label', videt ? 'Hide password' : 'Show password');
+  });
+  $('tl-chci-odkaz').addEventListener('click', function () {
+    $('form-heslo').hidden = true; $('form-email').hidden = false;
+    if (!$('email').value) $('email').value = String($('h-email').value || '').trim();
+    $('email').focus();
+  });
+  $('tl-chci-heslo').addEventListener('click', function () {
+    $('form-email').hidden = true; $('form-heslo').hidden = false;
+    if (!$('h-email').value) $('h-email').value = String($('email').value || '').trim();
+    $('h-email').focus();
+  });
+  var hesloBezi = false;
+  function chybaHesla(kod) {
+    return kod === 'auth/invalid-email' ? 'This does not look like an e-mail address.'
+      : (kod === 'auth/invalid-credential' || kod === 'auth/wrong-password' || kod === 'auth/user-not-found' || kod === 'auth/invalid-login-credentials') ? 'The e-mail or password is not right.'
+      : kod === 'auth/too-many-requests' ? 'Too many tries. Please wait a few minutes, or use Forgot password.'
+      : kod === 'auth/user-disabled' ? 'This account is switched off. Write to info@nothings.me.'
+      : (kod === 'auth/weak-password' || kod === 'auth/password-does-not-meet-requirements') ? 'Please choose a longer password, at least ' + MIN_HESLO + ' characters.'
+      : kod === 'auth/operation-not-allowed' ? 'Signing in with a password is not available yet. Please use Google.'
+      : kod === 'auth/network-request-failed' ? 'No connection. Please check your internet and try again.'
+      : 'That did not work. Please try again.';
+  }
+  $('form-heslo').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (hesloBezi) return;
+    var email = String($('h-email').value || '').trim(), heslo = String($('h-heslo').value || '');
+    var el = $('hl-heslo');
+    hlaska($('hl-prihlaseni'), '', false);
+    if (!TVAR_EMAILU.test(email)) { hlaska(el, 'This does not look like an e-mail address.', true); $('h-email').focus(); return; }
+    if (!heslo) { hlaska(el, 'Please type your password.', true); $('h-heslo').focus(); return; }
+    if (!PRIHLASENI && heslo.length < MIN_HESLO) { hlaska(el, 'Please choose a longer password, at least ' + MIN_HESLO + ' characters.', true); $('h-heslo').focus(); return; }
+    hesloBezi = true;
+    $('tl-heslo').disabled = true;
+    hlaska(el, PRIHLASENI ? 'Signing in…' : 'Creating your account…', false);
+    cekaNaOkno = true;
+    var hotovo = function (u, novy) {
+      hesloBezi = false; $('tl-heslo').disabled = false;
+      hlaska(el, '', false);
+      $('h-heslo').value = '';
+      var dal = function () { cekaNaOkno = false; zpracuj(auth.currentUser || u); };
+      if (novy) posliPotvrzeni(u, null).then(dal); else dal();
+    };
+    var selhalo = function (e) {
+      hesloBezi = false; $('tl-heslo').disabled = false; cekaNaOkno = false;
+      if (!auth.currentUser) ukaz('krok-prihlaseni');
+      hlaska(el, chybaHesla((e && e.code) || ''), true);
+    };
+    if (PRIHLASENI) {
+      auth.signInWithEmailAndPassword(email, heslo).then(function (v) { hotovo(v && v.user, false); }, selhalo);
+      return;
+    }
+    auth.createUserWithEmailAndPassword(email, heslo).then(function (v) { hotovo(v && v.user, true); }, function (e) {
+      // Účet s tímhle e-mailem už je: zkusíme se jím rovnou přihlásit (člověk se jen spletl ve stránce).
+      if ((e && e.code) !== 'auth/email-already-in-use') { selhalo(e); return; }
+      auth.signInWithEmailAndPassword(email, heslo).then(function (v) { hotovo(v && v.user, false); }, function () {
+        selhalo({ code: '' });
+        hlaska(el, 'This e-mail already has an account. Sign in instead, or use Google if you started with Google.', true);
+      });
+    });
+  });
+  $('tl-zapomenute').addEventListener('click', function () {
+    var email = String($('h-email').value || '').trim(), el = $('hl-heslo');
+    if (!TVAR_EMAILU.test(email)) { hlaska(el, 'Type your e-mail above first, then click Forgot password again.', true); $('h-email').focus(); return; }
+    hlaska(el, 'Sending…', false);
+    posliVlastni({ typ: 'heslo', email: email }).then(function (v) {
+      if (v === 'ok') return;
+      if (v === 'limit') { var x = new Error('limit'); x.code = 'auth/too-many-requests'; throw x; }
+      return auth.sendPasswordResetEmail(email, { url: location.origin + '/signin', handleCodeInApp: false });
+    }).then(function () {
+      hlaska(el, 'If there is an account for ' + email + ', we sent a link to set a new password. Check your inbox, and spam too.', false);
+    }).catch(function (e) {
+      var kod = (e && e.code) || '';
+      // Kvůli soukromí neprozrazujeme, jestli účet existuje.
+      if (kod === 'auth/user-not-found') { hlaska(el, 'If there is an account for ' + email + ', we sent a link to set a new password. Check your inbox, and spam too.', false); return; }
+      hlaska(el, kod === 'auth/too-many-requests' ? 'Too many e-mails in a short time. Please wait a few minutes.' : 'We could not send the e-mail. Please try again.', true);
+    });
+  });
+
+  // ——— me564: odkazy z našich e-mailů vedou rovnou sem ———
+  // ?mode=verifyEmail&oobCode=…   potvrzení e-mailu (applyActionCode)
+  // ?mode=resetPassword&oobCode=… nové heslo (confirmPasswordReset)
+  // ?overeno                       návrat z potvrzovací stránky Firebase (záloha)
+  // Odkaz může otevřít i jiné okno nebo prohlížeč, kde je přihlášený někdo jiný nebo nikdo.
+  // Pak NEPOKRAČUJEME s tím, kdo je tu přihlášený (dřív to poslalo do cizího deníku),
+  // ale řekneme, že je hotovo, a necháme vybrat.
+  // Přihlášení z dřívějška se načítá chvíli; počkáme na něj (Firebase 10: authStateReady).
+  function pripravenoPrihlaseni() { try { return auth.authStateReady ? auth.authStateReady().catch(function () {}) : Promise.resolve(); } catch (x) { return Promise.resolve(); } }
+  var parametry = (function () { try { return new URLSearchParams(location.search); } catch (x) { return null; } })();
+  var akce = parametry ? parametry.get('mode') : '', akceKod = parametry ? (parametry.get('oobCode') || '') : '';
+  function potvrzenoJinde(email, text) {
+    odkazCeka = true;
+    if (text) $('potvrzeno-text').textContent = text;
+    ukaz('krok-potvrzeno');
+    $('tl-potvrzeno-dal').onclick = function () {
+      // Pokračovat tady: s účtem, který e-mail potvrdil. Jiný přihlášený účet se odhlásí.
+      var u = auth.currentUser;
+      var stejny = u && email && String(u.email || '').toLowerCase() === String(email).toLowerCase();
+      var hotovo = function () {
+        odkazCeka = false;
+        if (!auth.currentUser) {
+          $('form-email').hidden = true; $('form-heslo').hidden = false;
+          if (email) $('h-email').value = email;
+          ukaz('krok-prihlaseni');
+          $(email ? 'h-heslo' : 'h-email').focus();
+          return;
+        }
+        zpracuj(auth.currentUser);
+      };
+      if (u && !stejny) { zapomenDenik(); auth.signOut().then(hotovo, hotovo); return; }
+      if (u) { u.reload().then(function () { return u.getIdToken(true); }).then(hotovo, hotovo); return; }
+      hotovo();
+    };
+  }
+  if (akce === 'verifyEmail' && akceKod && auth.applyActionCode) {
+    odkazCeka = true;
+    ukaz('krok-cekam');
+    var potvrzenyEmail = '';
+    (auth.checkActionCode ? auth.checkActionCode(akceKod).then(function (i) { potvrzenyEmail = String((i && i.data && i.data.email) || ''); }, function () {}) : Promise.resolve())
+      .then(function () { return auth.applyActionCode(akceKod); })
+      .then(pripravenoPrihlaseni)
+      .then(function () {
+        vycistiAdresu();
+        var u = auth.currentUser;
+        if (u && potvrzenyEmail && String(u.email || '').toLowerCase() === potvrzenyEmail.toLowerCase()) {
+          // Stejné okno, stejný účet: rovnou dál (volba adresy nebo deník).
+          return u.reload().then(function () { return u.getIdToken(true); }).then(function () { odkazCeka = false; zpracuj(auth.currentUser); });
+        }
+        potvrzenoJinde(potvrzenyEmail, '');
+      })
+      .catch(function () {
+        vycistiAdresu();
+        odkazCeka = false;
+        if (auth.currentUser && auth.currentUser.emailVerified === false && chcePotvrzeni(auth.currentUser)) { ukazPotvrzeni(auth.currentUser); hlaska($('hl-potvrdit'), 'This link has expired or was already used. We can send you a new one.', true); return; }
+        if (auth.currentUser) { zpracuj(auth.currentUser); return; }
+        ukaz('krok-prihlaseni');
+        hlaska($('hl-heslo'), 'This link has expired or was already used. Just sign in, and we send a new one if needed.', true);
+      });
+  } else if (akce === 'resetPassword' && akceKod && auth.verifyPasswordResetCode) {
+    odkazCeka = true;
+    ukaz('krok-cekam');
+    auth.verifyPasswordResetCode(akceKod).then(function (email) {
+      $('noveheslo-adresa').textContent = email;
+      $('noveheslo-email').value = email;
+      ukaz('krok-noveheslo');
+      $('noveheslo-pole').focus();
+      var bezi = false;
+      $('form-noveheslo').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        if (bezi) return;
+        var h = String($('noveheslo-pole').value || '');
+        if (h.length < MIN_HESLO) { hlaska($('hl-noveheslo'), 'Please choose a longer password, at least ' + MIN_HESLO + ' characters.', true); return; }
+        bezi = true; $('tl-noveheslo').disabled = true;
+        hlaska($('hl-noveheslo'), 'Saving…', false);
+        auth.confirmPasswordReset(akceKod, h).then(function () {
+          vycistiAdresu();
+          cekaNaOkno = true;
+          odkazCeka = false;
+          return auth.signInWithEmailAndPassword(email, h).then(function (v) { cekaNaOkno = false; zpracuj(auth.currentUser || (v && v.user)); });
+        }).catch(function (e) {
+          bezi = false; $('tl-noveheslo').disabled = false; cekaNaOkno = false;
+          var kod = (e && e.code) || '';
+          hlaska($('hl-noveheslo'), (kod === 'auth/weak-password' || kod === 'auth/password-does-not-meet-requirements') ? 'Please choose a longer password, at least ' + MIN_HESLO + ' characters.'
+            : (kod === 'auth/expired-action-code' || kod === 'auth/invalid-action-code') ? 'This link has expired or was already used. Ask for a new one with Forgot password.'
+            : 'That did not work. Please try again.', true);
+        });
+      });
+    }).catch(function () {
+      vycistiAdresu();
+      odkazCeka = false;
+      ukaz('krok-prihlaseni');
+      hlaska($('hl-heslo'), 'This link has expired or was already used. Ask for a new one with Forgot password.', true);
+    });
+  } else if (parametry && parametry.has('overeno')) {
+    vycistiAdresu();
+    odkazCeka = true;
+    pripravenoPrihlaseni().then(function () {
+      var u = auth.currentUser;
+      // Stejné okno: tady je přihlášený účet s heslem, který čekal na potvrzení. Ten pustíme dál.
+      if (u && chcePotvrzeni(u)) {
+        return u.reload().then(function () {
+          if (!auth.currentUser.emailVerified) { potvrzenoJinde('', ''); return; }
+          return u.getIdToken(true).then(function () { odkazCeka = false; zpracuj(auth.currentUser); });
+        });
+      }
+      potvrzenoJinde('', '');
+    }).catch(function () { potvrzenoJinde('', ''); });
+  }
 
   function zapomenDenik() { try { localStorage.removeItem('nothings-muj-denik'); } catch (e) {} }
   $('tl-odhlasit').addEventListener('click', function () { zapomenDenik(); auth.signOut(); });

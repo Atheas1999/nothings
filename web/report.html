@@ -96,7 +96,8 @@ h1{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:clamp
 .jen-ctecka{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
     /* me361: na telefonu se všech šest odkazů patičky vejde na jeden řádek */
-    @media (max-width: 480px) { [data-pata-odkazy] { gap: 0 16px !important; } }
+    /* me558: on phones the footer links sit in a grid of four columns, so no link is left alone on the last row; me559: rows closer together. */
+    @media (max-width: 480px) { [data-pata-odkazy] { display: grid !important; grid-template-columns: repeat(4, auto); justify-content: start; gap: 0 22px !important; } [data-pata-odkazy] a { padding: 5px 0 !important; } }
   /* me384: místo pro posuvník vždy, ať se stránky služby při přechodu mezi sebou nehýbou do strany */
 html{scrollbar-gutter:stable}
 /* me384: stejná šířka jako /changes, /terms a Features: obal 852 px, na počítači popisek, nadpis, úvod,

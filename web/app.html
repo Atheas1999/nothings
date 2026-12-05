@@ -128,7 +128,7 @@
     'signin', 'login', 'signup', 'account', 'settings', 'blog', 'www',
     'nothings', 'static', 'assets', 'u', 'denik',
     'navod', 'robots', 'sitemap', 'favicon', 'manifest', 'root', 'administrator', 'moderator', 'refunds',
-    'mail', 'imap', 'pop3', 'smtp', 'webmail', 'autoconfig', 'autodiscover', 'dbadmin', 'ftp', 'ns1', 'ns2', 'cdn', 'email', 'status', 'dev',
+    'mail', 'imap', 'pop3', 'smtp', 'webmail', 'autoconfig', 'autodiscover', 'dbadmin', 'send', 'rsend', 'resend', 'ftp', 'ns1', 'ns2', 'cdn', 'email', 'status', 'dev',
     'features', 'billing', 'payment', 'payments', 'pay', 'checkout', 'subscribe', 'subscription', 'security', 'secure', 'abuse', 'postmaster', 'hostmaster', 'webmaster', 'noreply', 'no-reply', 'contact', 'info', 'team', 'staff', 'official', 'auth', 'oauth', 'sso', 'password', 'verify', 'verification', 'news', 'press', 'legal', 'dmca', 'docs', 'download', 'downloads', 'shop', 'store', 'sign-in', 'log-in', 'sign-up', 'register', 'registration', 'premium', 'upgrade', 'invoice', 'invoices', 'paypal', 'stripe', 'paddle', 'google', 'firebase', 'cloudflare', 'nothingsme', 'owner', 'system', 'service', 'server', 'pop', 'mx', 'ns', 'ns3', 'ns4', 'vpn', 'img', 'images', 'media', 'files', 'upload', 'uploads', 'storage', 'backup', 'beta', 'staging', 'preview', 'localhost', 'well-known', 'report', 'changes'];
   var TVAR = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
   // Deníky samotné služby. Jméno zůstává vyhrazené (nikdo si ho nezaloží, hlídají to
@@ -458,7 +458,8 @@
     .pata-sluzby .pata-in { line-height: 1.7; max-width: 1320px; margin: 0 auto; padding: 22px clamp(12px, 3vw, 36px) 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: #6b5d4b; }
     .pata-sluzby .pata-popis { flex: 1 0 100%; }
     .pata-sluzby a { color: #6b5d4b; text-decoration: underline; }
-    @media (max-width: 480px) { .pata-sluzby .pata-odkazy { gap: 0 16px !important; } }
+    /* me558: on phones the footer links sit in a grid of four columns, so no link is left alone on the last row; me559: rows closer together. */
+    @media (max-width: 480px) { .pata-sluzby .pata-odkazy { display: grid !important; grid-template-columns: repeat(4, auto); justify-content: start; gap: 0 22px !important; } .pata-sluzby .pata-odkazy a { padding: 5px 0 !important; } }
     .pata-sluzby [data-kontakt] a { white-space: nowrap; }
     .pata-sluzby .pata-odkazy { display: flex; flex-wrap: wrap; gap: 0 22px; }
     .pata-sluzby .pata-odkazy a { padding: 12px 0; }
@@ -515,6 +516,63 @@
     .rte p { margin: .3em 0; }
     /* vložená mapa (Mapy.cz) */
     .rte .mapembed { margin: 1em 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    /* me569: Posts block on a page (placeholder in the editor, cards on the page) */
+    .rte .rte-karty { margin: 1.2em 0; }
+    .about-editor .rte-karty { padding: .8rem 1rem; border: 1px dashed #b8a68c; border-radius: 10px; background: #f5efe4; color: #6b5d4b; font-size: 14px; line-height: 1.4; cursor: pointer; user-select: none; }
+    .about-editor .rte-karty::before { content: "\25A6  "; color: #8a6a45; }
+    .about-editor .rte-karty:hover { border-color: var(--accent); }
+    .about-editor .rte-karty.je-vykreslene { padding: .7rem; background: transparent; }
+    .about-editor .rte-karty.je-vykreslene::before { content: none; }
+    .about-editor .rte-karty .karty-prazdne { border: 0; padding: .2rem .3rem; }
+    .karty-popisek { margin: 0 0 .6rem; padding: 0 .2rem; font-family: 'Courier Prime', monospace; font-size: 12px; color: #8a6a45; }
+    .about-editor .karta-str { pointer-events: none; }
+    .about-body .rte-karty:not(.je-vykreslene) > span, .about-body .rte-karty.je-prazdne { display: none; }
+    .karty-mrizka { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+    @media (min-width: 640px) { .karty-mrizka { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } }
+    .rte-karty .karta-str { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; color: var(--ink); text-decoration: none; transition: border-color .15s; }
+    .rte-karty .karta-str:hover { border-color: #b8a68c; }
+    .rte-karty .karta-str .karta-str-foto { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; margin: 0; border-radius: 0; cursor: pointer; }
+    .karta-str-nazev { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: .7rem .8rem 0; font-size: 16px; line-height: 1.3; font-weight: 500; hyphens: none; }
+    .karta-str-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: .3rem .8rem .8rem; font-size: 14px; line-height: 1.5; color: #6b5d4b; hyphens: none; }
+    .karta-str-nazev:last-child { margin-bottom: .8rem; }
+    .rte-karty .karta-str.bez-fotky { aspect-ratio: 1 / 1; justify-content: flex-start; }
+    .karta-str.bez-fotky .karta-str-nazev { margin-top: 1rem; }
+    .karta-str.bez-fotky .karta-str-text { -webkit-line-clamp: 7; margin: .6rem 1rem 1rem; font-size: 15px; color: var(--ink); }
+    .karta-str.bez-fotky .karta-str-nazev + .karta-str-text { -webkit-line-clamp: 5; margin-top: .4rem; }
+    .karty-dalsi { display: block; margin: 1rem auto 0; padding: .35rem .9rem; border: 0; background: none; color: #8a6a45; font-family: 'Courier Prime', monospace; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .karty-prazdne { margin: 0; padding: .9rem 1rem; border: 1px dashed var(--line); border-radius: 10px; color: #8a7a64; font-size: 14px; }
+    .karty-dlg-ov { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(40, 30, 20, .35); }
+    .karty-dlg { width: 100%; max-width: 380px; padding: 1.2rem 1.25rem 1.1rem; border-radius: 14px; background: #fbf8f2; color: var(--ink); box-shadow: 0 12px 40px rgba(40, 30, 20, .18); font-size: 15px; }
+    .karty-dlg h3 { margin: 0 0 .3rem; font-size: 18px; font-weight: 500; }
+    .karty-dlg-uvod, .karty-dlg-pozn { margin: 0 0 .9rem; font-size: 13px; line-height: 1.5; color: #7b6d5a; }
+    .karty-dlg-druh { display: flex; gap: 6px; margin-bottom: .7rem; }
+    .karty-dlg-druh button { flex: 1; height: 34px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: #6b5d4b; font-size: 13px; cursor: pointer; }
+    .karty-dlg-druh button.on { border-color: var(--ink); color: var(--ink); background: #fff; }
+    .karty-dlg select { width: 100%; height: 38px; margin: 0 0 .8rem; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font-size: 14px; }
+    .karty-dlg-pocet { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 13px; color: #6b5d4b; }
+    .karty-dlg-pocet select { width: 90px; margin: 0; }
+    .karty-dlg.karty-dlg-vyber { max-width: 460px; }
+    .karty-dlg-hledat { width: 100%; height: 38px; margin: 0 0 .6rem; padding: 0 .7rem; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font-size: 14px; }
+    .karty-dlg-seznam { max-height: min(46vh, 380px); overflow-y: auto; margin: 0 -.3rem; padding: 0 .3rem; }
+    .karty-dlg-polozka { display: flex; align-items: center; gap: .7rem; width: 100%; padding: .4rem; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--ink); font-size: 14px; text-align: left; cursor: pointer; }
+    .karty-dlg-polozka:hover { background: #f1eadc; }
+    .karty-dlg-polozka.on { border-color: var(--ink); background: #fff; }
+    .karty-dlg-polozka img, .karty-dlg-bezfoto { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 6px; object-fit: cover; }
+    .karty-dlg-bezfoto { display: inline-flex; align-items: center; justify-content: center; background: #efe7d8; color: #8a6a45; font-family: 'Courier Prime', monospace; font-size: 13px; }
+    .karty-dlg-nazev { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .karty-dlg-cislo { flex: 0 0 auto; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 12px; }
+    .karty-dlg-polozka.on .karty-dlg-cislo { background: var(--ink); color: #fbf8f2; }
+    .karty-dlg-stav { margin: .6rem 0 0; font-size: 12px; color: #8a7a64; }
+    .karty-dlg-chyba { margin: .6rem 0 0; font-size: 13px; color: #a3392d; }
+    .karty-dlg-akce { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1.1rem; }
+    .karty-dlg-akce button { height: 34px; padding: 0 .9rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font-size: 13px; cursor: pointer; }
+    .karty-dlg-akce .karty-dlg-hlavni { border-color: var(--ink); background: var(--ink); color: #fbf8f2; }
+    .karty-dlg-akce .karty-dlg-odebrat { margin-right: auto; border-color: transparent; color: #a3392d; padding-left: .2rem; }
+    .kol-jen { flex: 0 0 auto; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 9px; background: transparent; color: #b0a18a; cursor: pointer; }
+    .kol-jen:hover { background: #f1eadc; color: var(--accent); }
+    .kol-jen.je-zap { color: var(--ink); }
+    .kol-jen-text { flex: 0 0 auto; font-family: 'Courier Prime', monospace; font-size: 12px; color: #8a6a45; }
+    .mym-colchip.jen-stranky { border-style: dashed; }
     .rte .mapembed iframe { display: block; width: 100%; height: 280px; border: 0; }
     /* kulaté to-do – stejný sloupec jako odrážky */
     .rte div:has(> .chk), .rte p:has(> .chk), .rte li:has(> .chk) { line-height:24px; min-height:24px; }
@@ -859,6 +917,25 @@
     .mym-coldrop-it { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; font-size: 13px; color: var(--ink); }
     .mym-coldrop-it:hover { background: var(--hover); color: var(--accent); }
     .mym-empty { text-align: center; padding: 6rem 0; }
+    /* me566: first steps for the owner of a new journal, and the visitor's empty journal */
+    .mym-empty-nadpis { font-family: 'Spectral', Georgia, serif; font-size: 20px; color: var(--ink); margin-bottom: .35rem; }
+    .pk { position: relative; max-width: 520px; margin: 1.5rem auto 3rem; padding: 1.75rem 1.75rem 1.4rem; background: var(--mym-card, #fffdf9); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); }
+    .pk-zavri { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--cteny, #7b6d5a); background: transparent; }
+    .pk-zavri:hover { background: var(--hover); color: var(--ink); }
+    .pk-nadpis { font-family: 'Spectral', Georgia, serif; font-size: 24px; line-height: 1.25; margin: 0 0 .3rem; padding-right: 28px; }
+    .pk-pod { font-size: 14px; color: var(--cteny, #7b6d5a); margin: 0 0 1rem; }
+    .pk-seznam { list-style: none; margin: 0; padding: 0; }
+    .pk-seznam li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+    .pk-seznam li:last-child { border-bottom: 0; }
+    .pk-znak { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #c9b99f; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+    .pk-seznam li.je-hotovo .pk-znak { background: var(--accent); border-color: var(--accent); }
+    .pk-text { flex: 1; font-size: 15px; }
+    .pk-seznam li.je-hotovo .pk-text { color: var(--faint); text-decoration: line-through; text-decoration-color: #d9cdb8; }
+    .pk-akce { flex: none; min-height: 36px; padding: 0 2px; background: transparent; color: var(--accent); font-size: 14px; font-weight: 500; }
+    .pk-akce:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .pk-pozn { font-size: 12px; color: var(--faint); margin: 1rem 0 0; }
+    .pk .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    @media (max-width: 639px) { .pk { margin: 1rem 0 2rem; padding: 1.4rem 1.1rem 1.1rem; } .pk-nadpis { font-size: 22px; } }
     /* me392: „Načítám záznamy…“ až po chvíli; když data přijdou rychle, nic neposkočí (CLS) */
     .mym-nacitam { animation: nz-nacitam-pozde 0s linear .9s both; }
     @keyframes nz-nacitam-pozde { from { visibility: hidden; } to { visibility: visible; } }
@@ -2939,16 +3016,16 @@
   <div id="root"></div>
 
   <script defer src="/js/config.js?v=20261120me403"></script>
-  <script defer src="/js/jazyk.js?v=20261205me552"></script>
-  <script defer src="/js/security.js?v=20261120me403"></script>
-  <script defer src="/js/zamek.js?v=20261120me403"></script>
-  <script defer src="/js/core.js?v=20261205me556"></script>
+  <script defer src="/js/jazyk.js?v=20261205me572"></script>
+  <script defer src="/js/security.js?v=20261205me572"></script>
+  <script defer src="/js/zamek.js?v=20261205me562"></script>
+  <script defer src="/js/core.js?v=20261205me572"></script>
   <script defer src="/js/emoji.js?v=20261120me403"></script>
-  <script defer src="/js/components.js?v=20261130me539"></script>
-  <script defer src="/js/gallery.js?v=20261205me552"></script>
+  <script defer src="/js/components.js?v=20261205me572"></script>
+  <script defer src="/js/gallery.js?v=20261205me572"></script>
   <script defer src="/js/zmeny.js?v=20261205me552"></script>
-  <script defer src="/js/app.js?v=20261205me552"></script>
-  <script defer src="/js/instalace.js?v=20261120me403"></script>
+  <script defer src="/js/app.js?v=20261205me572"></script>
+  <script defer src="/js/instalace.js?v=20261205me562"></script>
   <script>
     // označení buildu – ať v konzoli poznáš, že běží správná verze
     // Číslo buildu se bere z adresy app.js (?v=…), aby v souboru bylo jen na jednom místě.
