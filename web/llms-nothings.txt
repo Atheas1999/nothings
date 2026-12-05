@@ -4,6 +4,14 @@
 
 nothings.me is a personal journal service, currently in beta. Each journal lives on its own subdomain, belongs to one person and is readable by anyone. Only the owner can write. Posts can be photos, notes, links, videos or quotes, sorted with tags and collections. Owners can add up to 30 pages of their own, keep drafts, lock editing with a PIN and download everything as one backup file at any time.
 
+## Who runs it and what if it stops
+
+- Run by one person, Zoltán Kollárovič, a sole trader registered in the Czech Republic. Contact: info@nothings.me
+- If the service ever has to close, every owner hears about it at least 90 days before, by e-mail and on the site, and can download the whole journal until the last day.
+- No password of its own: owners sign in with Google or with a link sent to their e-mail.
+- Everything an owner publishes is public. Drafts, the trash and settings are visible only to the owner.
+- The database is backed up every day and every week, and owners can download their own full backup (texts and photos) at any time.
+
 ## Service
 
 - [Home](https://nothings.me/): what nothings.me is, in one page

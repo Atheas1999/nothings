@@ -777,7 +777,7 @@ const buildLinkCardEl = (url, d) => {
 
 /* ---------- localStorage ---------- */
 const STORAGE_KEY = 'teuxdeux-data-v3';
-const APP_VERSION = 'build 20261205me554'; // zobrazuje se v Nastavení a u tlačítek LUMEN – pro kontrolu, jaká verze běží
+const APP_VERSION = 'build 20261205me556'; // zobrazuje se v Nastavení a u tlačítek LUMEN – pro kontrolu, jaká verze běží
 const PREF_KEY = 'galerie-prefs-v2';
 const JOURNAL_KEY = 'galerie-eshop-v1';
 const loadJournal = () => {
