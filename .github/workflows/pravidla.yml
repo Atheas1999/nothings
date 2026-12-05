@@ -1,0 +1,50 @@
+# Útočné testy pravidel Firestore a Storage proti emulátoru Firebase.
+# Běží při každé změně pravidel nebo testů a dá se pustit i ručně (Actions → Run workflow).
+# Do živé databáze ani do pravidel ve Firebase nesahá: emulátor běží jen na stroji GitHubu.
+name: Testy pravidel databáze
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/firestore.rules'
+      - 'web/storage.rules'
+      - 'web/js/core.js'
+      - 'stavba/pravidla/**'
+      - '.github/workflows/pravidla.yml'
+  pull_request:
+    paths:
+      - 'web/firestore.rules'
+      - 'web/storage.rules'
+      - 'web/js/core.js'
+      - 'stavba/pravidla/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pravidla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: stavba/pravidla/package-lock.json
+      - name: Emulátor Firebase do mezipaměti
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: emulatory-${{ hashFiles('stavba/pravidla/package-lock.json') }}
+      - name: Instalace
+        working-directory: stavba/pravidla
+        run: npm ci
+      - name: Testy pravidel
+        run: bash stavba/pravidla/pust.sh "$GITHUB_WORKSPACE/web"

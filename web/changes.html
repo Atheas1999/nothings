@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<!-- Vyrobeno nástrojem stavba/nastroje/predvykresli.js ze stranka.html a js/texty.js. Neupravovat ručně. -->
+<html lang="en" data-stranka="changes">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What changed: nothings.me</title>
+<meta property="og:image" content="https://nothings.me/og-nothings-me.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="nothings.me: Personal nothings, a quiet place for the small things, next to a journal wall with photos.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="/fav-m-32.png?7">
+<link rel="icon" type="image/svg+xml" href="/fav-m.svg?7">
+<link rel="apple-touch-icon" href="/apple-m-180.png?6">
+<link rel="preload" href="/fonts/spectral-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/satoshi-500-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/satoshi-400-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css?v=20261130me505">
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#fdfbf6;color:#3a2f24;font-family:'Satoshi', system-ui,sans-serif;font-size:17px;line-height:1.7}
+a{color:#7a5230}a:hover{color:#3a2f24}
+a:focus-visible{outline:2px solid #7a5230;outline-offset:2px}
+header{border-bottom:1px solid #ede6d8}
+main{flex:1;width:100%;max-width:1000px;margin:0 auto;padding:clamp(36px,5vw,64px) 24px 80px}
+#text{max-width:none}
+html.ceka-text footer{visibility:hidden}
+html[data-stranka="changes"] .f-cislo{display:none}
+/* me374: místo pro posuvník drž vždy, ať se stránka při přepnutí filtru na krátký seznam nehne do strany */
+html[data-stranka="changes"]{scrollbar-gutter:stable}
+.z-filtr{display:flex;flex-wrap:wrap;gap:4px 22px;margin:clamp(20px,3vw,32px) 0 0;font-size:14.5px;font-weight:600}
+.z-filtr button{position:relative;padding:8px 0 12px;border:0;background:none;font:inherit;color:#7b6d5a;cursor:pointer;transition:color .15s}
+.z-filtr button:hover{color:#3a2f24}
+.z-filtr button.on{color:#7a5230}
+.z-filtr button.on::after{content:'';position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#7a5230}
+.z-filtr button:focus-visible{outline:2px solid #7a5230;outline-offset:2px;border-radius:3px}
+.z-filtr + .f-sekce-vse{margin-top:14px}
+.f-sekce[hidden]{display:none}
+.z-druh{font-weight:600;color:#3a2f24}
+/* me340: užší stránka jako list papíru. Rámeček obepíná text se stejným odsazením vlevo i vpravo a popisek,
+   nadpis, úvod, filtr i text začínají na jedné svislé linii (sloupec 684 px). Stejně jako stránky deníků. */
+main{max-width:852px}
+@media (min-width:900px){
+  main>.stitek,main>h1,#text>p,#text>.z-filtr,#text .f-sekce>*{max-width:684px !important;margin-left:auto !important;margin-right:auto !important}
+}
+.f-sekce.prvni{border-top:0}
+#text>p{max-width:38em;color:#4f4336}
+h1{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:clamp(40px,4.5vw,52px);line-height:1.04;letter-spacing:-.028em;text-wrap:balance;max-width:12em;margin-bottom:28px}
+#text .f-sekce-vse{margin-top:clamp(20px,3vw,32px)}
+#text p{margin:0 0 1.2em;overflow-wrap:break-word}
+#text .f-sekce p,#text .f-sekce ul{margin:14px 0 0;max-width:38em;color:#4f4336;font-size:clamp(17px,1.5vw,18px);line-height:1.8}
+#text .f-sekce li{margin:0 0 .35em}
+#text ul{margin:0 0 1.2em;padding-left:1.4rem}
+#text li{margin:0 0 .5em}
+.pt{max-width:1320px;margin:0 auto;padding:14px clamp(12px,3vw,36px) 26px;display:flex;flex-wrap:wrap;gap:0 22px;font-family:'Courier Prime','Courier New',monospace;font-size:13px}
+.pt a{color:#6b5d4b;padding:12px 0}
+/* Horni lista. Na telefonu se odkazy schovaji do rozbalovaci nabidky. */
+.lista{max-width:1320px;margin:0 auto;padding:0 clamp(12px,3vw,36px);box-sizing:border-box;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative}
+/* me199: na počítači vyšší hlavička, víc vzduchu (stejně jako deníky) */
+@media (min-width:640px){.lista{min-height:72px}}
+.znacka{font-family:'Spectral',Georgia,serif;font-size:19px;font-weight:500;letter-spacing:.01em;text-decoration:none;padding:12px 0}
+/* me249: znak tří teček před nápisem, jako na návrhu loga (stejný jako favicona) */
+.znacka-znak{display:inline-block;vertical-align:-4px;margin-right:9px}
+.menu{display:flex;align-items:center;gap:4px 22px;font-size:14px;font-weight:500}
+.menu a{text-decoration:none;padding:12px 0}
+.menu a.tl{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;box-sizing:border-box;background:#7a5230;color:#fff;text-decoration:none;border-radius:10px;font-size:14px;font-weight:600}
+.menu a.tl:hover{color:#fff;background:#6a4628}
+.tl-start{display:inline-flex;align-items:center;min-height:40px;padding:0 8px;box-sizing:border-box;color:#7a5230;text-decoration:none;font-size:15px;font-weight:500;transition:color .15s ease}
+.tl-start:hover{color:#5c3d22}
+/* me452: Start v liště na telefonu jako hnědý text (dřív plné tlačítko), stejně jako odkaz v menu na počítači */
+.lista-pravo{display:none;align-items:center;gap:8px}
+.menu-tl{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-8px;padding:0;border:0;background:none;color:#3a2f24;border-radius:10px;cursor:pointer}
+.menu-tl:focus-visible,.menu a:focus-visible{outline:2px solid #7a5230;outline-offset:2px}
+.menu-tl .zavrit{display:none}
+.menu-tl[aria-expanded="true"] .otevrit{display:none}
+.menu-tl[aria-expanded="true"] .zavrit{display:block}
+@media (max-width:639px){
+  .lista-pravo{display:flex}
+  .menu{display:none;position:absolute;left:10px;right:10px;top:calc(100% + 6px);z-index:20;flex-direction:column;align-items:stretch;gap:0;padding:6px 18px 16px;background:#fffdf9;border:1px solid #ede6d8;border-radius:16px;box-shadow:0 12px 32px rgba(58,47,36,.12);font-size:17px}
+  .menu.je-otevrene{display:flex}
+  .menu a{padding:15px 2px;border-bottom:1px solid #ede6d8}
+  .menu a.tl{margin-top:14px;justify-content:center;min-height:48px;border-bottom:0;font-size:16px}
+}
+.stitek{margin:0 0 clamp(18px,3vw,30px);font-family:'Courier Prime','Courier New',monospace;font-size:13px;font-weight:400;color:#6b5d4b;display:flex;align-items:center;gap:12px}
+.stitek::after{content:'';flex:1;height:1px;background:#ede6d8}
+.lista a{color:#3a2f24}.lista a:hover{color:#7a5230}.lista .menu a.tl,.lista .menu a.tl:hover{color:#fff}.lista .tl-start{color:#7a5230}.lista .tl-start:hover{color:#5c3d22}
+/* Spolecny styl obsahu (stejny jako na Features): jeden ramecek, v nem sekce pod sebou, maly popisek, nadpis a odstavec. */
+.f-sekce-vse{background:#fffdf9;border:1px solid #ede6d8;border-radius:18px;box-shadow:0 1px 2px rgba(58,47,36,.035);padding:0 clamp(20px,5vw,60px)}
+.f-sekce{padding:clamp(28px,4.2vw,48px) 0;border-top:1px solid #ede6d8}
+.f-sekce:first-child{border-top:0}
+.f-cislo{margin:0 0 10px;font-family:'Courier Prime','Courier New',monospace;font-size:13px;line-height:1.4;color:#9a8c78}
+.f-sekce h2{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:clamp(27px,3.4vw,40px);line-height:1.12;letter-spacing:-.015em;text-wrap:balance}
+.f-text{margin:14px 0 0;max-width:38em;color:#4f4336;font-size:clamp(17px,1.5vw,18px);line-height:1.8;text-wrap:pretty}
+
+/* me252: doplněk textu jen pro čtečky a vyhledávače („Start your journal“), vidět je dál jen „Start“ */
+.jen-ctecka{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+    /* me361: na telefonu se všech šest odkazů patičky vejde na jeden řádek */
+    @media (max-width: 480px) { [data-pata-odkazy] { gap: 0 16px !important; } }
+  /* me384: místo pro posuvník vždy, ať se stránky služby při přechodu mezi sebou nehýbou do strany */
+html{scrollbar-gutter:stable}
+</style>
+<script src="/js/domeny.js?v=20261130me495"></script>
+</head>
+<body>
+<header style="border-bottom: 1px solid #ede6d8; position: relative; z-index: 10">
+<div class="lista">
+<a class="znacka" href="/"><svg class="znacka-znak" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 64 64"><path d="M32 0C58 0 64 6 64 32S58 64 32 64 0 58 0 32 6 0 32 0Z" fill="#f1e9dc"/><path d="M14 52V30a18 18 0 0 1 36 0V42.5L40.5 52H39.5V30a7.5 7.5 0 0 0-15 0V52Z" fill="#3a2f24"/><path d="M50 42.5H40.5V52Z" fill="#b8a68c"/></svg>nothings.me<span style="margin-left:7px;padding:1px 7px;border:1px solid #d9cdb8;border-radius:999px;font-family:'Courier Prime','Courier New',monospace;font-size:11px;font-weight:400;letter-spacing:.06em;color:#8a7a63;vertical-align:middle">beta</span></a>
+<div class="lista-pravo">
+<a class="tl-start" href="/start">Start<span class="jen-ctecka"> your journal</span></a>
+<button class="menu-tl" id="menu-tl" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu">
+<svg class="otevrit" aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h14"></path><path d="M4 11h14"></path><path d="M4 15h14"></path></svg>
+<svg class="zavrit" aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l12 12"></path><path d="M17 5 5 17"></path></svg>
+</button>
+</div>
+<nav class="menu" id="menu" aria-label="Main">
+<a href="/features">Features</a>
+<a href="/journals">Journals</a>
+<a href="/pricing">Pricing</a>
+<a href="https://blog.nothings.me/">Blog</a>
+<a href="/signin">Sign in</a>
+<!-- me180: stejně jako na úvodu, v liště obyčejný odkaz „Start“ -->
+<a href="/start">Start<span class="jen-ctecka"> your journal</span></a>
+</nav>
+</div>
+</header>
+<script>
+/* „Open my journal" pro toho, kdo už deník má. Tenhle prohlížeč si pamatuje jen jméno deníku
+   (žádné přihlášení, žádný e-mail): zapíše se po přihlášení na /start a když vlastník klikne
+   v deníku na nápis nothings (#muj=jméno, bere se jen při příchodu z téhož deníku), smaže se
+   po smazání deníku (#bye). Skript je schválně přímo ve stránce hned za menu: kdyby se stahoval
+   zvlášť, starý text menu by na okamžik problikl. STEJNÝ KUS je v index, features, journals a stranka. */
+(function () {
+  var KLIC = 'nothings-muj-denik';
+  var TVAR = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
+  var jmeno = '';
+  try {
+    var m = /^#muj=([a-z0-9-]+)$/.exec(location.hash || '');
+    var sbohem = location.hash === '#bye';
+    if (m || sbohem) {
+      // me86: deník může přijít i ze své vlastní domény (js/domeny.js)
+      var odkud = typeof window.nothingsDenikZAdresy === 'function' ? window.nothingsDenikZAdresy(document.referrer) : '';
+      history.replaceState(null, '', location.pathname + location.search);
+      if (m && odkud && odkud === m[1] && TVAR.test(m[1])) localStorage.setItem(KLIC, m[1]);
+      if (sbohem && odkud) localStorage.removeItem(KLIC);
+    }
+    jmeno = localStorage.getItem(KLIC) || '';
+  } catch (e) { jmeno = ''; }
+  if (!TVAR.test(jmeno)) return;
+  // me79: #moje řekne deníku, že přichází jeho vlastník. Deník si ověří přihlášení
+  // a když v prohlížeči chybí, pošle ho rovnou na přihlášení (jinak by zůstal návštěvníkem).
+  var hostDeniku = typeof window.nothingsHostDeniku === 'function' ? window.nothingsHostDeniku(jmeno) : jmeno + '.nothings.me';
+  var adresa = 'https://' + hostDeniku + '/#moje';
+  // Tlačítka „Start…" níž na stránce ještě nejsou načtená. Dokud se nepřepíšou, nejsou vidět,
+  // aby starý text neproblikl (po přepsání už jejich odkaz nevede na /start a pravidlo přestane platit).
+  try { var st = document.createElement('style'); st.textContent = 'a[href="/start"]{visibility:hidden}'; document.head.appendChild(st); } catch (e) {}
+  function uprav() {
+    // „Sign in" v menu už není potřeba
+    Array.prototype.slice.call(document.querySelectorAll('.menu a[href="/signin"]')).forEach(function (a) { a.style.display = 'none'; });
+    // všechna tlačítka „Start…" vedou do deníku
+    Array.prototype.slice.call(document.querySelectorAll('a[href="/start"]')).forEach(function (a) {
+      a.setAttribute('href', adresa);
+      // me163: v liště stačí krátce „My journal“
+      a.textContent = (a.classList.contains('tl-start') || (a.closest && a.closest('.menu'))) ? 'My journal' : 'Open my journal';
+      a.setAttribute('title', hostDeniku);
+    });
+    // me278: blog (jiná doména) se o deníku dozví z odkazu, ať má v menu taky „My journal“ a menu neposkakuje
+    Array.prototype.slice.call(document.querySelectorAll('a[href="https://blog.nothings.me/"]')).forEach(function (a) {
+      a.setAttribute('href', 'https://blog.nothings.me/#muj=' + jmeno);
+    });
+  }
+  uprav(); // menu je v dokumentu už teď, přepíše se dřív, než se vykreslí
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', uprav); // tlačítka níž na stránce
+})();
+</script>
+<!-- me284: dokud text stránky není na místě, patička je skrytá (jinak při prvním načtení skočila zespodu dolů) -->
+<main>
+  <p class="stitek">small steps</p>
+  <h1 id="nazev">What changed</h1>
+  <div id="text" data-otisk="18h9mn"><p>What changed in Nothings, in plain words. Newest first.</p><nav class="z-filtr" aria-label="Show changes"><button type="button" data-d="" class="on" aria-pressed="true">All</button><button type="button" data-d="New" aria-pressed="false">New</button><button type="button" data-d="Better" aria-pressed="false">Better</button><button type="button" data-d="Fixed" aria-pressed="false">Fixed</button><button type="button" data-d="Safety" aria-pressed="false">Safety</button></nav><div class="f-sekce-vse"><section class="f-sekce prvni"><div class="f-cislo">one</div><h2>5 December 2026</h2><ul><li data-druh="New"><span class="z-druh">New:</span> every journal can have up to 30 pages of its own. Drafts and pages in the trash count too, so to make room, delete a page you no longer need.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> deleting a journal now also removes its drafts and its choice to show up on search engines, so nothing of it stays behind.</li></ul></section><section class="f-sekce"><div class="f-cislo">two</div><h2>30 November 2026</h2><ul><li data-druh="New"><span class="z-druh">New:</span> a page that lists all your pages by itself. Switch it on in Settings. Every page shows its name with a short description below it, and you can rewrite the description right there. Pages sit in groups you name and rename yourself, and each group gets a tab on top, just like on What changed. Hidden pages and drafts stay off the list.</li><li data-druh="New"><span class="z-druh">New:</span> a Pages overview. Open the menu and pick Edit pages to see all your pages in one wide, calm list. For each page you pick its group and where it shows: in the menu, in the footer, only on the list of pages, or hidden. Drag pages into the order you want, and the overview stays open even when you reload.</li><li data-druh="Better"><span class="z-druh">Better:</span> Settings now lives in the menu, and the menu is the same on every page of your journal, so Settings, Trash and your backup are always one tap away.</li><li data-druh="Better"><span class="z-druh">Better:</span> editing pages takes fewer clicks. Click a page in the overview and it opens straight in the editor; when you save or cancel, you are back in the overview, ready for the next one. The overview has the same menu as every other page, Settings opens right on top of it, and the page editor has its own trash button.</li><li data-druh="Better"><span class="z-druh">Better:</span> Save and Publish now confirm themselves. For a moment the button turns into ✓ Saved or ✓ Published, then the editor closes, so you always know it went through.</li><li data-druh="Better"><span class="z-druh">Better:</span> when you set an address, title and description for search engines, a small preview shows how the post or page will look on Google, and it changes as you type. Pages now have the same section as posts.</li><li data-druh="Better"><span class="z-druh">Better:</span> page titles and the quote at the top of your journal are a little smaller, so they no longer shout over the text below.</li><li data-druh="Better"><span class="z-druh">Better:</span> the editor is calmer. The font menu now offers Satoshi, Spectral and Mono, the toolbar has a lighter look and stays in its place, and the + on an empty line is quieter and no longer jumps when you open it. Text where you used other fonts keeps them.</li><li data-druh="Better"><span class="z-druh">Better:</span> nothing locks anymore when a trial ends. You can always write, edit and delete in your journal. Journals started during the beta keep room for 100 posts, and deleting a post for good frees its place again.</li><li data-druh="Better"><span class="z-druh">Better:</span> the front page now shows a longer wall, with more posts from the journals that chose to be there.</li><li data-druh="Better"><span class="z-druh">Better:</span> when you send someone a link to nothings.me, it now comes with a proper picture instead of just the logo.</li><li data-druh="Better"><span class="z-druh">Better:</span> the Features page is new, with real screenshots and the full list of what nothings can do, all in one place.</li><li data-druh="Better"><span class="z-druh">Better:</span> a photo in a post or page now keeps the same space from the text above and below it, no empty lines needed. Empty lines you left next to a photo are skipped, also in text you pasted from elsewhere.</li><li data-druh="Better"><span class="z-druh">Better:</span> the page editor now shows your text the way the finished page does, with the same font, line spacing and width, so nothing moves after you save.</li><li data-druh="Fixed"><span class="z-druh">Fixed:</span> journals with search engines switched on can be found on Google again. A security setting was turning Google away by mistake.</li><li data-druh="Fixed"><span class="z-druh">Fixed:</span> in Journals and on the front page, a post with a photo and text now keeps its paragraphs, so a heading stays above its text, just like in the journal.</li><li data-druh="Better"><span class="z-druh">Better:</span> in English, dates now read the English way, like 29 Nov 2026.</li></ul></section><section class="f-sekce"><div class="f-cislo">three</div><h2>29 November 2026</h2><ul><li data-druh="Safety"><span class="z-druh">Safety:</span> the terms, privacy and refunds pages now say how the paid plan after the beta will work: payments go through Paddle, you can cancel anytime, and you can get your money back within 30 days. The beta stays free.</li><li data-druh="Better"><span class="z-druh">Better:</span> select a few words in the editor and press the link button, and they become the link right where they are. No need to type the name again.</li><li data-druh="New"><span class="z-druh">New:</span> a ghost button in the editor makes text lighter, handy for the quiet parts of a list.</li><li data-druh="New"><span class="z-druh">New:</span> on a computer you can now move any line in the editor: grab the dots on its left and drag it, the other lines make room as you go. Handy for lists you keep reordering.</li></ul></section><section class="f-sekce"><div class="f-cislo">four</div><h2>23 November 2026</h2><ul><li data-druh="Better"><span class="z-druh">Better:</span> on phones, posts without a photo now run across the full width, in your journal, in Journals and on the front page, so a note reads like a note instead of a narrow column.</li><li data-druh="New"><span class="z-druh">New:</span> a thin divider line for posts and pages. Tap + on an empty line and pick the line. The space above and below it always stays the same, next to text or a photo.</li><li data-druh="Better"><span class="z-druh">Better:</span> signing in to your journal is quicker. On a phone the Google window opens on the first tap, and after the first time your account is remembered, so one click is enough.</li><li data-druh="Better"><span class="z-druh">Better:</span> posts in Journals and on the front page now keep the fonts you picked for your text, along with bold and italics, so they look the way they do in your journal.</li><li data-druh="Better"><span class="z-druh">Better:</span> if you have lots of tags, # now shows only your most used ones, a little closer together, and the rest wait behind a quiet +N. A tag you are filtering by always stays in view.</li></ul></section><section class="f-sekce"><div class="f-cislo">five</div><h2>21 November 2026</h2><ul><li data-druh="New"><span class="z-druh">New:</span> Journals and the front page now show every kind of post, not just photos: notes, quotes, links and videos. A note looks the same as on its own journal. If you would rather keep your journal off these pages, turn it off in Settings.</li></ul></section><section class="f-sekce"><div class="f-cislo">six</div><h2>20 November 2026</h2><ul><li data-druh="Better"><span class="z-druh">Better:</span> moving between nothings.me pages and the blog is calmer. The menu and the page no longer jump, and all fonts now come from nothings.me itself, so pages show up a little sooner.</li><li data-druh="New"><span class="z-druh">New:</span> your own What changed page now has six kinds: New, Made it, Noticed, Joy, Plan and Tip. Joy is for what made you glad, Plan for what you want to do next and Tip for a book, a place or a small thing worth trying. Your notes stay where they are.</li><li data-druh="Better"><span class="z-druh">Better:</span> the Features page now shows everything nothings can do today, from drafts and the PIN lock to sharing and your own What changed page, in plain words and in one place.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> emails that pretend to come from nothings.me are now turned away by mail services, so a fake message in our name is much less likely to reach you.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> the report form now quietly checks that a real person is sending it, so real reports do not get buried under spam. Most of the time you will not even notice it.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> the parts of every journal that show and clean up your text now load from nothings.me itself, not from public code sites. One less outside service involved.</li><li data-druh="New"><span class="z-druh">New:</span> you can lock editing with a PIN. Anyone can still read your journal, but writing, drafts and Settings open only after the PIN, on all your devices. Turn it on in Settings.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> the PIN is never stored as digits, only as a one-way fingerprint that cannot be turned back into the PIN. On phones you can also unlock with your fingerprint or face, which never leaves your phone.</li></ul></section><section class="f-sekce"><div class="f-cislo">seven</div><h2>19 November 2026</h2><ul><li data-druh="Safety"><span class="z-druh">Safety:</span> the nothings.me address is now locked against transfer. The address is like the street every journal here lives on. The lock means nobody can move it to another company, not even with a stolen password, so your journal keeps its address.</li><li data-druh="New"><span class="z-druh">New:</span> every journal can have its own What changed page, with short notes from your life in the same four kinds as this page. Turn it on in Settings.</li><li data-druh="Better"><span class="z-druh">Better:</span> this page now groups changes by day, says them in plain words, and lets you show just one kind, for example everything about Safety.</li><li data-druh="New"><span class="z-druh">New:</span> every post has a Share button. On a phone it opens your phone's share menu, on a computer it copies the link. There are no social media buttons, so nobody follows you around the web.</li><li data-druh="Better"><span class="z-druh">Better:</span> a post shows its date, tags and Share in one quiet line under the title. On phones, the end of a post takes you back to all posts or on to the next one.</li><li data-druh="Fixed"><span class="z-druh">Fixed:</span> opening a collection could sometimes show an empty page. Now it always shows its posts.</li><li data-druh="Better"><span class="z-druh">Better:</span> the front page and pages like this one open quicker.</li></ul></section><section class="f-sekce"><div class="f-cislo">eight</div><h2>18 November 2026</h2><ul><li data-druh="New"><span class="z-druh">New:</span> a pricing page shows the plans that start after the beta. Until then every journal is free.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> when you hide your journal from the nothings.me front page in Settings, your photos disappear from it right away, even for someone who already has the page open.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> the privacy page links to two independent tests, where anyone can check what Nothings does in their browser.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> the letters on our pages now come from Nothings itself, so opening a page no longer tells Google that you were here.</li></ul></section><section class="f-sekce"><div class="f-cislo">nine</div><h2>17 November 2026</h2><ul><li data-druh="New"><span class="z-druh">New:</span> posts can be drafts. A draft is visible only to you until you press Publish.</li><li data-druh="New"><span class="z-druh">New:</span> in Settings you choose how a photo with text looks on its card: only the photo with a small icon, or with the title and the start of the text. Each post can also choose for itself.</li><li data-druh="Better"><span class="z-druh">Better:</span> on phones, photo cards show only the photo, with a small icon when there is text inside.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> the privacy page explains why we may use your data, what your rights are, and which outside services your browser talks to.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> if someone ever slipped harmful code into a page, your browser would refuse to run it.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> people who find a weakness in Nothings know where to tell us, so it can be fixed before anyone misuses it.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> every change to how your journal is protected is tested with more than 250 attempts to read private posts or write into someone else's journal. All of them must fail.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> the database checks that requests really come from Nothings, not from someone pretending to be it.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> the nothings.me address is protected, so nobody can quietly send you to a fake copy of the site.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> we restored everything from a daily backup and compared it with the real data. Nothing was missing.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> every report about content reaches the person who runs Nothings by e-mail within minutes.</li></ul></section><section class="f-sekce"><div class="f-cislo">ten</div><h2>16 November 2026</h2><ul><li data-druh="New"><span class="z-druh">New:</span> your backup is one file with your posts, pages and photos. It opens in any browser, no app needed.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> the terms say what happens if Nothings ever has to stop: at least 90 days of notice, and your journal stays readable and downloadable until the last day.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> every page shows who runs Nothings and how to reach him.</li></ul></section><section class="f-sekce"><div class="f-cislo">eleven</div><h2>15 November 2026</h2><ul><li data-druh="New"><span class="z-druh">New:</span> anyone can report content that does not belong here, at <a href="https://nothings.me/report" rel="noopener">https://nothings.me/report</a>.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> the terms and the privacy page name the person who runs Nothings and explain how your data is protected.</li><li data-druh="Safety"><span class="z-druh">Safety:</span> everything is copied every day, and deleted photos can be brought back for 30 days.</li></ul></section></div></div>
+</main>
+<footer style="border-top: 1px solid #ede6d8">
+<div style="max-width: 1320px; margin: 0 auto; padding: 22px clamp(12px, 3vw, 36px) 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; line-height: 1.7; font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: #6b5d4b">
+<span data-pata-popis style="flex: 1 0 100%">nothings.me, an independent personal publishing project</span>
+<span><span data-pata-copyright>© 2026 Zoltán Kollárovič</span><span data-kontakt> · <a href="mailto:info@nothings.me" style="color: #6b5d4b; white-space: nowrap">info@nothings.me</a></span></span>
+<nav aria-label="Footer" data-pata-odkazy style="display: flex; flex-wrap: wrap; gap: 0 22px">
+<a href="https://blog.nothings.me/about" style="color: #6b5d4b; padding: 12px 0">about</a>
+<a href="/terms" style="color: #6b5d4b; padding: 12px 0">terms</a>
+<a href="/privacy" style="color: #6b5d4b; padding: 12px 0">privacy</a>
+<a href="/changes" style="color: #6b5d4b; padding: 12px 0">changes</a>
+<a href="/report" style="color: #6b5d4b; padding: 12px 0">report</a>
+<a href="https://blog.nothings.me/" style="color: #6b5d4b; padding: 12px 0">blog</a>
+</nav>
+</div>
+</footer>
+
+<script>
+// Nabidka na telefonu: tlacitko ji otevre a zavre; zavre ji i klepnuti na odkaz, vedle nebo Esc.
+(function () {
+  var tl = document.getElementById('menu-tl'), menu = document.getElementById('menu');
+  if (!tl || !menu) return;
+  function nastav(otevrene) {
+    menu.classList.toggle('je-otevrene', otevrene);
+    tl.setAttribute('aria-expanded', otevrene ? 'true' : 'false');
+  }
+  tl.addEventListener('click', function () { nastav(tl.getAttribute('aria-expanded') !== 'true'); });
+  menu.addEventListener('click', function (e) { if (e.target.closest('a')) nastav(false); });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.lista')) nastav(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { nastav(false); } });
+})();
+</script>
+<script src="/js/config.js?v=20261120me403"></script>
+<script src="/js/texty.js?v=20261205me553"></script>
+<script>
+/* nothings.me – stránka služby (podmínky, soukromí, vracení peněz).
+   Která to je, se pozná z adresy. Platí verze upravená v administraci
+   (dokument web/<stranka>), jinak výchozí text z js/texty.js. */
+(function () {
+  var TEXTY = window.NOTHINGS_TEXTY || {};
+  var slug = ((location.pathname || '').split('/')[1] || '').toLowerCase().replace(/\.html$/, '');
+  if (!TEXTY[slug]) slug = 'terms';
+  // me313: podle stránky se dají doladit styly (na /changes bez popisků one, two…)
+  document.documentElement.setAttribute('data-stranka', slug);
+  var t = TEXTY[slug];
+  document.title = t.nazev + ': nothings.me';
+  document.getElementById('nazev').textContent = t.nazev;
+  if (t.stitek) document.querySelector('main .stitek').textContent = t.stitek;
+  var kam = document.getElementById('text');
+  // me178: Dřív se nejdřív ukázal výchozí text a po chvíli ho přepsala verze z administrace, takže při
+  // každém obnovení stránky problikl jiný text. Napoprvé se na databázi chvíli počká a výchozí text
+  // přijde jen, když neodpoví.
+  // me284: prohlížeč si pamatuje jen verzi z administrace, nebo že žádná není (prázdný řetězec). Dřív si
+  // pamatoval celý text, takže po každé změně výchozího textu (nový řádek v /changes) vracející se
+  // návštěvník uviděl nejdřív starou verzi a pak ji vystřídala nová.
+  var PAMET = 'nothings-text2-' + slug, ukazano = null;
+  try { localStorage.removeItem('nothings-text-' + slug); } catch (e) {}
+  // me314: na /changes filtr podle druhu změny (slovo na začátku řádku: New, Safer…), stejně jako kolekce v deníku
+  var DRUHY = ['New', 'Better', 'Fixed', 'Safety'];
+  function filtrZmen() {
+    var polozky = Array.prototype.slice.call(kam.querySelectorAll('li'));
+    var jsou = {};
+    polozky.forEach(function (li) {
+      var m = /^([A-Z][a-z]+):\s/.exec(li.textContent || ''); li.setAttribute('data-druh', m ? m[1] : ''); if (m) jsou[m[1]] = 1;
+      // me336: druh na začátku řádku tučně a v barvě nadpisů (stejně jako stránka What changed v deníku)
+      var t = li.firstChild;
+      if (m && DRUHY.indexOf(m[1]) !== -1 && t && t.nodeType === 3 && t.nodeValue.indexOf(m[1] + ':') === 0) {
+        var b = document.createElement('span'); b.className = 'z-druh'; b.textContent = m[1] + ':';
+        t.nodeValue = t.nodeValue.slice(m[1].length + 1); li.insertBefore(b, t);
+      }
+    });
+    var druhy = DRUHY.filter(function (d) { return jsou[d]; });
+    if (druhy.length < 2) return;
+    // me413: předvykreslená stránka má filtr už v HTML (jinak se po načtení skriptů vložil nad rámeček
+    // a celý text sjel o ~77 px dolů). Hotový filtr se jen oživí, nový se staví jen po novém vykreslení.
+    var nav = kam.querySelector('.z-filtr'), hotovy = !!nav;
+    if (!hotovy) { nav = document.createElement('nav'); nav.className = 'z-filtr'; nav.setAttribute('aria-label', 'Show changes'); }
+    var tlacitka = [];
+    function vyber(d) {
+      tlacitka.forEach(function (t) { var on = t._d === d; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      polozky.forEach(function (li) { li.hidden = !!d && li.getAttribute('data-druh') !== d; });
+      Array.prototype.slice.call(kam.querySelectorAll('.f-sekce')).forEach(function (sek) {
+        var vidim = Array.prototype.slice.call(sek.querySelectorAll('li')).some(function (li) { return !li.hidden; });
+        sek.hidden = !!d && !vidim;
+      });
+      // první viditelný den bez dělicí čáry nahoře
+      var prvni = true;
+      Array.prototype.slice.call(kam.querySelectorAll('.f-sekce')).forEach(function (sek) { sek.classList.toggle('prvni', prvni && !sek.hidden); if (!sek.hidden) prvni = false; });
+    }
+    if (hotovy) tlacitka = Array.prototype.slice.call(nav.querySelectorAll('button'));
+    else [''].concat(druhy).forEach(function (d) {
+      var t = document.createElement('button'); t.type = 'button'; t.setAttribute('data-d', d); t.textContent = d || 'All';
+      nav.appendChild(t); tlacitka.push(t);
+    });
+    tlacitka.forEach(function (t) {
+      t._d = t.getAttribute('data-d') || '';
+      t.addEventListener('click', function () { vyber(t._d); });
+    });
+    if (!hotovy) { var ramec = kam.querySelector('.f-sekce-vse'); kam.insertBefore(nav, ramec || null); }
+    vyber('');
+  }
+  function ukaz(text) {
+    if (text === ukazano) return; ukazano = text; window.nothingsVykresliText(kam, text);
+    if (slug === 'changes') filtrZmen();
+    document.documentElement.classList.remove('ceka-text');
+  }
+  // me348: předvykreslená stránka (web/<stránka>.html z nástroje predvykresli.js) má text už v HTML.
+  // Když otisk sedí s texty.js, nic se znovu nevykresluje, jen se doplní filtr a zvýraznění.
+  function otiskTextu(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) >>> 0; return h.toString(36); }
+  if (kam.firstChild && kam.getAttribute('data-otisk') === otiskTextu(t.text)) {
+    ukazano = t.text;
+    if (slug === 'changes') filtrZmen();
+    document.documentElement.classList.remove('ceka-text');
+  }
+  try { var ulozeny = localStorage.getItem(PAMET); if (ulozeny !== null) ukaz(ulozeny || t.text); } catch (e) {}
+  var zaloha = setTimeout(function () { if (ukazano === null) ukaz(t.text); }, 1500);
+  // me284: verze z administrace se čte jedním přímým dotazem (REST), bez knihovny Firebase.
+  // Dokument, který neexistuje (404), znamená výchozí text z js/texty.js.
+  var cfg = (window.NOTHINGS_CONFIG || {}).firebase;
+  if (!cfg || !cfg.projectId || typeof fetch !== 'function') { clearTimeout(zaloha); if (ukazano === null) ukaz(t.text); return; }
+  fetch('https://firestore.googleapis.com/v1/projects/' + cfg.projectId + '/databases/(default)/documents/web/' + slug).then(function (r) {
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function (d) {
+    var f = d && d.fields;
+    var x = f && f.text && f.text.stringValue;
+    var vlastni = (typeof x === 'string' && x.trim()) ? x : '';
+    clearTimeout(zaloha);
+    ukaz(vlastni || t.text);
+    try { localStorage.setItem(PAMET, vlastni); } catch (e) {}
+  }).catch(function () { clearTimeout(zaloha); if (ukazano === null) ukaz(t.text); });
+})();
+</script>
+<script src="/js/kontakt.js?v=20261120me403" defer></script>
+<!-- me82: počítání návštěv stránek služby (Cloudflare Web Analytics, bez cookies). Jen tyhle stránky,
+     deníky uživatelů se neměří: aplikace deníku (app.html) tenhle kód nemá. -->
+<script type='module' async src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "9b6613bdf8bf4029a79ee89340c8ae86"}'></script>
+</body>
+</html>

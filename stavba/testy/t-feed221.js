@@ -1,0 +1,37 @@
+// me221: karta na /journals se řídí volbou „Text na kartách“, úvodní zeď zůstává jen s fotkou.
+const fs = require('fs'), path = require('path');
+const { JSDOM } = require('jsdom');
+const ME = process.env.ME_DIR;
+const dom = new JSDOM('<!doctype html><body></body>', { runScripts: 'outside-only' });
+dom.window.eval(fs.readFileSync(path.join(ME, 'js/sdilene.js'), 'utf8'));
+const V = dom.window.NothingsVyrez;
+let spatne = 0;
+const ok = (c, m) => { console.log((c ? 'ok    ' : 'ŠPATNĚ ') + m); if (!c) spatne++; };
+const notes = '<p><img src="https://x.test/a.jpg"></p><p>Dlouhý text uvnitř příspěvku.</p>';
+const zaklad = { id: '1', title: 'Nadpis', date: '2026-11-17', deleted: false, notes };
+const s = (e) => V.karta(e, true);
+let k = s({ ...zaklad, _adresa: 'https://a.nothings.me/', _kartyText: true });
+ok(k.querySelector('.k-nazev') && k.querySelector('.k-nazev').textContent === 'Nadpis', 'Vidět: nadpis je na kartě');
+ok(k.querySelector('.k-text.k-text-pod') && /Dlouhý text/.test(k.textContent), 'Vidět: text pod fotkou');
+ok(!k.querySelector('.k-znacka'), 'Vidět: bez značky');
+k = s({ ...zaklad, _adresa: 'https://a.nothings.me/', _kartyText: false });
+ok(!k.querySelector('.k-nazev') && !k.querySelector('.k-text'), 'Schovaný: jen fotka, nadpis uvnitř');
+ok(!!k.querySelector('.k-znacka'), 'Schovaný: značka v rohu');
+k = s({ ...zaklad, notes: '', _text: 'Text z paměti', _adresa: 'https://a.nothings.me/', _kartyText: true, cover: 'https://x.test/a.jpg' });
+ok(k.querySelector('.k-text') && /Text z paměti/.test(k.textContent), 'Z paměti záložky: text zůstane');
+k = s({ ...zaklad, _kartyText: true });
+ok(!!k.querySelector('.k-text') && !k.querySelector('.k-znacka'), 'Úvodní zeď (bez odkazu) se od me226 řídí volbou také');
+k = s({ ...zaklad, notes: '<p><img src="https://x.test/a.jpg"></p>', _adresa: 'https://a.nothings.me/', _kartyText: false });
+ok(k.querySelector('.k-nazev'), 'Fotka bez textu: nadpis zůstává');
+// me435: telefon. Viditelný text platí i tam a karta dostane k-s-textem (rozloz ji dá přes oba sloupce).
+dom.window.matchMedia = q => ({ matches: /max-width/.test(String(q)) });
+k = s({ ...zaklad, _adresa: 'https://a.nothings.me/', _kartyText: true });
+ok(k.classList.contains('k-s-textem') && k.querySelector('.k-text') && k.querySelector('.k-nazev') && !k.querySelector('.k-znacka'), 'Telefon, Vidět: nadpis, text, bez značky, široká');
+k = s({ ...zaklad, _adresa: 'https://a.nothings.me/', _kartyText: false });
+ok(!k.classList.contains('k-s-textem') && !k.querySelector('.k-telo') && !!k.querySelector('.k-znacka'), 'Telefon, Schovaný: jen fotka a značka');
+k = s({ ...zaklad, notes: '<p><img src="https://x.test/a.jpg"></p>', _adresa: 'https://a.nothings.me/', _kartyText: true });
+ok(!k.classList.contains('k-s-textem') && !k.querySelector('.k-nazev') && !!k.querySelector('.k-znacka'), 'Telefon: fotka jen s nadpisem má nadpis uvnitř');
+const css = fs.readFileSync(path.join(ME, 'journals.html'), 'utf8');
+ok(/max-width:639px\)\{[^}]*\.k-telo[^@]*\.k-text\{font-size:14\.5px/.test(css), 'Telefon: text na kartě 14,5 px');
+console.log('špatně: ' + spatne);
+process.exitCode = spatne ? 1 : 0;

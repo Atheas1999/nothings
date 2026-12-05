@@ -1,0 +1,63 @@
+rules_version = '2';
+// nothings.me – Storage rules for photos.
+//
+// A file can only be uploaded if the account has a "reserved slot" for it in Firestore:
+// the document fotky/{uid}/soubory/{soubor}. Only someone who owns a journal,
+// may write to it (is not blocked) and has not used up the hidden photo cap
+// (free 200, beta journal 300, subscription 10,000) can create it. Firestore rules
+// check all of that; here it is enough to verify that the reservation exists.
+//
+// Everyone uploads only into their own folder u/{uid}/, only common image types and at most
+// 1.5 MB per file. The app resizes photos to 1200 px before uploading.
+// A finished file cannot be overwritten. Anyone may open a single photo
+// (journals are public); only an admin may list a folder.
+//
+// The rules look into Firestore (firestore.exists). Firebase asks for permission
+// for that the first time the rules are published.
+// Blocking a journal does not hide its photos: whoever knows a photo's address can still open it.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function overeny() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    // The SAME list is in firestore.rules.
+    function spravce() {
+      return overeny()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email in [
+          'admin@example.com',
+          'admin2@example.com'
+        ];
+    }
+
+    // me547: a blog editor (e-mail in nastaveni/blog.editori, signed in with Google) uploads
+    // blog photos into the blog owner's folder. The SAME conditions are in firestore.rules (editorSlozky).
+    function editorSlozky(uid) {
+      return overeny()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && firestore.get(/databases/(default)/documents/denik/blog).data.uid == uid
+        && request.auth.token.email in firestore.get(/databases/(default)/documents/nastaveni/blog).data.editori
+        && !firestore.exists(/databases/(default)/documents/blokovane/blog);
+    }
+
+    match /u/{uid}/{soubor} {
+      allow get: if true;
+      // The owner may list their folder so they can delete all photos when deleting the journal.
+      allow list: if spravce() || (overeny() && request.auth.uid == uid) || editorSlozky(uid);
+      // resource == null: there is no file at this path yet. Overwriting a finished
+      // photo therefore cannot pass as a "new upload" either.
+      allow create: if overeny()
+        && resource == null
+        && (request.auth.uid == uid || editorSlozky(uid))
+        && request.resource.size < 1536 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif)')
+        && firestore.exists(/databases/(default)/documents/fotky/$(uid)/soubory/$(soubor));
+      allow update: if false;
+      allow delete: if spravce() || (overeny() && request.auth.uid == uid) || editorSlozky(uid);
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,26 @@
+# nothings.me
+
+> A quiet place for the small things: photos, notes, links and quotes in one calm journal at your own address (yourname.nothings.me). No ads, no likes, no comments, no algorithmic feed.
+
+nothings.me is a personal journal service, currently in beta. Each journal lives on its own subdomain, belongs to one person and is readable by anyone. Only the owner can write. Posts can be photos, notes, links, videos or quotes, sorted with tags and collections. Owners can add up to 30 pages of their own, keep drafts, lock editing with a PIN and download everything as one backup file at any time.
+
+## Service
+
+- [Home](https://nothings.me/): what nothings.me is, in one page
+- [Features](https://nothings.me/features): everything a journal can do, in plain words
+- [Pricing](https://nothings.me/pricing): free to start, plans for more room after the beta
+- [Journals](https://nothings.me/journals): photos from journals whose authors chose to show them
+- [What changed](https://nothings.me/changes): dated list of changes to the service, newest first
+- [Start a journal](https://nothings.me/start): sign up with Google or an e-mail link
+
+## Writing
+
+- [Blog](https://blog.nothings.me/): articles about keeping a quiet personal journal
+- [About](https://blog.nothings.me/about): who makes nothings.me and why
+
+## Legal
+
+- [Terms](https://nothings.me/terms)
+- [Privacy](https://nothings.me/privacy)
+- [Refunds](https://nothings.me/refunds)
+- [Report content](https://nothings.me/report): for anything that does not belong here

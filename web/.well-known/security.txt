@@ -1,0 +1,4 @@
+Contact: mailto:info@nothings.me
+Expires: 2027-11-17T00:00:00.000Z
+Preferred-Languages: cs, en
+Canonical: https://nothings.me/.well-known/security.txt

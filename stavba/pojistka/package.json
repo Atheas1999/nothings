@@ -1,0 +1,11 @@
+{
+  "name": "nothings-me-pojistka",
+  "private": true,
+  "description": "Mírná pojistka na rozpočet: při překročení zamkne pravidla Firestore a Storage",
+  "main": "index.js",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@google-cloud/functions-framework": "^3.4.0",
+    "google-auth-library": "^9.14.0"
+  }
+}

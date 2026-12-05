@@ -1,0 +1,20 @@
+// node t-hlaseni-upozorneni.js  (bez Google Cloudu, jen logika)
+const Module = require('module');
+const puvodni = Module._load;
+Module._load = function (jm) { if (jm === '@google-cloud/functions-framework') return { cloudEvent() {} }; return puvodni.apply(this, arguments); };
+const { idHlaseni, zpracuj } = require('./index.js');
+let zle = 0, pocet = 0;
+const ok = (p, c) => { pocet++; if (!c) zle++; console.log((c ? 'ok    | ' : 'ROZBITO | ') + p); };
+const radky = []; const log = s => radky.push(s);
+ok('id z běžného předmětu', idHlaseni({ subject: 'documents/hlaseni/abc_123-X' }) === 'abc_123-X');
+ok('jiná kolekce se ignoruje', idHlaseni({ subject: 'documents/denik/zoli' }) === null);
+ok('vnořená cesta končící hlaseni se pozná', idHlaseni({ subject: 'documents/hlaseni/q1' }) === 'q1');
+ok('nebezpečné znaky se zahodí', idHlaseni({ subject: 'documents/hlaseni/a<b>c' }) === 'abc');
+ok('chybějící předmět nic nerozbije', idHlaseni({}) === null && idHlaseni(null) === null);
+ok('dlouhé id se zkrátí na 64 znaků', idHlaseni({ subject: 'documents/hlaseni/' + 'x'.repeat(200) }).length === 64);
+zpracuj({ subject: 'documents/hlaseni/r1' }, log);
+ok('do logu jde řádek pro upozornění', radky[0] === 'HLASENI: nove r1');
+zpracuj({ subject: 'documents/ucty/u1' }, log);
+ok('jiná událost nevyrobí řádek „nové“', radky[1] && !/nove/.test(radky[1]));
+console.log('hlášení upozornění: kontrol ' + pocet + ', nesedí ' + zle);
+process.exit(zle ? 1 : 0);

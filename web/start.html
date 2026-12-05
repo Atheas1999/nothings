@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Start your journal: nothings.me</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/fav-m-32.png?7">
+<link rel="icon" type="image/svg+xml" href="/fav-m.svg?7">
+<link rel="apple-touch-icon" href="/apple-m-180.png?6">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preload" href="/fonts/spectral-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/satoshi-500-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/satoshi-400-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css?v=20261130me505">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#fdfbf6;color:#3a2f24;font-family:'Satoshi', system-ui,sans-serif;font-size:17px;line-height:1.6}
+a{color:#3a2f24}a:hover{color:#7a5230}
+header{border-bottom:1px solid #ede6d8}
+main{flex:1;width:100%;max-width:1000px;margin:0 auto;padding:clamp(36px,5vw,64px) 24px 80px}
+.krok{background:#fffdf9;border:1px solid #ede6d8;border-radius:18px;box-shadow:0 1px 2px rgba(58,47,36,.035);padding:clamp(28px,4.2vw,48px) clamp(20px,5vw,60px)}
+.krok>*{max-width:520px}
+.krok>h1,.krok>.stitek{max-width:none}
+.krok>p:last-child{margin-bottom:0}
+.krok h1{font-size:clamp(27px,3.4vw,40px);line-height:1.12;letter-spacing:-.015em;margin-bottom:14px}
+.krok>p{font-size:clamp(17px,1.5vw,18px);line-height:1.8;color:#4f4336}
+#krok-cekam{background:none;border:0;box-shadow:none;padding:0}
+/* me266: užší karta na střed (dřív přes celou šířku a vpravo prázdno) */
+.krok{max-width:640px;margin:0 auto}
+/* me266: tlačítko Google s logem G v bílém kolečku */
+/* me268: bílé tlačítko jako u přihlášení Googlem jinde (barevné G patří na bílou) */
+/* me497: neutrální varianta podle pravidel Googlu (výplň #F2F2F2, bez obrysu), bez stínu jako ostatní prvky webu */
+.tl.tl-g{gap:14px;min-height:58px;padding:0 30px 0 22px;font-size:17px;background:#f2f2f2;color:#1f1f1f;border:0;box-shadow:none;transition:background-color .15s ease}
+.tl.tl-g:hover{background:#e8e8e8;color:#1f1f1f}
+.tl-g-logo{display:inline-flex;flex:none}
+/* me269: vyrovnanější text v kartě: jedna šířka řádků, bez osamělých slov na konci,
+   věta o podmínkách stejně široká jako text nad ní, „Already have a journal?“ menší a tišší */
+section.krok>p{text-wrap:pretty;line-height:1.7}
+section.krok p.souhlas{max-width:520px;font-size:14px;margin-top:10px}
+/* me270: tři velikosti textu (18 úvod, 16 akce, 14 drobné), nad tlačítkem 28 px, pod ním 10 px */
+#jinam-prihlaseni,#krok-neni p:last-child,#krok-jmeno>p:last-child{font-size:16px;color:#6b5d4b}
+#text-prihlaseni{margin-bottom:28px}
+
+/* me271: na počítači s vyšší obrazovkou karta uprostřed volného místa na výšku, mírně nad středem.
+   Na nižších obrazovkách a na telefonu zůstává nahoře. */
+@media (min-width:640px) and (min-height:640px){main{display:flex;flex-direction:column;justify-content:center;padding-top:40px;padding-bottom:9vh}main>.krok{width:100%}}
+/* me266: na /start je hlavní tlačítko v kartě, v liště stačí obyčejný odkaz */
+.lista .menu a.tl.tl-ticho{background:none;color:#3a2f24;padding:12px 0;min-height:0;font-weight:500}
+.lista .menu a.tl.tl-ticho:hover{color:#7a5230}
+.lista .tl-start.tl-ticho{background:none;color:#3a2f24;padding:0 6px}
+.lista .tl-start.tl-ticho:hover{background:none;color:#7a5230}
+h1{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:clamp(40px,4.5vw,52px);line-height:1.04;letter-spacing:-.028em;text-wrap:balance;max-width:12em;margin-bottom:22px}
+p{margin:0 0 20px;color:#6b5d4b}
+.krok[hidden]{display:none}
+.tl{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border:0;border-radius:10px;background:#7a5230;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none}
+.tl:hover{background:#6f4a28;color:#fff}
+.tl:disabled{opacity:.55;cursor:default}
+.tl:focus-visible,input:focus-visible,.odk:focus-visible{outline:2px solid #7a5230;outline-offset:2px}
+label{display:block;margin:0 0 8px;font-weight:600;font-size:15px}
+.pole{display:flex;align-items:center;border:1px solid #d9cdb8;border-radius:10px;background:#fffdf9;overflow:hidden;margin:0 0 10px}
+.pole span{padding:0 14px 0 0;color:#6b5d4b;font-family:'Courier Prime','Courier New',monospace;font-size:16px;white-space:nowrap}
+.pole input{flex:1;min-width:0;height:48px;padding:0 2px 0 14px;text-align:right;border:0;background:transparent;color:#3a2f24;font-family:'Courier Prime','Courier New',monospace;font-size:16px}
+.pole input:focus{outline:none}
+.pole:focus-within{border-color:#7a5230}
+.hl2{min-height:1.6em;margin:0 0 18px;font-size:14px;color:#6b5d4b}
+.hl2.chyba{color:#a23b2a}
+/* me238: věta o souhlasu s podmínkami pod tlačítkem Create my journal */
+.krok p.souhlas{margin:14px 0 0;font-size:13px;line-height:1.5;color:#6b5d4b;max-width:420px}
+.souhlas a{color:#6b5d4b;text-decoration:underline}
+.chyba-detail{margin-top:18px;font-size:12px;color:#9a8a74;font-family:'Courier Prime',monospace}
+#chyba-rady{margin:6px 0 0;padding-left:20px;line-height:1.6}
+.odk{background:none;border:0;padding:12px 0;font:inherit;font-size:14px;color:#6b5d4b;text-decoration:underline;cursor:pointer}
+.mono{font-family:'Courier Prime','Courier New',monospace;font-size:14px}
+/* Horni lista. Na telefonu se odkazy schovaji do rozbalovaci nabidky. */
+.lista{max-width:1320px;margin:0 auto;padding:0 clamp(12px,3vw,36px);box-sizing:border-box;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative}
+/* me199: na počítači vyšší hlavička, víc vzduchu (stejně jako deníky) */
+@media (min-width:640px){.lista{min-height:72px}}
+.znacka{font-family:'Spectral',Georgia,serif;font-size:19px;font-weight:500;letter-spacing:.01em;text-decoration:none;padding:12px 0}
+/* me249: znak tří teček před nápisem, jako na návrhu loga (stejný jako favicona) */
+.znacka-znak{display:inline-block;vertical-align:-4px;margin-right:9px}
+.menu{display:flex;align-items:center;gap:4px 22px;font-size:14px;font-weight:500}
+.menu a{text-decoration:none;padding:12px 0}
+.menu a.tl{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;box-sizing:border-box;background:#7a5230;color:#fff;text-decoration:none;border-radius:10px;font-size:14px;font-weight:600}
+.menu a.tl:hover{color:#fff;background:#6a4628}
+.tl-start{display:inline-flex;align-items:center;min-height:40px;padding:0 8px;box-sizing:border-box;color:#7a5230;text-decoration:none;font-size:15px;font-weight:500;transition:color .15s ease}
+.tl-start:hover{color:#5c3d22}
+/* me452: Start v liště na telefonu jako hnědý text (dřív plné tlačítko), stejně jako odkaz v menu na počítači */
+.lista-pravo{display:none;align-items:center;gap:8px}
+.menu-tl{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-8px;padding:0;border:0;background:none;color:#3a2f24;border-radius:10px;cursor:pointer}
+.menu-tl:focus-visible,.menu a:focus-visible{outline:2px solid #7a5230;outline-offset:2px}
+.menu-tl .zavrit{display:none}
+.menu-tl[aria-expanded="true"] .otevrit{display:none}
+.menu-tl[aria-expanded="true"] .zavrit{display:block}
+@media (max-width:639px){
+  .lista-pravo{display:flex}
+  .menu{display:none;position:absolute;left:10px;right:10px;top:calc(100% + 6px);z-index:20;flex-direction:column;align-items:stretch;gap:0;padding:6px 18px 16px;background:#fffdf9;border:1px solid #ede6d8;border-radius:16px;box-shadow:0 12px 32px rgba(58,47,36,.12);font-size:17px}
+  .menu.je-otevrene{display:flex}
+  .menu a{padding:15px 2px;border-bottom:1px solid #ede6d8}
+  .menu a.tl{margin-top:14px;justify-content:center;min-height:48px;border-bottom:0;font-size:16px}
+}
+.stitek{margin:0 0 clamp(18px,3vw,30px);font-family:'Courier Prime','Courier New',monospace;font-size:13px;font-weight:400;color:#6b5d4b;display:flex;align-items:center;gap:12px}
+.stitek::after{content:'';flex:1;height:1px;background:#ede6d8}
+.lista a{color:#3a2f24}.lista a:hover{color:#7a5230}.lista .menu a.tl,.lista .menu a.tl:hover{color:#fff}.lista .tl-start{color:#7a5230}.lista .tl-start:hover{color:#5c3d22}
+.f-cislo{margin:0 0 10px;font-family:'Courier Prime','Courier New',monospace;font-size:13px;line-height:1.4;color:#9a8c78}
+
+/* me252: doplněk textu jen pro čtečky a vyhledávače („Start your journal“), vidět je dál jen „Start“ */
+.jen-ctecka{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* me272: v liště je vidět, kde člověk je: hnědá barva a malá tečka pod (jako tečky v logu).
+   Na telefonu (rozbalovací nabídka) jen barva. */
+.lista .menu a.je-tu,.lista .menu a.tl.tl-ticho.je-tu{color:#7a5230;position:relative}
+.lista .menu a.je-tu::after{content:'';position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#7a5230}
+@media (max-width:639px){.lista .menu a.je-tu::after{display:none}}
+
+    /* me361: na telefonu se všech šest odkazů patičky vejde na jeden řádek */
+    @media (max-width: 480px) { [data-pata-odkazy] { gap: 0 16px !important; } }
+  /* me384: místo pro posuvník vždy, ať se stránky služby při přechodu mezi sebou nehýbou do strany */
+html{scrollbar-gutter:stable}
+</style>
+<script src="/js/domeny.js?v=20261130me495"></script>
+</head>
+<body>
+<header style="border-bottom: 1px solid #ede6d8; position: relative; z-index: 10">
+<div class="lista">
+<a class="znacka" href="/"><svg class="znacka-znak" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 64 64"><path d="M32 0C58 0 64 6 64 32S58 64 32 64 0 58 0 32 6 0 32 0Z" fill="#f1e9dc"/><path d="M14 52V30a18 18 0 0 1 36 0V42.5L40.5 52H39.5V30a7.5 7.5 0 0 0-15 0V52Z" fill="#3a2f24"/><path d="M50 42.5H40.5V52Z" fill="#b8a68c"/></svg>nothings.me<span style="margin-left:7px;padding:1px 7px;border:1px solid #d9cdb8;border-radius:999px;font-family:'Courier Prime','Courier New',monospace;font-size:11px;font-weight:400;letter-spacing:.06em;color:#8a7a63;vertical-align:middle">beta</span></a>
+<div class="lista-pravo">
+<a class="tl-start tl-ticho" href="/start">Start<span class="jen-ctecka"> your journal</span></a>
+<button class="menu-tl" id="menu-tl" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu">
+<svg class="otevrit" aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h14"></path><path d="M4 11h14"></path><path d="M4 15h14"></path></svg>
+<svg class="zavrit" aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l12 12"></path><path d="M17 5 5 17"></path></svg>
+</button>
+</div>
+<nav class="menu" id="menu" aria-label="Main">
+<a href="/features">Features</a>
+<a href="/journals">Journals</a>
+<a href="/pricing">Pricing</a>
+<a href="https://blog.nothings.me/">Blog</a>
+<a href="/signin">Sign in</a>
+<a class="tl tl-ticho je-tu" href="/start" aria-current="page">Start<span class="jen-ctecka"> your journal</span></a>
+</nav>
+</div>
+</header>
+<main>
+
+<section class="krok" id="krok-cekam" aria-live="polite">
+  <p>One moment…</p>
+</section>
+
+<section class="krok" id="krok-prihlaseni" hidden>
+  <p class="stitek" id="stitek-prihlaseni">start</p>
+  <h1 id="nadpis-prihlaseni">Start your journal</h1>
+  <p id="text-prihlaseni">Create your journal with your Google account. 🔑 No password to remember, no card needed. Free during the beta.</p>
+  <button class="tl tl-g" id="tl-google" type="button"><span class="tl-g-logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span>Continue with Google</button>
+  <p class="souhlas">By continuing you agree to the <a href="/terms">terms</a>. What we keep from your Google account is explained on the <a href="/privacy">privacy</a> page.</p>
+  <p class="hl2" id="hl-prihlaseni" role="status"></p>
+  <p style="margin-top:4px" id="jinam-prihlaseni">Already have a journal? <a href="/signin">Sign in</a></p>
+  <p id="jiny-ucet" hidden><button class="odk" id="tl-odhlasit3" type="button">Use a different account</button></p>
+</section>
+
+<section class="krok" id="krok-neni" hidden>
+  <p class="stitek">start</p>
+  <h1>No journal here yet</h1>
+  <p>🤔 There is no journal for this account. You may have started it with a different one.</p>
+  <button class="tl" id="tl-zacit" type="button">Start a journal with this account</button>
+  <p style="margin-top:28px"><button class="odk" id="tl-odhlasit2" type="button">Use a different account</button></p>
+</section>
+
+<section class="krok" id="krok-jmeno" hidden>
+  <p class="stitek">start</p>
+  <h1>Choose your address</h1>
+  <p>🏡 This is where your journal will live. Choose with care: the address cannot be changed later.</p>
+  <form id="form-jmeno" novalidate>
+    <label for="jmeno">Journal address</label>
+    <div class="pole"><input id="jmeno" name="jmeno" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" aria-describedby="hl-jmeno"><span>.nothings.me</span></div>
+    <p class="hl2" id="hl-jmeno" role="status">3 to 30 characters: small letters, numbers and hyphens.</p>
+    <button class="tl" id="tl-zalozit" type="submit" disabled>Create my journal</button>
+    <p class="souhlas">By creating a journal you agree to the <a href="/terms">terms</a> and confirm you are at least 16. What we store is explained on the <a href="/privacy">privacy</a> page.</p>
+  </form>
+  <p style="margin-top:28px"><button class="odk" id="tl-odhlasit" type="button">Use a different account</button></p>
+</section>
+
+<section class="krok" id="krok-chyba" hidden>
+  <p class="stitek">start</p>
+  <h1 id="chyba-nadpis">Something is not set up yet</h1>
+  <p id="chyba-text">The service is not configured.</p>
+  <ul id="chyba-rady" hidden>
+    <li>Reload the page.</li>
+    <li>Open it in a private (incognito) window, where most extensions are off.</li>
+    <li>Allow nothings.me in your ad blocker, privacy extension or antivirus web protection.</li>
+    <li>Try another browser or network.</li>
+  </ul>
+  <p id="chyba-detail" class="chyba-detail" hidden></p>
+  <p><a href="/">Back to nothings.me</a></p>
+</section>
+
+</main>
+<footer style="border-top: 1px solid #ede6d8">
+<div style="max-width: 1320px; margin: 0 auto; padding: 22px clamp(12px, 3vw, 36px) 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; line-height: 1.7; font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: #6b5d4b">
+<span data-pata-popis style="flex: 1 0 100%">nothings.me, an independent personal publishing project</span>
+<span><span data-pata-copyright>© 2026 Zoltán Kollárovič</span><span data-kontakt> · <a href="mailto:info@nothings.me" style="color: #6b5d4b; white-space: nowrap">info@nothings.me</a></span></span>
+<nav aria-label="Footer" data-pata-odkazy style="display: flex; flex-wrap: wrap; gap: 0 22px">
+<a href="https://blog.nothings.me/about" style="color: #6b5d4b; padding: 12px 0">about</a>
+<a href="/terms" style="color: #6b5d4b; padding: 12px 0">terms</a>
+<a href="/privacy" style="color: #6b5d4b; padding: 12px 0">privacy</a>
+<a href="/changes" style="color: #6b5d4b; padding: 12px 0">changes</a>
+<a href="/report" style="color: #6b5d4b; padding: 12px 0">report</a>
+<a href="https://blog.nothings.me/" style="color: #6b5d4b; padding: 12px 0">blog</a>
+</nav>
+</div>
+</footer>
+
+<script>
+// Nabidka na telefonu: tlacitko ji otevre a zavre; zavre ji i klepnuti na odkaz, vedle nebo Esc.
+(function () {
+  var tl = document.getElementById('menu-tl'), menu = document.getElementById('menu');
+  if (!tl || !menu) return;
+  function nastav(otevrene) {
+    menu.classList.toggle('je-otevrene', otevrene);
+    tl.setAttribute('aria-expanded', otevrene ? 'true' : 'false');
+  }
+  tl.addEventListener('click', function () { nastav(tl.getAttribute('aria-expanded') !== 'true'); });
+  menu.addEventListener('click', function (e) { if (e.target.closest('a')) nastav(false); });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.lista')) nastav(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { nastav(false); } });
+})();
+</script>
+<script src="/js/config.js?v=20261120me403"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
+<script>
+/* nothings.me – registrace a přihlášení.
+   1) Přihlášení Googlem.
+   2) Kdo už deník má, jde rovnou do něj.
+   3) Kdo ho nemá, vybere si jméno. Deník vznikne jedním zápisem dvou
+      dokumentů (denik/<jmeno> a ucty/<uid>); pravidla Firestore nepustí
+      jeden bez druhého, obsazené jméno ani druhý deník pro stejný účet. */
+(function () {
+  // Přihlášení a registrace bydlí jen na nothings.me. Otevřené na adrese deníku
+  // (jmeno.nothings.me/start.html) se přesměrují na hlavní doménu.
+  var _h = (location.hostname || '').toLowerCase();
+  if (/\.nothings\.me$/.test(_h) && _h !== 'www.nothings.me') {
+    location.replace('https://nothings.me/' + (/signin/i.test(location.pathname) ? 'signin' : 'start'));
+    return;
+  }
+  // STEJNÝ seznam je v js/denik.js a ve firestore.rules – držet v souladu.
+  var REZERVOVANA = ['js', 'netlify', 'start', 'app', 'index', 'admin', 'api',
+    'journals', 'pricing', 'terms', 'privacy', 'about', 'help', 'support',
+    'signin', 'login', 'signup', 'account', 'settings', 'blog', 'www',
+    'nothings', 'static', 'assets', 'u', 'denik',
+    'navod', 'robots', 'sitemap', 'favicon', 'manifest', 'root', 'administrator', 'moderator', 'refunds',
+    'mail', 'imap', 'pop3', 'smtp', 'webmail', 'autoconfig', 'autodiscover', 'dbadmin', 'ftp', 'ns1', 'ns2', 'cdn', 'email', 'status', 'dev',
+    'features', 'billing', 'payment', 'payments', 'pay', 'checkout', 'subscribe', 'subscription', 'security', 'secure', 'abuse', 'postmaster', 'hostmaster', 'webmaster', 'noreply', 'no-reply', 'contact', 'info', 'team', 'staff', 'official', 'auth', 'oauth', 'sso', 'password', 'verify', 'verification', 'news', 'press', 'legal', 'dmca', 'docs', 'download', 'downloads', 'shop', 'store', 'sign-in', 'log-in', 'sign-up', 'register', 'registration', 'premium', 'upgrade', 'invoice', 'invoices', 'paypal', 'stripe', 'paddle', 'google', 'firebase', 'cloudflare', 'nothingsme', 'owner', 'system', 'service', 'server', 'pop', 'mx', 'ns', 'ns3', 'ns4', 'vpn', 'img', 'images', 'media', 'files', 'upload', 'uploads', 'storage', 'backup', 'beta', 'staging', 'preview', 'localhost', 'well-known', 'report', 'changes'];
+  var TVAR = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
+  // Adresa deníku: na nothings.me má každý deník vlastní subdoménu
+  // (jmeno.nothings.me). Jinde (zkušební adresa Netlify) zůstává /jmeno.
+  function naSubdomenu() {
+    var h = (location.hostname || '').toLowerCase();
+    return h === 'nothings.me' || h === 'www.nothings.me';
+  }
+  function adresaDeniku(j) {
+    // me86: deník s ostrou vlastní doménou se otevírá rovnou na ní (js/domeny.js)
+    var h = typeof window.nothingsHostDeniku === 'function' ? window.nothingsHostDeniku(j) : j + '.nothings.me';
+    return naSubdomenu() ? 'https://' + h + '/' : '/' + j;
+  }
+  // PŘEDÁNÍ PŘIHLÁŠENÍ. Deník běží na jiné adrese (jmeno.nothings.me) a prohlížeč
+  // přihlášení mezi adresami nesdílí. Aby se člověk nemusel přihlašovat dvakrát,
+  // pošleme deníku doklad od Googlu, který jsme právě dostali z přihlašovacího
+  // okna. Jde v části adresy za mřížkou (ta se neposílá na server), deník si ho
+  // hned vezme, z adresy smaže a přihlásí se jím sám. Doklad platí zhruba hodinu.
+  var predani = '';
+  function doDeniku(j) {
+    var a = adresaDeniku(j);
+    try { localStorage.setItem('nothings-muj-denik', j); } catch (e) {}
+    location.replace(naSubdomenu() && predani ? a + '#nt=' + encodeURIComponent(predani) : a);
+  }
+  var NAPOVEDA = '3 to 30 characters: small letters, numbers and hyphens.';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var kroky = ['krok-cekam', 'krok-prihlaseni', 'krok-jmeno', 'krok-chyba', 'krok-neni'];
+  // Jedna stránka, dvě podoby: /start je registrace, /signin přihlášení.
+  // Mechanismus je stejný (účet Google), liší se texty a to, co se stane,
+  // když přihlášený člověk ještě deník nemá.
+  var PRIHLASENI = /^\/signin\/?$/.test(location.pathname);
+  var chceZalozit = false;
+  if (PRIHLASENI) {
+    document.title = 'Sign in: nothings.me';
+    $('stitek-prihlaseni').textContent = 'sign in';
+    $('nadpis-prihlaseni').textContent = 'Sign in';
+    // me271: v liště zvýraznit „Sign in“ místo „Start your journal“
+    Array.prototype.slice.call(document.querySelectorAll('.menu a')).forEach(function (a) {
+      var h = a.getAttribute('href');
+      if (h === '/signin') { a.classList.add('je-tu'); a.setAttribute('aria-current', 'page'); }
+      if (h === '/start') { a.classList.remove('je-tu'); a.removeAttribute('aria-current'); }
+    });
+    $('text-prihlaseni').textContent = '👋 Welcome back. Use the Google account you started your journal with.';
+    $('jinam-prihlaseni').textContent = 'New here? ';
+    var odk = document.createElement('a'); odk.href = '/start'; odk.textContent = 'Start your journal';
+    $('jinam-prihlaseni').appendChild(odk);
+  }
+  function ukaz(id) { kroky.forEach(function (k) { $(k).hidden = (k !== id); }); }
+  function chyba(text) { $('chyba-text').textContent = text; ukaz('krok-chyba'); }
+  // me239: když prohlížeč nebo síť zablokují část přihlašování Googlu (rozšíření,
+  // antivirus, firemní síť), řekneme to po lidsku a ukážeme kód, co přesně chybí.
+  function chybaNacteni(kod) {
+    $('chyba-nadpis').textContent = 'Signing in could not start';
+    $('chyba-text').textContent = 'Something in your browser or network blocked part of the Google sign-in this page needs. Nothings itself is running. You can try:';
+    $('chyba-rady').hidden = false;
+    $('chyba-detail').textContent = 'Details: ' + kod;
+    $('chyba-detail').hidden = false;
+    ukaz('krok-chyba');
+    try { console.warn('nothings /start:', kod); } catch (e) {}
+  }
+  function hlaska(el, text, jeChyba) { el.textContent = text; el.className = 'hl2' + (jeChyba ? ' chyba' : ''); }
+
+  var cfg = (window.NOTHINGS_CONFIG || {}).firebase;
+  if (!cfg || !cfg.apiKey || cfg.apiKey.indexOf('PASTE') !== -1) {
+    chyba('The service is not configured yet. Please come back later.');
+    return;
+  }
+  if (typeof firebase === 'undefined') { chybaNacteni('firebase-app not loaded'); return; }
+  if (typeof firebase.auth !== 'function') { chybaNacteni('firebase-auth not loaded'); return; }
+  if (typeof firebase.firestore !== 'function') { chybaNacteni('firebase-firestore not loaded'); return; }
+
+  var auth, db;
+  try {
+    firebase.initializeApp(cfg);
+    auth = firebase.auth();
+    db = firebase.firestore();
+  } catch (e) { chybaNacteni('init failed: ' + String((e && (e.code || e.name)) || 'error') + ' ' + String((e && e.message) || '').slice(0, 120)); return; }
+
+  // Značka pro aplikaci: na tomhle prohlížeči se už někdo přihlásil,
+  // takže si deník má načíst i knihovnu přihlašování.
+  function oznac(ano) {
+    try { ano ? localStorage.setItem('nothings-byl-prihlasen', '1') : localStorage.removeItem('nothings-byl-prihlasen'); } catch (e) {}
+  }
+
+  var uzivatel = null;
+
+  var cekaNaOkno = false;
+  auth.onAuthStateChanged(function (u) { zpracuj(u); });
+  function zpracuj(u) {
+    uzivatel = u;
+    oznac(!!u);
+    if (!u) { if (!cekaNaOkno) ukaz('krok-prihlaseni'); return; }
+    ukaz('krok-cekam');
+    // Přihlašovací okno je ještě otevřené: počkáme na doklad, který z něj přijde.
+    if (cekaNaOkno) return;
+    // Přihlášený z dřívějška (bez čerstvého dokladu od Googlu): deník na své
+    // adrese by ho nepoznal. Necháme ho kliknout na Google ještě jednou.
+    if (naSubdomenu() && !predani) {
+      $('text-prihlaseni').textContent = '👋 Welcome back. One more click to open your journal.';
+      $('jinam-prihlaseni').hidden = true;
+      $('jiny-ucet').hidden = false;
+      ukaz('krok-prihlaseni');
+      return;
+    }
+    db.doc('ucty/' + u.uid).get().then(function (d) {
+      var j = d.exists ? String((d.data() || {}).jmeno || '') : '';
+      if (TVAR.test(j)) { doDeniku(j); return; }
+      // Přihlášení (/signin): kdo deník nemá, nedostane rovnou formulář pro založení,
+      // ale nejdřív vysvětlení. Mohl se jen splést v účtu.
+      if (PRIHLASENI && !chceZalozit) { ukaz('krok-neni'); return; }
+      ukaz('krok-jmeno');
+      $('jmeno').focus();
+    }).catch(function () {
+      chyba('We could not check your account. Please check your connection and try again.');
+    });
+  }
+
+  $('tl-google').addEventListener('click', function () {
+    hlaska($('hl-prihlaseni'), '', false);
+    cekaNaOkno = true;
+    // Google by jinak bez ptaní použil účet, kterým se tu člověk přihlásil minule,
+    // i kdyby to byl omyl. Proto si pokaždé necháme účet vybrat.
+    var google = new firebase.auth.GoogleAuthProvider();
+    // „Welcome back": na nothings.me už přihlášený je a jde jen o čerstvý doklad pro deník.
+    // Účet proto Googlu rovnou napovíme a výběr nevynucujeme: okno se samo zavře a stačí
+    // jedno kliknutí. Kdo chce jiný účet, má pod tlačítkem „Use a different account"
+    // (to ho odhlásí a příště se zase vybírá).
+    var znamy = auth.currentUser && auth.currentUser.email ? String(auth.currentUser.email) : '';
+    google.setCustomParameters(znamy ? { login_hint: znamy } : { prompt: 'select_account' });
+    auth.signInWithPopup(google).then(function (vysl) {
+      var c = (vysl && vysl.credential) || {};
+      predani = c.idToken ? 'I.' + c.idToken : (c.accessToken ? 'A.' + c.accessToken : '');
+      cekaNaOkno = false;
+      zpracuj(auth.currentUser || (vysl && vysl.user) || null);
+    }).catch(function (e) {
+      cekaNaOkno = false;
+      if (!auth.currentUser) ukaz('krok-prihlaseni');
+      var kod = (e && e.code) || '';
+      if (kod === 'auth/popup-closed-by-user' || kod === 'auth/cancelled-popup-request') return;
+      hlaska($('hl-prihlaseni'), kod === 'auth/popup-blocked'
+        ? 'Your browser blocked the sign-in window. Please click once more.'
+        : 'Sign-in did not work. Please try again.', true);
+    });
+  });
+
+  function zapomenDenik() { try { localStorage.removeItem('nothings-muj-denik'); } catch (e) {} }
+  $('tl-odhlasit').addEventListener('click', function () { zapomenDenik(); auth.signOut(); });
+  $('tl-odhlasit2').addEventListener('click', function () { zapomenDenik(); auth.signOut(); });
+  // Odhlášení z obrazovky „Signed in as…": vrátí texty do výchozí podoby.
+  $('tl-odhlasit3').addEventListener('click', function () { zapomenDenik(); auth.signOut().then(function () { location.reload(); }); });
+  $('tl-zacit').addEventListener('click', function () { chceZalozit = true; ukaz('krok-jmeno'); $('jmeno').focus();
+    // /start?blog: správce zakládá blog služby, jméno je předvyplněné
+    if (/[?&]blog(=|&|$)/.test(location.search) && !$('jmeno').value) { $('jmeno').value = 'blog'; $('jmeno').dispatchEvent(new Event('input')); }
+    // me106: jméno zvolené už na úvodní stránce (nothings.me, pole v hero) přijde jako #name=...
+    if (zvoleneJmeno && !$('jmeno').value) { $('jmeno').value = zvoleneJmeno; $('jmeno').dispatchEvent(new Event('input')); } });
+  var zvoleneJmeno = '';
+  try { var mJ = /^#name=([a-z0-9][a-z0-9-]{1,28}[a-z0-9])$/.exec(location.hash || ''); if (mJ) { zvoleneJmeno = mJ[1]; history.replaceState(null, '', location.pathname + location.search); } } catch (e) {}
+
+  function over(j) {
+    if (!j) return NAPOVEDA;
+    if (j.length < 3) return 'Too short. Use at least 3 characters.';
+    if (!TVAR.test(j)) return 'Only small letters, numbers and hyphens. It cannot start or end with a hyphen.';
+    // blog služby: jméno je vyhrazené, na /start?blog ho smí zkusit správce (rozhodují pravidla Firestore)
+    if (j === 'blog' && /[?&]blog(=|&|$)/.test(location.search)) return '';
+    if (REZERVOVANA.indexOf(j) !== -1) return 'This address is reserved. Please choose another.';
+    return '';
+  }
+
+  var pole = $('jmeno');
+  pole.addEventListener('input', function () {
+    var j = pole.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+    if (j !== pole.value) pole.value = j;
+    var v = over(j);
+    hlaska($('hl-jmeno'), v || ('Your journal will be at ' + j + '.nothings.me'), !!v && v !== NAPOVEDA);
+    $('tl-zalozit').disabled = !!v;
+    // me208: obsazené jméno je vidět hned při psaní, ne až po kliknutí na Create
+    clearTimeout(kontrolaCas);
+    if (v) return;
+    var ted = j;
+    kontrolaCas = setTimeout(function () {
+      Promise.all([db.doc('denik/' + ted).get(), db.doc('stara-jmena/' + ted).get().catch(function () { return null; })]).then(function (r) {
+        if (pole.value !== ted) return;
+        if (r[0].exists || (r[1] && r[1].exists)) {
+          hlaska($('hl-jmeno'), ted + '.nothings.me is already taken. Please choose another.', true);
+          $('tl-zalozit').disabled = true;
+        }
+      }).catch(function () {});
+    }, 450);
+  });
+  var kontrolaCas = 0;
+
+  var odesila = false;
+  $('form-jmeno').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (odesila || !uzivatel) return;
+    var j = pole.value;
+    if (over(j)) return;
+    odesila = true;
+    $('tl-zalozit').disabled = true;
+    hlaska($('hl-jmeno'), 'Creating your journal…', false);
+    var ted = Date.now();
+    // Kdo už deník měl a smazal ho, má značku odchody/<uid> s původním datem založení.
+    // Pravidla pak chtějí právě tohle datum (zkušební doba nezačne znovu). Jinak dává čas server.
+    db.doc('odchody/' + uzivatel.uid).get().catch(function () { return null; }).then(function (odchod) {
+      var zalozeno = odchod && odchod.exists && (odchod.data() || {}).zalozeno;
+      var davka = db.batch();
+      davka.set(db.doc('denik/' + j), { uid: uzivatel.uid, createdAt: zalozeno || firebase.firestore.FieldValue.serverTimestamp() });
+      davka.set(db.doc('ucty/' + uzivatel.uid), { jmeno: j, email: String(uzivatel.email || ''), createdAt: ted });
+      return davka.commit();
+    }).then(function () {
+      doDeniku(j);
+    }).catch(function () {
+      // Odmítnutý zápis nejčastěji znamená obsazené jméno. Ověříme to čtením.
+      // Jinak záleží na tom, jestli je registrace otevřená (nastaveni/registrace).
+      Promise.all([db.doc('denik/' + j).get(), db.doc('nastaveni/registrace').get().catch(function () { return null; }), db.doc('stara-jmena/' + j).get().catch(function () { return null; })]).then(function (r) {
+        var otevrena = !!(r[1] && r[1].exists && (r[1].data() || {}).otevrena === true);
+        hlaska($('hl-jmeno'), (r[0].exists || (r[2] && r[2].exists))
+          ? 'This address is already taken. Please choose another.'
+          : (otevrena
+            ? 'We could not create the journal. Please try again in a moment.'
+            : 'We could not create the journal. Nothings is invite-only right now, and this account has not been invited yet.'), true);
+      }).catch(function () {
+        hlaska($('hl-jmeno'), 'We could not create the journal. Please try again.', true);
+      }).then(function () { odesila = false; $('tl-zalozit').disabled = !!over(pole.value); });
+    });
+  });
+})();
+</script>
+<script src="/js/kontakt.js?v=20261120me403" defer></script>
+<!-- me82: počítání návštěv stránek služby (Cloudflare Web Analytics, bez cookies). Jen tyhle stránky,
+     deníky uživatelů se neměří: aplikace deníku (app.html) tenhle kód nemá. -->
+<script type='module' async src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "9b6613bdf8bf4029a79ee89340c8ae86"}'></script>
+</body>
+</html>

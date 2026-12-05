@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Administrace: nothings.me</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/fav-m-32.png?7">
+<link rel="icon" type="image/svg+xml" href="/fav-m.svg?7">
+<link rel="apple-touch-icon" href="/apple-m-180.png?6">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css?v=20261130me505">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fdfbf6;color:#3a2f24;font-family:'Satoshi', system-ui,sans-serif;font-size:16px;line-height:1.55}
+a{color:#3a2f24}a:hover{color:#7a5230}
+header{border-bottom:1px solid #ede6d8}
+.hl{max-width:1100px;margin:0 auto;padding:0 clamp(12px,3vw,32px);min-height:58px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px}
+.zn{font-family:'Spectral',Georgia,serif;font-size:19px;font-weight:500;letter-spacing:.01em;text-decoration:none;padding:12px 0}
+.kdo{font-family:'Courier Prime','Courier New',monospace;font-size:13px;color:#6b5d4b;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+main{max-width:1100px;margin:0 auto;padding:clamp(28px,5vw,56px) clamp(12px,3vw,32px) 96px}
+h1{margin:0 0 8px;font-family:'Spectral',Georgia,serif;font-size:clamp(30px,5vw,44px);font-weight:500;line-height:1.1;letter-spacing:-.02em}
+h2{margin:0 0 6px;font-family:'Spectral',Georgia,serif;font-size:26px;font-weight:500;line-height:1.2}
+p{margin:0 0 16px}
+.tlum{color:#6b5d4b;font-size:15px}
+section{margin-top:44px;padding-top:28px;border-top:1px solid #ede6d8}
+.krok[hidden],[hidden]{display:none !important}
+.tl{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#7a5230;color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.tl:hover{background:#6f4a28}
+.tl:disabled{opacity:.55;cursor:default}
+.tl.ulozeno,.tl.ulozeno:hover{background:#ece4d6;color:#5c4a33;cursor:default}
+.tl.ulozeno::before{content:'✓';margin-right:7px;font-weight:700}
+.tl2{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border:1px solid #d9cdb8;border-radius:9px;background:#fffdf9;color:#3a2f24;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.tl2:hover{border-color:#7a5230}
+.tl2.zle{border-color:#d9b3a8;color:#8f2f20}
+.tl2.zle:hover{border-color:#8f2f20}
+.tl2:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible{outline:2px solid #7a5230;outline-offset:2px}
+.odk{background:none;border:0;padding:8px 0;font:inherit;font-size:13px;color:#6b5d4b;text-decoration:underline;cursor:pointer}
+.radek{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 6px}
+input[type=email],input[type=text],input[type=tel]{height:44px;padding:0 14px;border:1px solid #d9cdb8;border-radius:10px;background:#fffdf9;color:#3a2f24;font:inherit;font-size:15px;min-width:0;flex:1 1 260px;max-width:420px}
+input:focus{outline:none;border-color:#cdbd9f;box-shadow:0 0 0 3px rgba(205,189,159,.28)}
+label{font-weight:600;font-size:14px;display:block;margin-top:14px}
+.hlaska{min-height:1.5em;margin:6px 0 0;font-size:14px;color:#6b5d4b}
+.hlaska.chyba{color:#8f2f20}
+.obal{overflow-x:auto;margin-top:16px;border:1px solid #ede6d8;border-radius:10px;background:#fffdf9}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 14px;text-align:left;vertical-align:middle;border-bottom:1px solid #ede6d8;white-space:nowrap}
+th{font-family:'Courier Prime','Courier New',monospace;font-weight:400;font-size:13px;color:#6b5d4b}
+tr:last-child td{border-bottom:0}
+td.akce{display:flex;gap:8px;flex-wrap:wrap;white-space:normal}
+.stav{font-family:'Courier Prime','Courier New',monospace;font-size:13px}
+.stav.blok{color:#8f2f20;font-weight:700}
+.prazdno{padding:18px 14px;color:#6b5d4b;font-size:14px}
+.smaz{margin-top:18px;padding:18px;border:1px solid #d9b3a8;border-radius:10px;background:#fbf1ee}
+.smaz h3{margin:0 0 6px;font-size:17px}
+textarea{width:100%;min-height:420px;padding:14px;border:1px solid #d9cdb8;border-radius:10px;background:#fffdf9;color:#3a2f24;font-family:'Courier Prime','Courier New',monospace;font-size:14px;line-height:1.55;resize:vertical}
+textarea:focus{outline:none;border-color:#cdbd9f;box-shadow:0 0 0 3px rgba(205,189,159,.28)}
+.zalozky{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.feed-tl{display:inline-flex;align-items:center;min-height:26px;padding:0 11px;border:1px dashed #b9a88c;border-radius:999px;background:#fffdf9;color:#7a5230;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.feed-tl:hover{border-style:solid;border-color:#7a5230}
+.feed-tl.je-ve{border:1px solid #b7cba5;background:#e9f0e2;color:#3d5a2a}
+.feed-tl.je-ve:hover{border-color:#8f2f20;background:#fbe9e4;color:#8f2f20}
+.feed-tl:disabled{opacity:.6;cursor:default}
+.tl2.je{border-color:#7a5230;background:#f5f0e5}
+.ucet{font-family:'Courier Prime','Courier New',monospace;font-size:13px}
+/* ---- me142: správa patičky ---- */
+.pata-nahled{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:6px 24px;margin:18px 0 6px;padding:18px 20px;border:1px dashed #d9cdb8;border-radius:12px;background:#fdfbf6;font-family:'Courier Prime','Courier New',monospace;font-size:13px;color:#6b5d4b}
+.pata-nahled-vlevo{display:flex;flex-direction:column;gap:2px}
+.pata-nahled-odkazy{display:flex;flex-wrap:wrap;gap:0 22px}
+.pata-nahled-odkazy span{text-decoration:underline;text-underline-offset:3px}
+.pata-mezititulek{margin:26px 0 4px;font-size:17px}
+.pata-odkazy{display:grid;gap:8px;margin-top:10px}
+.pata-radek{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) auto;gap:8px;align-items:center}
+.pata-radek input{flex:none !important;width:100%;max-width:none !important}
+.pata-radek .pata-tl{display:flex;gap:4px}
+.pata-radek .tl2{min-width:36px;padding:0 8px}
+.pata-radek.zle input:last-of-type{border-color:#d9b3a8}
+@media (max-width:640px){.pata-radek{grid-template-columns:1fr}.pata-radek .pata-tl{justify-content:flex-end}}
+/* ---- me81: přehlednější administrace ---- */
+main{max-width:1180px}
+.hl{max-width:1180px}
+.souhrn{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0 0}
+.dlazdice{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid #ede6d8;border-radius:12px;background:#fffdf9;text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0}
+.dlazdice:hover{border-color:#7a5230}
+.dlazdice b{font-family:'Spectral',Georgia,serif;font-size:30px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
+.dlazdice span{font-size:13px;color:#6b5d4b}
+.dlazdice.pozor b{color:#8f2f20}
+.dlazdice.reg b{font-family:inherit;font-size:16px;font-weight:600;line-height:1.9}
+.zalozky-hlavni{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:4px 6px;margin:28px 0 0;padding:10px 0;background:#fdfbf6;border-bottom:1px solid #ede6d8}
+.zalozka{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:1px solid transparent;border-radius:999px;background:none;color:#6b5d4b;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.zalozka:hover{color:#3a2f24}
+.zalozka[aria-selected="true"]{background:#3a2f24;color:#fdfbf6}
+.zalozka i{font-style:normal;font-family:'Courier Prime','Courier New',monospace;font-size:12px;font-weight:400;opacity:.8}
+#krok-admin section{margin-top:0;padding-top:30px;border-top:0}
+#krok-admin section + section{margin-top:34px;padding-top:28px;border-top:1px solid #ede6d8}
+#krok-admin section[hidden] + section{margin-top:0;border-top:0}
+.napoveda{margin:6px 0 0;font-size:14px;color:#6b5d4b}
+.napoveda summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px;width:fit-content}
+.napoveda p{margin:10px 0 0;max-width:70ch}
+.nastroje{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:18px 0 0}
+.nastroje input[type=search]{height:42px;padding:0 14px;border:1px solid #d9cdb8;border-radius:10px;background:#fffdf9;color:#3a2f24;font:inherit;font-size:15px;flex:1 1 240px;max-width:360px;min-width:0}
+.filtry{display:flex;flex-wrap:wrap;gap:6px}
+.filtr{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid #d9cdb8;border-radius:999px;background:#fffdf9;color:#3a2f24;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.filtr:hover{border-color:#7a5230}
+.filtr[aria-pressed="true"]{background:#f5f0e5;border-color:#7a5230}
+.filtr i{font-style:normal;font-family:'Courier Prime','Courier New',monospace;font-weight:400;color:#6b5d4b}
+.deniky{display:grid;gap:10px;margin-top:16px}
+.denik{border:1px solid #ede6d8;border-radius:12px;background:#fffdf9}
+.denik.je-konec,.denik.je-blok{border-color:#e3c9c1}
+.d-hlava{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr) auto auto;align-items:center;gap:8px 20px;padding:14px 16px}
+.d-kdo{display:flex;flex-direction:column;min-width:0}
+.d-adresa{font-weight:700;font-size:16px;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d-adresa:hover{text-decoration:underline}
+.d-email{font-size:13px;color:#6b5d4b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d-cisla{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px;color:#6b5d4b}
+.d-cisla b{color:#3a2f24;font-weight:600;font-variant-numeric:tabular-nums}
+.d-stitky{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.stitek{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;background:#f5f0e5;color:#3a2f24;white-space:nowrap}
+.stitek.ucet.konec,.stitek.stav.blok{background:#fbe9e4;color:#8f2f20}
+.stitek.stav.ok{background:#e9f0e2;color:#3d5a2a}
+.akce{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px 14px;border-top:1px solid #ede6d8;background:#fbf8f1;border-radius:0 0 12px 12px}
+.a-popis{font-family:'Courier Prime','Courier New',monospace;font-size:12px;color:#6b5d4b;margin:0 2px 0 10px}
+.a-popis:first-child{margin-left:0}
+.reg-stav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin:14px 0 0;padding:14px 16px;border:1px solid #ede6d8;border-radius:12px;background:#fffdf9}
+.reg-stav p{margin:0}
+.reg-stav .radek{margin:0}
+@media (max-width:860px){
+  .d-hlava{grid-template-columns:1fr auto}
+  .d-cisla{grid-column:1 / -1;order:3}
+  .d-stitky{grid-column:1 / -1;order:4;justify-content:flex-start}
+  .zalozka{padding:0 12px}
+}
+.ucet.konec{color:#8f2f20;font-weight:700}
+/* ---- me87: hlášení obsahu ---- */
+.zalozka i.novych{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#8f2f20;color:#fff;opacity:1;font-weight:700}
+.hlaseni{display:grid;gap:10px;margin-top:16px}
+.hl-karta{border:1px solid #ede6d8;border-radius:12px;background:#fffdf9}
+.hl-karta.je-nove{border-color:#e3c9c1}
+.hl-hlava{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:14px 16px 0}
+.hl-kdy{font-family:'Courier Prime','Courier New',monospace;font-size:13px;color:#6b5d4b}
+.hl-telo{padding:10px 16px 14px}
+.hl-adresa{display:block;font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.hl-popis{margin:10px 0 0;max-width:80ch;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.hl-kdo{margin:10px 0 0;font-size:13px;color:#6b5d4b;overflow-wrap:anywhere}
+.stitek.hl-duvod{font-size:13px;font-weight:600}
+.stitek.hl-duvod.vazne{background:#fbe9e4;color:#8f2f20}
+code{font-family:'Courier Prime','Courier New',monospace;font-size:.92em;background:#f5f0e5;padding:.08em .35em;border-radius:5px;white-space:pre}
+/* me384: místo pro posuvník vždy, ať se stránky služby při přechodu mezi sebou nehýbou do strany */
+html{scrollbar-gutter:stable}
+/* ---- me502: klidnější administrace (souhrn v číslech, seznam a detail vedle sebe) ---- */
+:root{--inkoust:#3a2f24;--tlum:#8a7b66;--svetla:#a89a84;--linka:#f1ebdf;--ramecek:#ede6d8;--podklad:#fffdf9;--vyber:#f5efe4;--hneda:#b39a74;--zelena:#6a8f4e}
+main{max-width:1240px}.hl{max-width:1240px}
+.a-hlavicka{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px 40px}
+.a-hlavicka h1{margin:0}
+.reg-radek{display:inline-flex;align-items:center;gap:7px;margin:10px 0 0;padding:0;border:0;background:none;font:inherit;font-size:15px;color:var(--tlum);cursor:pointer}
+.reg-radek:hover{color:var(--inkoust)}
+.reg-radek .tecka{width:7px;height:7px;border-radius:50%;background:#c9bda8}
+.reg-radek.je-otevrena .tecka{background:var(--zelena)}
+.velka{display:flex;flex-wrap:wrap;gap:16px 44px}
+.velka > *{display:flex;flex-direction:column;align-items:flex-start;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left}
+.velka button{cursor:pointer}.velka button:hover span{color:var(--inkoust)}
+.velka b{font-family:'Spectral',Georgia,serif;font-size:40px;font-weight:400;line-height:1;font-variant-numeric:tabular-nums}
+.velka span{margin-top:6px;font-size:13px;color:var(--tlum)}
+.velka .pozor b{color:#8f2f20}
+.zalozky-hlavni{gap:0 30px;margin:36px 0 0;padding:0;border-bottom:1px solid var(--ramecek)}
+.zalozka{min-height:46px;padding:0;border:0;border-radius:0;color:var(--tlum);position:relative}
+.zalozka[aria-selected="true"]{background:none;color:var(--inkoust)}
+.zalozka[aria-selected="true"]::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--inkoust)}
+.zalozka i{color:var(--svetla);opacity:1}
+.nastroje{justify-content:space-between;margin:24px 0 0}
+.nastroje input[type=search]{max-width:340px;border-color:#e6ddcc}
+.filtry{gap:2px}
+.filtr{min-height:34px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--tlum);font-size:14px}
+.filtr:hover{color:var(--inkoust)}
+.filtr[aria-pressed="true"]{background:#efe8da;color:var(--inkoust)}
+.filtr i{color:var(--svetla)}
+#krok-admin section[data-panel="deniky"]{padding-top:0}
+#krok-admin section[data-panel="deniky"] > h2,#krok-admin section[data-panel="deniky"] > .napoveda{display:none}
+.deniky{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin-top:14px;align-items:start}
+.kdo{font-family:inherit;font-size:13px;color:var(--tlum)}
+.kdo a,.kdo .odk{color:var(--tlum);text-decoration:none;font-family:inherit}
+.denik{display:contents}
+.d-hlava{grid-column:1;display:grid;grid-template-columns:minmax(0,1fr) 150px 84px 70px 64px;align-items:center;gap:22px;margin:0 -14px;padding:15px 14px;border-top:1px solid var(--linka);border-radius:0;cursor:pointer}
+.denik:first-child .d-hlava{border-top-color:transparent}
+.d-hlava:hover{background:#faf6ee}
+.d-hlava:focus-visible{outline:2px solid #7a5230;outline-offset:-2px}
+.denik.je-vybrany .d-hlava{background:var(--vyber);border-radius:12px;border-top-color:transparent}
+.denik.je-vybrany + .denik .d-hlava{border-top-color:transparent}
+.d-kdo{min-width:0}
+.d-jmeno{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;color:var(--inkoust)}
+.d-feed{width:7px;height:7px;border-radius:50%;background:var(--zelena);flex:none}
+.d-jmeno .stav{font-family:inherit;font-size:12px}
+.d-jmeno .stav:empty{display:none}
+.d-jmeno .stav.blok{padding:1px 8px;border-radius:999px;background:#fbe9e4}
+.d-email{font-size:13px;color:var(--tlum)}
+.d-spark{display:flex;align-items:flex-end;gap:2px;height:24px}
+.d-spark i{display:block;flex:1 1 0;max-width:3px;min-height:2px;border-radius:1px;background:var(--hneda)}
+.d-spark i.nic{height:2px;background:#e3d9c7}
+.d-num{display:flex;flex-direction:column;line-height:1.2}
+.d-num b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.d-num span{font-size:12px;color:var(--svetla)}
+.d-zmena{font-size:13px;color:var(--tlum);text-align:right}
+.akce{grid-column:1;display:grid;grid-template-columns:auto auto 1fr;grid-template-areas:"hlava hlava hlava" "kv kv kv" "ucet ucet ucet" "feed feed feed" "prep blok smaz";align-items:center;column-gap:0;margin:6px 0 14px;padding:22px;border:1px solid var(--ramecek);border-radius:16px;background:var(--podklad)}
+.akce[hidden]{display:none}
+.a-hlava{grid-area:hlava}.a-kv{grid-area:kv}
+.a-hlava h3{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:26px;line-height:1.15;overflow-wrap:anywhere}
+.a-sub{margin:4px 0 0;font-size:13px;color:var(--tlum);overflow-wrap:anywhere}
+.a-sub a{color:var(--tlum)}.a-sub a:hover{color:var(--inkoust)}
+.a-kv{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;margin:20px 0 0;font-size:14px}
+.a-kv dt{color:var(--tlum)}
+.a-kv dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.a-meter{display:block;height:4px;margin:6px 0 0;border-radius:2px;background:#efe8da;overflow:hidden}
+.a-meter i{display:block;height:100%;width:0;border-radius:2px;background:var(--hneda)}
+.a-sekce{margin:20px 0 0}
+.a-nadpis{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--svetla)}
+.a-nadpis .ucet{font-family:inherit;font-size:12px;color:var(--inkoust)}
+.a-ucet{grid-area:ucet}.a-feed{grid-area:feed}
+.a-prep,.a-blok,.a-smaz{margin-top:22px;padding-top:14px;border-top:1px solid var(--linka)}
+.a-prep{grid-area:prep}.a-blok{grid-area:blok;padding-left:18px}.a-smaz{grid-area:smaz;text-align:right;padding-left:18px}
+.zalozka i,.filtr i{font-family:inherit;font-size:13px;font-weight:400}
+.a-seg{display:flex;border:1px solid #e1d7c4;border-radius:10px;overflow:hidden}
+.a-seg button{flex:1;min-height:38px;padding:0 8px;border:0;background:var(--podklad);color:var(--inkoust);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.a-seg button + button{border-left:1px solid #e1d7c4}
+.a-seg button:hover{background:#f7f2e8}
+.a-seg button.je{background:var(--inkoust);color:#fdfbf6}
+.a-seg button:disabled{opacity:.55;cursor:default}
+.a-prepinac{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:36px;padding:0;border:0;background:none;color:var(--inkoust);font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.a-prepinac::after{content:'';flex:none;width:36px;height:20px;border-radius:999px;background:#ddd3c1 radial-gradient(circle at 10px 50%,#fff 7px,transparent 7.5px)}
+.a-prepinac.je-ve::after{background:var(--zelena) radial-gradient(circle at 26px 50%,#fff 7px,transparent 7.5px)}
+.a-prepinac:disabled{opacity:.5;cursor:default}
+.a-odkaz{min-height:28px;padding:0;border:0;background:none;color:var(--tlum);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.a-odkaz:hover{color:var(--inkoust)}
+.a-odkaz.zle{color:#8f2f20}.a-odkaz.zle:hover{text-decoration:underline}
+.a-odkaz:disabled{opacity:.5;cursor:default}
+@media (min-width:1000px){
+  .deniky.s-detailem{grid-template-columns:minmax(0,1fr) 340px;column-gap:32px}
+  .deniky.s-detailem .akce{grid-column:2;position:sticky;top:64px;margin:0}
+}
+@media (max-width:760px){
+  .d-hlava{grid-template-columns:minmax(0,1fr) auto auto;gap:6px 18px}
+  .d-spark,.d-zmena{display:none}
+  .velka{gap:12px 28px}.velka b{font-size:32px}
+}
+</style>
+<script src="/js/domeny.js?v=20261130me495"></script>
+</head>
+<body>
+<header><div class="hl">
+  <a class="zn" href="/">nothings.me</a>
+  <div class="kdo"><span id="kdo"></span><button class="odk" id="tl-odhlasit" type="button" hidden>Odhlásit</button></div>
+</div></header>
+<main>
+
+<div class="krok" id="krok-cekam"><p class="tlum">Chvilku…</p></div>
+
+<div class="krok" id="krok-prihlaseni" hidden>
+  <h1>Administrace</h1>
+  <p class="tlum">Přihlas se účtem správce.</p>
+  <button class="tl" id="tl-google" type="button">Přihlásit se Googlem</button>
+  <p class="hlaska" id="hl-prihlaseni" role="status"></p>
+</div>
+
+<div class="krok" id="krok-nespravce" hidden>
+  <h1>Tenhle účet není správce</h1>
+  <p class="tlum">Administraci otevře jen účet uvedený v pravidlech databáze. Odhlas se a přihlas se jiným účtem.</p>
+</div>
+
+<div class="krok" id="krok-chyba" hidden>
+  <h1>Něco není nastavené</h1>
+  <p class="tlum" id="chyba-text"></p>
+</div>
+
+<div class="krok" id="krok-admin" hidden>
+  <div class="a-hlavicka">
+    <div>
+      <h1>Administrace</h1>
+      <button class="reg-radek" id="reg-radek" type="button" data-zalozka="pozvanky"><span class="tecka"></span><span id="s-reg">Registrace…</span></button>
+    </div>
+    <div class="velka" id="souhrn" aria-label="Přehled">
+      <button type="button" data-filtr="vse"><b id="s-vse">…</b><span>deníků</span></button>
+      <div><b id="s-prispevku">…</b><span>příspěvků</span></div>
+      <div><b id="s-fotek">…</b><span>fotek</span></div>
+      <button type="button" data-zalozka="hlaseni" id="d-hlaseni"><b id="s-hlaseni">…</b><span>nových hlášení</span></button>
+    </div>
+  </div>
+
+  <div class="zalozky-hlavni" role="tablist" aria-label="Části administrace">
+    <button class="zalozka" type="button" role="tab" data-zalozka="deniky" aria-selected="true">Deníky <i id="z-deniky"></i></button>
+    <button class="zalozka" type="button" role="tab" data-zalozka="pozvanky" aria-selected="false">Pozvánky <i id="z-pozvanky"></i></button>
+    <button class="zalozka" type="button" role="tab" data-zalozka="hlaseni" aria-selected="false">Hlášení <i id="z-hlaseni"></i></button>
+    <button class="zalozka" type="button" role="tab" data-zalozka="web" aria-selected="false">Web</button>
+  </div>
+
+  <section aria-labelledby="h-pozvani" data-panel="pozvanky" hidden>
+    <h2 id="h-pozvani">Pozvánky</h2>
+    <div class="reg-stav">
+      <p id="reg-popis">Zjišťuju, jak je registrace nastavená…</p>
+      <div class="radek"><button class="tl2" id="tl-registrace" type="button" disabled>…</button></div>
+    </div>
+    <p class="hlaska" id="hl-registrace" role="status"></p>
+    <details class="napoveda"><summary>K čemu jsou pozvánky</summary>
+      <p>Pozvánky mají význam, když je registrace jen na pozvání: deník si pak založí jen ten, kdo je tady v seznamu, a správci. Odebrání pozvánky už založený deník neruší.</p>
+    </details>
+    <form id="form-pozvat" novalidate>
+      <label for="pozvat-email">Pozvat e-mail</label>
+      <div class="radek">
+        <input id="pozvat-email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="nekdo@example.com">
+        <button class="tl" type="submit">Pozvat</button>
+      </div>
+      <p class="hlaska" id="hl-pozvani" role="status"></p>
+    </form>
+    <div class="obal"><table>
+      <thead><tr><th>E-mail</th><th>Pozván</th><th>Deník</th><th></th></tr></thead>
+      <tbody id="t-pozvani"></tbody>
+    </table><div class="prazdno" id="p-pozvani" hidden>Zatím nikdo pozvaný není.</div></div>
+  </section>
+
+  <section aria-labelledby="h-deniky" data-panel="deniky">
+    <h2 id="h-deniky">Deníky</h2>
+    <details class="napoveda"><summary>Jak fungují účty, blokování a mazání</summary>
+      <p>Psát do deníku smí vlastník vždycky. Verze určuje jen, kolik smí přibýt: zdarma 50 příspěvků, deník založený během bety 100, s předplatným 3000. Nových nejvýš 20 denně, první týden bez omezení. Skrytý strop nahraných fotek: 200, 300, 10 000. Svůj vlastní deník si nastav na Doživotně.</p>
+      <p>Číslo „příspěvků“ je z počítadla, podle kterého pravidla hlídají limit. Kdyby nesedělo se skutečností, oprav ho v Spravovat → Přepočítat příspěvky.</p>
+      <p>Zablokovaný deník nejde číst ani do něj psát, dokud ho neodblokuješ. Fotky, na které už někdo má přímý odkaz, ale zablokování neschová. Smazání je nevratné.</p>
+    </details>
+    <div class="nastroje">
+      <input type="search" id="hledat-denik" placeholder="Hledat adresu nebo e-mail" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Hledat deník">
+      <div class="filtry" id="filtry" role="group" aria-label="Filtr deníků"></div>
+    </div>
+    <p class="hlaska" id="hl-deniky" role="status"></p>
+    <div class="deniky" id="t-deniky"></div>
+    <div class="prazdno" id="p-deniky" hidden>Zatím žádný deník neexistuje.</div>
+    <div class="prazdno" id="p-filtr" hidden>Tomuhle hledání žádný deník neodpovídá. <button class="odk" id="tl-zrusit-filtr" type="button">Zrušit filtr</button></div>
+
+    <div class="smaz" id="smaz" hidden>
+      <h3>Smazat deník <span id="smaz-jmeno"></span></h3>
+      <p class="tlum">Smažou se všechny záznamy, stránky, koš i fotky. Účet Google toho člověka zůstane, jen už nebude mít deník. Nejde to vrátit. Pokud má pořád pozvánku, může si založit nový: když to nechceš, odeber mu ji nahoře.</p>
+      <form id="form-smazat" novalidate>
+        <label for="smaz-potvrzeni" id="smaz-popis">Pro potvrzení napiš jméno deníku</label>
+        <div class="radek">
+          <input id="smaz-potvrzeni" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+          <button class="tl2 zle" id="tl-smazat" type="submit" disabled>Smazat natrvalo</button>
+          <button class="tl2" id="tl-nesmazat" type="button">Zrušit</button>
+        </div>
+        <p class="hlaska" id="hl-smazat" role="status"></p>
+      </form>
+    </div>
+  </section>
+  <section aria-labelledby="h-hlaseni" data-panel="hlaseni" hidden>
+    <h2 id="h-hlaseni">Hlášení obsahu</h2>
+    <p class="tlum">Co lidé poslali formulářem <a href="/report" target="_blank" rel="noopener">nothings.me/report</a> (odkaz Report je v patičce každého deníku). Podívej se na nahlášenou adresu, rozhodni a hlášení označ jako vyřízené.</p>
+    <details class="napoveda"><summary>Jak hlášení vyřídit</summary>
+      <p>1. Otevři nahlášenou adresu. 2. Když obsah porušuje zákon nebo podmínky, v záložce Deníky deník zablokuj (nebo smaž) a napiš jeho majiteli proč. 3. Tlačítkem Odpovědět dej vědět tomu, kdo hlásil, jak jsi rozhodl. 4. Označ jako vyřízené.</p>
+      <p>Intimní snímek zveřejněný bez souhlasu má být pryč do 48 hodin od hlášení. Sexuální obsah s dítětem hned zablokuj, nic nestahuj ani nepřeposílej a předej to Policii ČR.</p>
+    </details>
+    <div class="nastroje"><div class="filtry" id="filtry-hlaseni" role="group" aria-label="Filtr hlášení"></div></div>
+    <p class="hlaska" id="hl-hlaseni" role="status"></p>
+    <div class="hlaseni" id="t-hlaseni"></div>
+    <div class="prazdno" id="p-hlaseni" hidden>Žádné hlášení tu není.</div>
+  </section>
+  <section aria-labelledby="h-seo" data-panel="web" hidden>
+    <h2 id="h-seo">Vyhledávače</h2>
+    <p class="tlum">Titulek a popis úvodní stránky nothings.me, jak je uvidí Google. Stejné nastavení má každý deník ve svém Nastavení. Prázdné pole znamená výchozí text.</p>
+    <label for="seo-titulek">Titulek (nejvýš 70 znaků)</label>
+    <input type="text" id="seo-titulek" maxlength="70" autocomplete="off" style="display:block;width:100%;max-width:none;box-sizing:border-box">
+    <label for="seo-popis">Popis (nejvýš 180 znaků)</label>
+    <textarea id="seo-popis" maxlength="180" rows="3" style="min-height:0;height:auto"></textarea>
+    <div class="radek"><button class="tl" id="tl-ulozit-seo" type="button">Uložit</button></div>
+    <p class="hlaska" id="hl-seo" role="status"></p>
+  </section>
+  <section aria-labelledby="h-blog" data-panel="web" hidden>
+    <h2 id="h-blog">Správci blogu</h2>
+    <p class="tlum">Kdo smí psát na blog.nothings.me pod svým vlastním účtem, bez přihlašování na účet blogu. Jeden e-mail na řádek, nejvýš 10, jen účty Google. Mohou psát, upravovat a mazat příspěvky a stránky blogu, ne smazat celý blog.</p>
+    <label for="blog-editori">E-maily</label>
+    <textarea id="blog-editori" rows="3" style="min-height:0;height:auto" autocomplete="off" spellcheck="false"></textarea>
+    <div class="radek"><button class="tl" id="tl-ulozit-blog" type="button">Uložit</button></div>
+    <p class="hlaska" id="hl-blog" role="status"></p>
+  </section>
+  <section aria-labelledby="h-kontakt" data-panel="web" hidden>
+    <h2 id="h-kontakt">Patička</h2>
+    <p class="tlum">Patička stránek nothings.me: úvod, Features, Journals, přihlášení, hlášení a stránky s podmínkami. Deníky mají svou vlastní. Změna se na stránkách projeví po obnovení.</p>
+    <div class="pata-nahled" aria-label="Náhled patičky">
+      <div class="pata-nahled-vlevo"><span id="nahled-popis"></span><span id="nahled-pravo"></span></div>
+      <div class="pata-nahled-odkazy" id="nahled-odkazy"></div>
+    </div>
+    <label for="kontakt-popis">Popis (nejvýš 160 znaků, prázdné = žádný popis)</label>
+    <input type="text" id="kontakt-popis" maxlength="160" autocomplete="off" style="display:block;width:100%;max-width:none;box-sizing:border-box">
+    <label for="pata-vlastnik">Vlastník za © a rokem</label>
+    <input type="text" id="pata-vlastnik" maxlength="80" autocomplete="off" style="display:block;width:100%;max-width:none;box-sizing:border-box">
+    <label for="kontakt-email">E-mail (prázdné = neukáže se)</label>
+    <input type="email" id="kontakt-email" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" style="display:block;width:100%;max-width:none;box-sizing:border-box">
+    <label for="kontakt-telefon">Telefon (s předvolbou, třeba +420 123 456 789; prázdné = neukáže se)</label>
+    <input type="tel" id="kontakt-telefon" maxlength="40" autocomplete="off" style="display:block;width:100%;max-width:none;box-sizing:border-box">
+    <h3 class="pata-mezititulek">Odkazy vpravo</h3>
+    <p class="napoveda" style="margin-top:0">Adresa buď na stránku služby (<code>/terms</code>), nebo celá s <code>https://</code>, nebo <code>mailto:</code>. Nejvýš 8 odkazů.</p>
+    <div class="pata-odkazy" id="pata-odkazy"></div>
+    <div class="radek"><button class="tl2" id="tl-pata-pridat" type="button">+ Přidat odkaz</button><button class="odk" id="tl-pata-vychozi" type="button">Vrátit výchozí odkazy</button></div>
+    <div class="radek"><button class="tl" id="tl-ulozit-kontakt" type="button">Uložit patičku</button></div>
+    <p class="hlaska" id="hl-kontakt" role="status"></p>
+  </section>
+
+  <section aria-labelledby="h-texty" data-panel="web" hidden>
+    <h2 id="h-texty">Texty stránek</h2>
+    <p class="tlum">Podmínky, soukromí a vracení peněz. Píše se prostý text: prázdný řádek je nový odstavec, řádek začínající <code>## </code> je mezititulek, řádek začínající <code>- </code> je odrážka. Adresy a e-maily se samy změní na odkazy. Místa v [HRANATÝCH ZÁVORKÁCH] je potřeba doplnit.</p>
+    <div class="zalozky" id="zalozky"></div>
+    <label for="text-stranky" id="text-popisek">Text</label>
+    <p class="tlum" id="text-novejsi" hidden></p>
+    <textarea id="text-stranky" spellcheck="false"></textarea>
+    <div class="radek">
+      <button class="tl" id="tl-ulozit-text" type="button">Uložit text</button>
+      <a class="tl2" id="odkaz-stranka" href="/terms" target="_blank" rel="noopener">Zobrazit stránku</a>
+      <button class="tl2" id="tl-vychozi-text" type="button">Vrátit výchozí text</button>
+    </div>
+    <p class="hlaska" id="hl-texty" role="status"></p>
+  </section>
+</div>
+
+</main>
+
+<script src="/js/config.js?v=20261120me403"></script>
+<script src="/js/texty.js?v=20261205me553"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js" integrity="sha384-6I0gWsz4FIAr30c0TxIxJnPQuJiZ1FfILdZrgJdjxTH3R8dgPGTvexbyqTvReV6Z" crossorigin="anonymous"></script>
+<script>
+/* nothings.me – administrace služby.
+
+   Tahle stránka nemá žádná zvláštní práva. Všechno, co dělá, dělá jménem
+   přihlášeného účtu a o tom, jestli to smí, rozhodují pravidla Firestore
+   a úložiště (funkce spravce()). Kdo správce není, tomu databáze nevydá
+   seznam deníků ani pozvánek, i kdyby si stránku otevřel.
+
+   Kolekce: pozvani/<email>, blokovane/<jmeno>, denik/<jmeno>, ucty/<uid>. */
+(function () {
+  // Administrace bydlí jen na nothings.me, ne na adrese některého deníku.
+  var _h = (location.hostname || '').toLowerCase();
+  if (/\.nothings\.me$/.test(_h) && _h !== 'www.nothings.me') { location.replace('https://nothings.me/admin'); return; }
+  // me549: i koncepty příspěvků (dřív chyběly a po smazání by je viděl další majitel stejné adresy)
+  var PODKOLEKCE = ['galerie-v2', 'galerie-v2-kos', 'galerie-v2-koncepty', 'stranky', 'stranky-koncepty', 'stranky-kos', 'vzkazy', 'vzkazy-nove', 'zmeny'];
+  var $ = function (id) { return document.getElementById(id); };
+  var KROKY = ['krok-cekam', 'krok-prihlaseni', 'krok-nespravce', 'krok-chyba', 'krok-admin'];
+  function ukaz(id) { KROKY.forEach(function (k) { $(k).hidden = (k !== id); }); }
+  function chyba(t) { $('chyba-text').textContent = t; ukaz('krok-chyba'); }
+  function hlaska(el, t, zle) { el.textContent = t; el.className = 'hlaska' + (zle ? ' chyba' : ''); }
+  // me466: po uložení se tlačítko změní na „Uloženo“ a zůstane tak, dokud v oddílu nic nezměníš
+  function ulozenoTl(id) {
+    var b = $(id); if (!b) return;
+    if (!b.dataset.puvodni) {
+      b.dataset.puvodni = b.textContent;
+      var sekce = b.closest('section');
+      var zpet = function () { if (b.classList.contains('ulozeno')) { b.classList.remove('ulozeno'); b.textContent = b.dataset.puvodni; } };
+      sekce.addEventListener('input', zpet);
+      sekce.addEventListener('click', function (e) { var t = e.target.closest('button'); if (t && t !== b) zpet(); });
+    }
+    b.textContent = 'Uloženo'; b.classList.add('ulozeno');
+  }
+  function naMs(v) { return (v && typeof v.toMillis === 'function') ? v.toMillis() : (Number(v) || 0); }
+  // me500: deník založený před tímto dnem je beta deník (strop 100 příspěvků); stejné datum ve firestore.rules a v js/core.js
+  var KONEC_BETY = Date.UTC(2027, 1, 1);
+  function limity(u) { return u.placeno ? { prispevku: 3000, fotek: 10000 } : (u.beta ? { prispevku: 100, fotek: 300 } : { prispevku: 50, fotek: 200 }); }
+  function datum(ms) {
+    ms = naMs(ms);
+    if (!ms) return '';
+    try { return new Date(ms).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' }); } catch (e) { return ''; }
+  }
+  function bunka(tr, text) { var td = document.createElement('td'); td.textContent = text == null ? '' : String(text); tr.appendChild(td); return td; }
+  function tlacitko(text, trida, akce) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = trida; b.textContent = text;
+    b.addEventListener('click', function () { akce(b); }); return b;
+  }
+
+  var cfg = (window.NOTHINGS_CONFIG || {}).firebase;
+  if (typeof firebase === 'undefined' || !cfg || !cfg.apiKey || cfg.apiKey.indexOf('PASTE') !== -1) {
+    chyba('V js/config.js chybí nastavení Firebase.'); return;
+  }
+  var auth, db;
+  try { firebase.initializeApp(cfg); auth = firebase.auth(); db = firebase.firestore(); }
+  catch (e) { chyba('Firebase se nepodařilo spustit.'); return; }
+
+  var stav = { pozvani: [], deniky: [], ucty: {}, blok: {}, predplatne: {}, sdilene: {}, otevrena: false, hlaseni: [] };
+
+  auth.onAuthStateChanged(function (u) {
+    $('kdo').textContent = u ? (u.email || '') : '';
+    $('tl-odhlasit').hidden = !u;
+    if (!u) { ukaz('krok-prihlaseni'); return; }
+    ukaz('krok-cekam');
+    nacti().then(function () { ukaz('krok-admin'); }).catch(function (e) {
+      if (e && e.code === 'permission-denied') ukaz('krok-nespravce');
+      else chyba('Data se nepodařilo načíst. Zkontroluj připojení a zkus to znovu.');
+    });
+  });
+
+  $('tl-google').addEventListener('click', function () {
+    hlaska($('hl-prihlaseni'), '', false);
+    auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function (e) {
+      var k = (e && e.code) || '';
+      if (k === 'auth/popup-closed-by-user' || k === 'auth/cancelled-popup-request') return;
+      hlaska($('hl-prihlaseni'), k === 'auth/popup-blocked' ? 'Prohlížeč zablokoval přihlašovací okno. Klikni ještě jednou.' : 'Přihlášení se nepovedlo. Zkus to znovu.', true);
+    });
+  });
+  $('tl-odhlasit').addEventListener('click', function () { auth.signOut(); });
+
+  // ---------- načtení všeho ----------
+  function seznam(kolekce) {
+    return db.collection(kolekce).get().then(function (s) {
+      var v = []; s.forEach(function (d) { var x = d.data() || {}; x._id = d.id; v.push(x); }); return v;
+    });
+  }
+  function nacti() {
+    // Čtyři seznamy, které smí vypsat jen správce. Selže-li první, není to správce.
+    return seznam('pozvani').then(function (p) {
+      return Promise.all([seznam('denik'), seznam('ucty'), seznam('blokovane'), seznam('predplatne'), seznam('sdilene')]).then(function (r) {
+        stav.pozvani = p.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+        stav.deniky = r[0].sort(function (a, b) { return naMs(b.createdAt) - naMs(a.createdAt); });
+        stav.ucty = {}; r[1].forEach(function (u) { stav.ucty[u._id] = u; });
+        stav.blok = {}; r[2].forEach(function (b) { stav.blok[b._id] = true; });
+        stav.predplatne = {}; r[3].forEach(function (p) { stav.predplatne[p._id] = p; });
+        stav.sdilene = {}; r[4].forEach(function (x) { stav.sdilene[x._id] = true; });
+        kresliPozvani(); kresliDeniky(); doplnPocty(); pripravTexty(); nactiRegistraci(); nactiSeo(); nactiBlog(); nactiKontakt(); nactiHlaseni();
+      });
+    });
+  }
+
+  // ---------- patička stránek služby (me80, me142) ----------
+  // Popis, e-mail a telefon jsou v nastaveni/kontakt, odkazy a vlastník v nastaveni/paticka.
+  // Dokud není nic uloženo, platí výchozí patička napsaná v HTML stránek; stejná se tu předvyplní.
+  var KONTAKT_VYCHOZI = { popis: 'nothings.me, an independent personal publishing project', email: 'info@nothings.me', telefon: '' };
+  var PATA_VYCHOZI = {
+    vlastnik: 'Zoltán Kollárovič',
+    odkazy: [['about', 'https://blog.nothings.me/about'], ['terms', '/terms'], ['privacy', '/privacy'], ['report', '/report']]
+  };
+  var pataOdkazy = PATA_VYCHOZI.odkazy.map(function (o) { return o.slice(); });
+  function adresaPlati(a) {
+    return /^\/[A-Za-z0-9\-_\/.#]*$/.test(a) || /^https:\/\/[^\s"'<>]+$/.test(a) || /^mailto:[^\s"'<>]+$/.test(a);
+  }
+  function odkazyZTextu(text) {
+    return String(text || '').split('\n').map(function (r) {
+      var i = r.indexOf('|');
+      return i < 0 ? null : [r.slice(0, i).trim(), r.slice(i + 1).trim()];
+    }).filter(function (o) { return o && o[0]; });
+  }
+  function nahled() {
+    var popis = $('kontakt-popis').value.replace(/\s+/g, ' ').trim();
+    $('nahled-popis').textContent = popis;
+    $('nahled-popis').hidden = !popis;
+    var casti = ['© ' + new Date().getFullYear() + ' ' + ($('pata-vlastnik').value.trim() || PATA_VYCHOZI.vlastnik)];
+    if ($('kontakt-email').value.trim()) casti.push($('kontakt-email').value.trim());
+    if ($('kontakt-telefon').value.trim()) casti.push($('kontakt-telefon').value.trim());
+    $('nahled-pravo').textContent = casti.join(' · ');
+    var kam = $('nahled-odkazy'); kam.textContent = '';
+    pataOdkazy.forEach(function (o) {
+      if (!o[0].trim() || !adresaPlati(o[1].trim())) return;
+      var sp = document.createElement('span'); sp.textContent = o[0].trim(); kam.appendChild(sp);
+    });
+  }
+  function kresliOdkazy() {
+    var kam = $('pata-odkazy'); kam.textContent = '';
+    pataOdkazy.forEach(function (o, i) {
+      var radek = document.createElement('div');
+      radek.className = 'pata-radek' + (o[1].trim() && !adresaPlati(o[1].trim()) ? ' zle' : '');
+      var napis = document.createElement('input');
+      napis.type = 'text'; napis.maxLength = 40; napis.value = o[0]; napis.placeholder = 'text odkazu';
+      napis.setAttribute('aria-label', 'Text odkazu ' + (i + 1));
+      napis.addEventListener('input', function () { o[0] = napis.value; nahled(); });
+      var adresa = document.createElement('input');
+      adresa.type = 'text'; adresa.maxLength = 200; adresa.value = o[1]; adresa.placeholder = '/terms nebo https://…';
+      adresa.setAttribute('aria-label', 'Adresa odkazu ' + (i + 1));
+      adresa.autocapitalize = 'none'; adresa.spellcheck = false;
+      adresa.addEventListener('input', function () { o[1] = adresa.value; radek.classList.toggle('zle', !!adresa.value.trim() && !adresaPlati(adresa.value.trim())); nahled(); });
+      var tl = document.createElement('div'); tl.className = 'pata-tl';
+      [['↑', 'Posunout výš', i > 0, function () { pataOdkazy.splice(i - 1, 0, pataOdkazy.splice(i, 1)[0]); }],
+       ['↓', 'Posunout níž', i < pataOdkazy.length - 1, function () { pataOdkazy.splice(i + 1, 0, pataOdkazy.splice(i, 1)[0]); }],
+       ['✕', 'Odebrat odkaz', true, function () { pataOdkazy.splice(i, 1); }]].forEach(function (d) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'tl2' + (d[0] === '✕' ? ' zle' : ''); b.textContent = d[0];
+        b.title = d[1]; b.setAttribute('aria-label', d[1] + ' ' + (o[0] || (i + 1))); b.disabled = !d[2];
+        b.addEventListener('click', function () { d[3](); kresliOdkazy(); nahled(); });
+        tl.appendChild(b);
+      });
+      radek.appendChild(napis); radek.appendChild(adresa); radek.appendChild(tl);
+      kam.appendChild(radek);
+    });
+    $('tl-pata-pridat').disabled = pataOdkazy.length >= 8;
+  }
+  ['kontakt-popis', 'pata-vlastnik', 'kontakt-email', 'kontakt-telefon'].forEach(function (id) { $(id).addEventListener('input', nahled); });
+  $('tl-pata-pridat').addEventListener('click', function () {
+    if (pataOdkazy.length >= 8) return;
+    pataOdkazy.push(['', '']); kresliOdkazy(); nahled();
+    var pole = $('pata-odkazy').querySelectorAll('input'); if (pole.length) pole[pole.length - 2].focus();
+  });
+  $('tl-pata-vychozi').addEventListener('click', function () {
+    pataOdkazy = PATA_VYCHOZI.odkazy.map(function (o) { return o.slice(); }); kresliOdkazy(); nahled();
+  });
+  function nactiKontakt() {
+    // me142: prázdný popis zůstává prázdný (me135); dřív se sem vracela výchozí věta
+    // a s dalším uložením se na stránky vrátil popis, který správce smazal.
+    db.doc('nastaveni/kontakt').get().then(function (d) {
+      var x = d.exists ? (d.data() || {}) : KONTAKT_VYCHOZI;
+      $('kontakt-popis').value = String(x.popis || '');
+      $('kontakt-email').value = String(x.email || ''); $('kontakt-telefon').value = String(x.telefon || '');
+      nahled();
+    }).catch(function () {});
+    db.doc('nastaveni/paticka').get().then(function (d) {
+      var x = (d.exists && d.data()) || {};
+      $('pata-vlastnik').value = String(x.vlastnik || '') || PATA_VYCHOZI.vlastnik;
+      var ulozene = odkazyZTextu(x.odkazy);
+      if (ulozene.length) pataOdkazy = ulozene;
+      kresliOdkazy(); nahled();
+    }).catch(function () { $('pata-vlastnik').value = PATA_VYCHOZI.vlastnik; kresliOdkazy(); nahled(); });
+  }
+  kresliOdkazy();
+  $('tl-ulozit-kontakt').addEventListener('click', function () {
+    var po = $('kontakt-popis').value.replace(/\s+/g, ' ').trim().slice(0, 160);
+    var e = $('kontakt-email').value.trim().slice(0, 120), t = $('kontakt-telefon').value.replace(/\s+/g, ' ').trim().slice(0, 40);
+    var vl = $('pata-vlastnik').value.replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (e && !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(e)) { hlaska($('hl-kontakt'), 'E-mail nevypadá správně.', true); return; }
+    if (t && !/^\+?[0-9]{6,15}$/.test(t.replace(/[^0-9+]/g, ''))) { hlaska($('hl-kontakt'), 'Telefon napiš číslicemi, nejlíp s předvolbou (+420 …).', true); return; }
+    var odkazy = [];
+    for (var i = 0; i < pataOdkazy.length; i++) {
+      var n = pataOdkazy[i][0].replace(/[|\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40), a = pataOdkazy[i][1].trim();
+      if (!n && !a) continue;
+      if (!n) { hlaska($('hl-kontakt'), 'Odkaz ' + (i + 1) + ' nemá text.', true); return; }
+      if (!adresaPlati(a)) { hlaska($('hl-kontakt'), 'Adresa u odkazu „' + n + '" nevypadá správně. Začni lomítkem (/terms), https:// nebo mailto:.', true); return; }
+      odkazy.push(n + ' | ' + a);
+    }
+    if (!odkazy.length) { hlaska($('hl-kontakt'), 'Nech v patičce aspoň jeden odkaz, třeba na podmínky.', true); return; }
+    $('tl-ulozit-kontakt').disabled = true;
+    var kontakt = db.doc('nastaveni/kontakt').set({ popis: po, email: e, telefon: t, updatedAt: Date.now() });
+    var paticka = db.doc('nastaveni/paticka').set({ odkazy: odkazy.join('\n'), vlastnik: vl, updatedAt: Date.now() });
+    Promise.all([kontakt.then(function () { return true; }, function () { return false; }), paticka.then(function () { return true; }, function () { return false; })]).then(function (v) {
+      if (v[0] && v[1]) { hlaska($('hl-kontakt'), '', false); ulozenoTl('tl-ulozit-kontakt'); }
+      else if (v[0]) hlaska($('hl-kontakt'), 'Popis a kontakt jsou uložené, odkazy a vlastník ne. Chybí publikovat nová pravidla Firestore (me142).', true);
+      else hlaska($('hl-kontakt'), 'Uložení se nepovedlo. Jsou publikovaná nová pravidla Firestore?', true);
+      $('tl-ulozit-kontakt').disabled = false;
+    });
+  });
+
+  // ---------- vyhledávače: titulek a popis úvodní stránky ----------
+  function nactiSeo() {
+    db.doc('nastaveni/seo').get().then(function (d) {
+      var x = (d.exists && d.data()) || {};
+      $('seo-titulek').value = String(x.titulek || ''); $('seo-popis').value = String(x.popis || '');
+    }).catch(function () {});
+  }
+  $('tl-ulozit-seo').addEventListener('click', function () {
+    var t = $('seo-titulek').value.replace(/\s+/g, ' ').trim().slice(0, 70), p = $('seo-popis').value.replace(/\s+/g, ' ').trim().slice(0, 180);
+    $('tl-ulozit-seo').disabled = true;
+    db.doc('nastaveni/seo').set({ titulek: t, popis: p, updatedAt: Date.now() }).then(function () {
+      hlaska($('hl-seo'), '', false); ulozenoTl('tl-ulozit-seo');
+    }).catch(function () { hlaska($('hl-seo'), 'Uložení se nepovedlo.', true); }).then(function () { $('tl-ulozit-seo').disabled = false; });
+  });
+
+  // ---------- me547: správci blogu (nastaveni/blog.editori) ----------
+  function nactiBlog() {
+    db.doc('nastaveni/blog').get().then(function (d) {
+      var x = (d.exists && d.data()) || {};
+      $('blog-editori').value = (Array.isArray(x.editori) ? x.editori : []).join('\n');
+    }).catch(function () {});
+  }
+  $('tl-ulozit-blog').addEventListener('click', function () {
+    var radky = $('blog-editori').value.split(/[\s,;]+/).map(function (e) { return e.trim().toLowerCase(); }).filter(Boolean);
+    var spatne = radky.filter(function (e) { return !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); });
+    if (spatne.length) { hlaska($('hl-blog'), 'Tohle není e-mail: ' + spatne.join(', '), true); return; }
+    var editori = radky.filter(function (e, i) { return radky.indexOf(e) === i; });
+    if (editori.length > 10) { hlaska($('hl-blog'), 'Nejvýš 10 e-mailů.', true); return; }
+    $('tl-ulozit-blog').disabled = true;
+    db.doc('nastaveni/blog').set({ editori: editori, updatedAt: Date.now() }).then(function () {
+      $('blog-editori').value = editori.join('\n');
+      hlaska($('hl-blog'), '', false); ulozenoTl('tl-ulozit-blog');
+    }).catch(function () { hlaska($('hl-blog'), 'Uložení se nepovedlo. Jsou publikovaná nová pravidla Firestore?', true); })
+      .then(function () { $('tl-ulozit-blog').disabled = false; });
+  });
+
+  // ---------- registrace: otevřená všem, nebo jen na pozvání ----------
+  function kresliRegistraci() {
+    $('reg-popis').textContent = stav.otevrena
+      ? 'Registrace je otevřená všem. Deník si na /start založí kdokoli s účtem Google.'
+      : 'Registrace je jen na pozvání. Deník si založí jen pozvaní a správci.';
+    $('s-reg').textContent = stav.otevrena ? 'Registrace otevřená všem' : 'Registrace jen na pozvání';
+    $('reg-radek').className = 'reg-radek' + (stav.otevrena ? ' je-otevrena' : '');
+    var b = $('tl-registrace');
+    b.textContent = stav.otevrena ? 'Zavřít: jen na pozvání' : 'Otevřít všem';
+    b.disabled = false;
+  }
+  function nactiRegistraci() {
+    db.doc('nastaveni/registrace').get().then(function (d) {
+      stav.otevrena = !!(d.exists && (d.data() || {}).otevrena === true);
+      kresliRegistraci();
+    }).catch(function () { $('reg-popis').textContent = 'Stav registrace se nepodařilo zjistit.'; $('s-reg').textContent = 'Registrace: stav neznámý'; });
+  }
+  $('tl-registrace').addEventListener('click', function () {
+    var nove = !stav.otevrena;
+    $('tl-registrace').disabled = true;
+    db.doc('nastaveni/registrace').set({ otevrena: nove, updatedAt: Date.now() }).then(function () {
+      stav.otevrena = nove;
+      kresliRegistraci();
+      hlaska($('hl-registrace'), nove ? 'Registrace je otevřená všem.' : 'Registrace je zase jen na pozvání.', false);
+    }).catch(function () { $('tl-registrace').disabled = false; hlaska($('hl-registrace'), 'Změna se nepovedla.', true); });
+  });
+
+  // ---------- pozvánky ----------
+  function denikPodleEmailu(email) {
+    for (var uid in stav.ucty) if (String(stav.ucty[uid].email || '').toLowerCase() === email) return stav.ucty[uid].jmeno || '';
+    return '';
+  }
+  function kresliPozvani() {
+    var t = $('t-pozvani'); t.textContent = '';
+    $('z-pozvanky').textContent = String(stav.pozvani.length);
+    $('p-pozvani').hidden = stav.pozvani.length > 0;
+    stav.pozvani.forEach(function (p) {
+      var tr = document.createElement('tr');
+      bunka(tr, p._id); bunka(tr, datum(p.createdAt));
+      var d = denikPodleEmailu(p._id); bunka(tr, d ? '/' + d : 'zatím ne');
+      var td = bunka(tr, ''); td.className = 'akce';
+      td.appendChild(tlacitko('Odebrat', 'tl2', function (b) {
+        b.disabled = true;
+        db.doc('pozvani/' + p._id).delete().then(function () {
+          stav.pozvani = stav.pozvani.filter(function (x) { return x._id !== p._id; });
+          kresliPozvani(); hlaska($('hl-pozvani'), 'Pozvánka pro ' + p._id + ' je odebraná.', false);
+        }).catch(function () { b.disabled = false; hlaska($('hl-pozvani'), 'Odebrání se nepovedlo.', true); });
+      }));
+      t.appendChild(tr);
+    });
+  }
+  $('form-pozvat').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var pole = $('pozvat-email');
+    var email = pole.value.trim().toLowerCase();
+    if (!/^[^@\/\s]+@[^@\/\s]+\.[^@\/\s]+$/.test(email) || email.length > 200) { hlaska($('hl-pozvani'), 'Tohle nevypadá jako e-mail.', true); return; }
+    if (stav.pozvani.some(function (x) { return x._id === email; })) { hlaska($('hl-pozvani'), 'Tenhle e-mail už pozvaný je.', false); return; }
+    var ted = Date.now();
+    db.doc('pozvani/' + email).set({ createdAt: ted }).then(function () {
+      stav.pozvani.unshift({ _id: email, createdAt: ted });
+      pole.value = ''; kresliPozvani();
+      hlaska($('hl-pozvani'), email + ' si teď může založit deník na /start. E-mail s pozvánkou se neposílá, dej mu vědět sám.', false);
+    }).catch(function () { hlaska($('hl-pozvani'), 'Pozvání se nepovedlo.', true); });
+  });
+
+  // ---------- deníky ----------
+  // ---------- me81: přehled deníků (karty, hledání, filtry, souhrn) ----------
+  var filtr = { text: '', stav: 'vse' };
+  var otevreny = ''; // deník, který má rozbalené „Spravovat"
+  var FILTRY = [['vse', 'Všechny'], ['bezi', 'Zdarma'], ['konec', 'Zaplacené'], ['blok', 'Zablokované'], ['uvod', 'Ve feedu']];
+  // do které skupiny deník patří: zablokovaný, vypršelý, nebo běžící
+  // me500: nic nevyprší; skupina „konec“ teď znamená zaplacené deníky
+  function skupina(d) { return stav.blok[d._id] ? 'blok' : (popisUctu(d).placeno ? 'konec' : 'bezi'); }
+  // me465: zapnout / vypnout souhlas sdilene/<jméno>. Správce ho zakládá s uid majitele
+  // (pravidla to dovolí jen správci a jen pro nezablokovaný deník). Majitel to pak vidí
+  // v nastavení jako zapnuté a může si to vypnout.
+  function prepniFeed(jmeno, uid, jeVe, b) {
+    b.disabled = true; b.textContent = jeVe ? 'Odebírám…' : 'Přidávám…';
+    var ref = db.doc('sdilene/' + jmeno);
+    (jeVe ? ref.delete() : ref.set({ uid: uid, od: firebase.firestore.FieldValue.serverTimestamp() })).then(function () {
+      if (jeVe) delete stav.sdilene[jmeno]; else stav.sdilene[jmeno] = true;
+      kresliDeniky(); doplnPocty();
+      hlaska($('hl-deniky'), jeVe ? 'Deník /' + jmeno + ' už není ve feedu (úvod a Journals).' : 'Deník /' + jmeno + ' je ve feedu (úvod a Journals). Na webu se ukáže po obnovení stránky.', false);
+    }).catch(function () { kresliDeniky(); hlaska($('hl-deniky'), 'Změna se nepovedla.', true); });
+  }
+  function patriDo(d, f) { return f === 'vse' || (f === 'uvod' ? !!stav.sdilene[d._id] : skupina(d) === f); }
+  function pocty() {
+    var p = { vse: stav.deniky.length, bezi: 0, konec: 0, blok: 0, uvod: 0 };
+    stav.deniky.forEach(function (d) { p[skupina(d)]++; if (stav.sdilene[d._id]) p.uvod++; });
+    return p;
+  }
+  function kresliSouhrn() {
+    var p = pocty();
+    $('s-vse').textContent = String(p.vse);
+    soucty();
+    $('z-deniky').textContent = String(p.vse);
+    $('z-pozvanky').textContent = String(stav.pozvani.length);
+    var f = $('filtry'); f.textContent = '';
+    FILTRY.forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'filtr';
+      b.setAttribute('aria-pressed', filtr.stav === x[0] ? 'true' : 'false');
+      b.appendChild(document.createTextNode(x[1] + ' '));
+      var i = document.createElement('i'); i.textContent = String(p[x[0]]); b.appendChild(i);
+      b.addEventListener('click', function () { filtr.stav = x[0]; kresliDeniky(); doplnPocty(); });
+      f.appendChild(b);
+    });
+  }
+  function prvek(znacka, trida, text) {
+    var e = document.createElement(znacka); if (trida) e.className = trida;
+    if (text != null) e.textContent = String(text); return e;
+  }
+  // me502: seznam deníků vlevo, detail vybraného deníku vpravo (na telefonu pod řádkem).
+  // Každý deník je <article id="radek-jméno"> s řádkem .d-hlava a detailem .akce.
+  // Článek má display: contents, takže řádky i detail leží v jedné mřížce #t-deniky.
+  // POŘADÍ TLAČÍTEK v .akce se nemění (spoléhají na něj zkoušky): +30 dní, +1 rok,
+  // Doživotně, Zablokovat, Smazat; za nimi feed, přepočet. Vzhledové pořadí dělá CSS (order).
+  var siroka = function () { try { return window.matchMedia('(min-width: 1000px)').matches; } catch (e) { return false; } };
+  function cislo(co, jmeno, tag) { var e = prvek(tag || 'b', '', (cisla[jmeno] || {})[co] || '…'); e.setAttribute('data-c', co + '-' + jmeno); return e; }
+  function kresliDeniky() {
+    var t = $('t-deniky'); t.textContent = '';
+    $('p-deniky').hidden = stav.deniky.length > 0;
+    var hledany = filtr.text.trim().toLowerCase();
+    var naDomene = /^(www\.)?nothings\.me$/i.test(location.hostname);
+    var viditelne = stav.deniky.filter(function (d) {
+      var email = (stav.ucty[d.uid] || {}).email || '';
+      return patriDo(d, filtr.stav) && (!hledany || (d._id + ' ' + email).toLowerCase().indexOf(hledany) !== -1);
+    });
+    if (!viditelne.some(function (d) { return d._id === otevreny; })) otevreny = siroka() && viditelne.length ? viditelne[0]._id : '';
+    viditelne.forEach(function (d) {
+      var jmeno = d._id, blok = !!stav.blok[jmeno];
+      var email = (stav.ucty[d.uid] || {}).email || '';
+      var u = popisUctu(d), lim = limity(u);
+      var veFeedu = !!stav.sdilene[jmeno];
+      var vybrany = otevreny === jmeno;
+      var karta = prvek('article', 'denik' + (blok ? ' je-blok' : '') + (vybrany ? ' je-vybrany' : '')); karta.id = 'radek-' + jmeno;
+      // ---- řádek
+      var hlava = prvek('div', 'd-hlava');
+      hlava.setAttribute('role', 'button'); hlava.tabIndex = 0;
+      hlava.setAttribute('aria-expanded', vybrany ? 'true' : 'false');
+      var vyber = function () { otevreny = (otevreny === jmeno && !siroka()) ? '' : jmeno; kresliDeniky(); doplnPocty(); };
+      hlava.addEventListener('click', vyber);
+      hlava.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vyber(); } });
+      var kdo = prvek('div', 'd-kdo');
+      var jm = prvek('div', 'd-jmeno', jmeno);
+      if (veFeedu) { var tf = prvek('span', 'd-feed'); tf.title = 've feedu'; tf.setAttribute('aria-label', 've feedu'); jm.appendChild(tf); }
+      var st = prvek('span', 'stav' + (blok ? ' blok' : ''), blok ? 'zablokovaný' : ''); jm.appendChild(st);
+      kdo.appendChild(jm); kdo.appendChild(prvek('span', 'd-email', email || 'bez e-mailu'));
+      hlava.appendChild(kdo);
+      var sp = prvek('div', 'd-spark'); sp.setAttribute('data-c', 'spark-' + jmeno); sp.setAttribute('aria-hidden', 'true');
+      kresliSpark(sp, (cisla[jmeno] || {}).aktivita);
+      hlava.appendChild(sp);
+      var n1 = prvek('div', 'd-num'); var b1 = cislo('prispevku', jmeno); b1.id = 'prispevku-' + jmeno; n1.appendChild(b1); n1.appendChild(prvek('span', '', 'příspěvků'));
+      var n2 = prvek('div', 'd-num'); var b2 = cislo('fotek', jmeno); b2.id = 'fotek-' + jmeno; n2.appendChild(b2); n2.appendChild(prvek('span', '', 'fotek'));
+      var zm = prvek('div', 'd-zmena'); var b3 = cislo('zmena', jmeno, 'span'); b3.id = 'zmena-' + jmeno; zm.appendChild(b3);
+      // starší počet živých záznamů (bez konceptů a koše) zůstává pro kontrolu skrytý v titulku
+      var b0 = cislo('pocet', jmeno, 'span'); b0.id = 'pocet-' + jmeno; b0.hidden = true; zm.appendChild(b0);
+      [n1, n2, zm].forEach(function (x) { hlava.appendChild(x); });
+      karta.appendChild(hlava);
+      // ---- detail
+      var akce = prvek('div', 'akce'); akce.hidden = !vybrany;
+      var hl = prvek('div', 'a-hlava');
+      hl.appendChild(prvek('h3', '', jmeno));
+      var hostD = typeof window.nothingsHostDeniku === 'function' ? window.nothingsHostDeniku(jmeno) : jmeno + '.nothings.me';
+      var sub = prvek('p', 'a-sub');
+      var a = prvek('a', '', (naDomene ? hostD : '/' + jmeno) + ' ↗'); a.href = naDomene ? 'https://' + hostD + '/' : '/' + jmeno; a.target = '_blank'; a.rel = 'noopener';
+      sub.appendChild(a); sub.appendChild(document.createTextNode(' · ' + (email || 'bez e-mailu')));
+      hl.appendChild(sub);
+      akce.appendChild(hl);
+      var kv = prvek('dl', 'a-kv');
+      var radek = function (popis, obsah) { kv.appendChild(prvek('dt', '', popis)); var dd = prvek('dd'); obsah.forEach(function (x) { dd.appendChild(x); }); kv.appendChild(dd); };
+      var met = prvek('span', 'a-meter'); var mi = prvek('i'); mi.setAttribute('data-m', jmeno); met.appendChild(mi); nastavMetr(mi, jmeno);
+      radek('Příspěvky', [cislo('prispevku', jmeno, 'span'), document.createTextNode(' / ' + lim.prispevku.toLocaleString('cs-CZ')), met]);
+      radek('Fotky', [cislo('fotek', jmeno, 'span'), document.createTextNode(' / ' + lim.fotek.toLocaleString('cs-CZ'))]);
+      radek('Dnes přidáno', [cislo('dnes', jmeno, 'span'), document.createTextNode(' / 20')]);
+      radek('Založen', [document.createTextNode(datum(d.createdAt))]);
+      akce.appendChild(kv);
+      var sUcet = prvek('div', 'a-sekce a-ucet');
+      var nUcet = prvek('div', 'a-nadpis', 'Účet · '); nUcet.appendChild(prvek('span', 'ucet', u.text)); sUcet.appendChild(nUcet);
+      var seg = prvek('div', 'a-seg');
+      var jeDoz = u.text === 'doživotně';
+      seg.appendChild(tlacitko('+30 dní', '', function (b) { prodluz(jmeno, 30, 'beta', b); }));
+      seg.appendChild(tlacitko('+1 rok', '', function (b) { prodluz(jmeno, 365, 'rocni', b); }));
+      seg.appendChild(tlacitko('Doživotně', jeDoz ? 'je' : '', function (b) { prodluz(jmeno, 0, 'dozivotni', b); }));
+      sUcet.appendChild(seg); akce.appendChild(sUcet);
+      var sBlok = prvek('div', 'a-sekce a-blok');
+      sBlok.appendChild(tlacitko(blok ? 'Odblokovat' : 'Zablokovat', 'a-odkaz', function (b) {
+        b.disabled = true;
+        var ref = db.doc('blokovane/' + jmeno);
+        (blok ? ref.delete() : ref.set({ createdAt: Date.now() })).then(function () {
+          if (blok) delete stav.blok[jmeno]; else stav.blok[jmeno] = true;
+          kresliDeniky(); doplnPocty();
+          hlaska($('hl-deniky'), 'Deník /' + jmeno + (blok ? ' je odblokovaný.' : ' je zablokovaný.'), false);
+        }).catch(function () { b.disabled = false; hlaska($('hl-deniky'), 'Změna se nepovedla.', true); });
+      }));
+      akce.appendChild(sBlok);
+      var sSmaz = prvek('div', 'a-sekce a-smaz');
+      sSmaz.appendChild(tlacitko('Smazat deník', 'a-odkaz zle', function () { otevriSmazani(jmeno); }));
+      akce.appendChild(sSmaz);
+      var sFeed = prvek('div', 'a-sekce a-feed');
+      sFeed.appendChild(prvek('div', 'a-nadpis', 'Viditelnost'));
+      var sw = tlacitko('Ve feedu na nothings.me', 'a-prepinac' + (veFeedu ? ' je-ve' : ''), function (b) { prepniFeed(jmeno, d.uid, veFeedu, b); });
+      sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', veFeedu ? 'true' : 'false');
+      if (blok || !d.uid) sw.disabled = true;
+      sFeed.appendChild(sw); akce.appendChild(sFeed);
+      var sPrep = prvek('div', 'a-sekce a-prep');
+      sPrep.appendChild(tlacitko('Přepočítat příspěvky a stránky', 'a-odkaz', function (b) { prepocitej(jmeno, b); }));
+      akce.appendChild(sPrep);
+      karta.appendChild(akce);
+      t.appendChild(karta);
+    });
+    t.className = 'deniky' + (otevreny ? ' s-detailem' : '');
+    var otev = otevreny && document.querySelector('#radek-' + otevreny + ' .akce');
+    // detail leží přes všechny řádky; poslední pružná stopa (1fr) pobere jeho výšku, ať se řádky nenatahují
+    if (otev) otev.style.gridRow = siroka() ? '1 / span ' + (viditelne.length + 1) : '';
+    t.style.gridTemplateRows = otev && siroka() ? 'repeat(' + viditelne.length + ', auto) 1fr' : '';
+    $('p-filtr').hidden = !(stav.deniky.length > 0 && viditelne.length === 0);
+    kresliSouhrn();
+  }
+  // Drobný graf: kolik příspěvků vzniklo v každém z posledních 30 dní.
+  // Při přechodu mezi úzkým a širokým oknem se seznam překreslí (detail vedle / pod řádkem).
+  try { window.matchMedia('(min-width: 1000px)').addEventListener('change', function () { if (stav.deniky.length) { kresliDeniky(); doplnPocty(); } }); } catch (e) {}
+  function kresliSpark(el, dny) {
+    el.textContent = '';
+    for (var i = 0; i < 30; i++) {
+      var v = dny ? (dny[i] || 0) : 0, c = prvek('i');
+      if (v) c.style.height = Math.min(22, 4 + v * 4) + 'px'; else c.className = 'nic';
+      el.appendChild(c);
+    }
+  }
+  function nastavMetr(el, jmeno) {
+    var d = stav.deniky.filter(function (x) { return x._id === jmeno; })[0];
+    var n = parseInt((cisla[jmeno] || {}).prispevku, 10);
+    if (!d || isNaN(n)) { el.style.width = '0'; return; }
+    el.style.width = Math.min(100, Math.max(n ? 1 : 0, n / limity(popisUctu(d)).prispevku * 100)) + '%';
+  }
+  // Součty pro hlavičku (z počítadel, jak dorazí).
+  // Poslední změna lidsky: dnes, včera, jinak den a měsíc (letos) nebo celé datum.
+  function kdy(ms) {
+    var d = Math.floor(Date.now() / 86400000) - Math.floor(naMs(ms) / 86400000);
+    if (d <= 0) return 'dnes';
+    if (d === 1) return 'včera';
+    var x = new Date(naMs(ms));
+    return x.getFullYear() === new Date().getFullYear() ? x.getDate() + '. ' + (x.getMonth() + 1) + '.' : datum(ms);
+  }
+  function soucty() {
+    var p = 0, f = 0, vse = true;
+    stav.deniky.forEach(function (d) {
+      var c = cisla[d._id] || {}, a = parseInt(c.prispevku, 10), b = parseInt(c.fotek, 10);
+      if (isNaN(a) || isNaN(b)) vse = false; else { p += a; f += b; }
+    });
+    $('s-prispevku').textContent = vse ? p.toLocaleString('cs-CZ') : '…';
+    $('s-fotek').textContent = vse ? f.toLocaleString('cs-CZ') : '…';
+  }
+  $('hledat-denik').addEventListener('input', function () { filtr.text = $('hledat-denik').value; kresliDeniky(); doplnPocty(); });
+  $('tl-zrusit-filtr').addEventListener('click', function () {
+    filtr = { text: '', stav: 'vse' }; $('hledat-denik').value = ''; kresliDeniky(); doplnPocty();
+  });
+
+
+  // ---------- me87: hlášení obsahu ----------
+  // Kolekce hlaseni: píše do ní formulář /report, číst a měnit ji smí jen správce.
+  // Načítá se zvlášť a nesmí shodit zbytek administrace: dokud nejsou publikovaná
+  // nová pravidla Firestore, databáze seznam nevydá.
+  var DUVODY = { illegal: 'nezákonný obsah', copyright: 'autorská práva', privacy: 'soukromí', intimate: 'intimní snímek bez souhlasu', child: 'sexuální obsah s dítětem', other: 'jiné porušení pravidel' };
+  var VAZNE = { intimate: true, child: true };
+  var filtrHlaseni = 'nove', mazane = '';
+  function jeNove(h) { return h.stav !== 'vyrizeno'; }
+  function nactiHlaseni() {
+    return seznam('hlaseni').then(function (v) {
+      stav.hlaseni = v.sort(function (a, b) { return naMs(b.createdAt) - naMs(a.createdAt); });
+      kresliHlaseni();
+    }).catch(function () {
+      stav.hlaseni = []; kresliHlaseni();
+      hlaska($('hl-hlaseni'), 'Hlášení se nepodařilo načíst. Jsou publikovaná nová pravidla Firestore?', true);
+    });
+  }
+  function datumCas(ms) {
+    ms = naMs(ms); if (!ms) return '';
+    try { return new Date(ms).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+  function kresliHlaseni() {
+    var novych = stav.hlaseni.filter(jeNove).length;
+    var z = $('z-hlaseni'); z.textContent = novych ? String(novych) : ''; z.className = novych ? 'novych' : '';
+    $('s-hlaseni').textContent = String(novych); $('d-hlaseni').className = novych ? 'pozor' : '';
+    var f = $('filtry-hlaseni'); f.textContent = '';
+    [['nove', 'Nová', novych], ['vyrizeno', 'Vyřízená', stav.hlaseni.length - novych], ['vse', 'Všechna', stav.hlaseni.length]].forEach(function (x) {
+      var b = prvek('button', 'filtr'); b.type = 'button'; b.setAttribute('aria-pressed', filtrHlaseni === x[0] ? 'true' : 'false');
+      b.appendChild(document.createTextNode(x[1] + ' ')); b.appendChild(prvek('i', '', x[2]));
+      b.addEventListener('click', function () { filtrHlaseni = x[0]; kresliHlaseni(); });
+      f.appendChild(b);
+    });
+    var t = $('t-hlaseni'); t.textContent = '';
+    var videt = stav.hlaseni.filter(function (h) { return filtrHlaseni === 'vse' || (filtrHlaseni === 'nove') === jeNove(h); });
+    $('p-hlaseni').hidden = videt.length > 0;
+    $('p-hlaseni').textContent = stav.hlaseni.length ? 'V tomhle výběru žádné hlášení není.' : 'Žádné hlášení tu není.';
+    videt.forEach(function (h) {
+      var id = h._id, nove = jeNove(h);
+      var karta = prvek('article', 'hl-karta' + (nove ? ' je-nove' : '')); karta.id = 'hlaseni-' + id;
+      var hlava = prvek('div', 'hl-hlava');
+      var vlevo = prvek('div', 'd-stitky'); vlevo.style.justifyContent = 'flex-start';
+      vlevo.appendChild(prvek('span', 'stitek hl-duvod' + (VAZNE[h.duvod] ? ' vazne' : ''), DUVODY[h.duvod] || 'neznámý důvod'));
+      vlevo.appendChild(prvek('span', 'stitek stav' + (nove ? ' blok' : ' ok'), nove ? 'nové' : 'vyřízeno ' + datum(h.vyrizenoAt)));
+      hlava.appendChild(vlevo); hlava.appendChild(prvek('span', 'hl-kdy', datumCas(h.createdAt)));
+      karta.appendChild(hlava);
+      var telo = prvek('div', 'hl-telo');
+      // Adresa je cizí text: odkazem se stane jen opravdová adresa https:// (nikdy javascript: apod.).
+      var adresa = String(h.adresa || '');
+      if (/^https?:\/\/[^\s]+$/i.test(adresa)) {
+        var a = prvek('a', 'hl-adresa', adresa); a.href = adresa; a.target = '_blank'; a.rel = 'noopener noreferrer'; telo.appendChild(a);
+      } else telo.appendChild(prvek('span', 'hl-adresa', adresa));
+      telo.appendChild(prvek('p', 'hl-popis', String(h.popis || '')));
+      var kdo = [String(h.jmeno || '').trim(), String(h.email || '').trim()].filter(Boolean).join(', ');
+      telo.appendChild(prvek('p', 'hl-kdo', kdo ? 'Hlásí: ' + kdo : 'Bez jména a e-mailu.'));
+      karta.appendChild(telo);
+      var akce = prvek('div', 'akce');
+      akce.appendChild(tlacitko(nove ? 'Označit jako vyřízené' : 'Vrátit mezi nová', 'tl2', function (b) {
+        b.disabled = true;
+        var zmena = { stav: nove ? 'vyrizeno' : 'nove', vyrizenoAt: Date.now() };
+        db.doc('hlaseni/' + id).update(zmena).then(function () {
+          h.stav = zmena.stav; h.vyrizenoAt = zmena.vyrizenoAt; kresliHlaseni();
+          hlaska($('hl-hlaseni'), nove ? 'Hlášení je vyřízené.' : 'Hlášení je zpátky mezi novými.', false);
+        }).catch(function () { b.disabled = false; hlaska($('hl-hlaseni'), 'Změna se nepovedla.', true); });
+      }));
+      var email = String(h.email || '').trim();
+      if (/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(email)) {
+        var o = prvek('a', 'tl2', 'Odpovědět'); o.style.textDecoration = 'none';
+        o.href = 'mailto:' + encodeURIComponent(email).replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Your report to nothings.me') +
+          '&body=' + encodeURIComponent('Hello,\n\nthank you for your report about\n' + adresa + '\n\nWe looked at it and this is what we decided:\n\n\n\nIf you think we got it wrong, just reply to this e-mail.\n\nnothings.me');
+        akce.appendChild(o);
+      }
+      // Smazání na dvě kliknutí, bez systémového okna.
+      akce.appendChild(tlacitko(mazane === id ? 'Opravdu smazat' : 'Smazat', 'tl2 zle', function (b) {
+        if (mazane !== id) { mazane = id; kresliHlaseni(); return; }
+        b.disabled = true;
+        db.doc('hlaseni/' + id).delete().then(function () {
+          mazane = ''; stav.hlaseni = stav.hlaseni.filter(function (x) { return x._id !== id; }); kresliHlaseni();
+          hlaska($('hl-hlaseni'), 'Hlášení je smazané.', false);
+        }).catch(function () { b.disabled = false; hlaska($('hl-hlaseni'), 'Smazání se nepovedlo.', true); });
+      }));
+      karta.appendChild(akce);
+      t.appendChild(karta);
+    });
+  }
+
+  // ---------- me81: záložky ----------
+  var ZALOZKY = ['deniky', 'pozvanky', 'hlaseni', 'web'];
+  function otevriZalozku(z, bezAdresy) {
+    if (ZALOZKY.indexOf(z) === -1) z = 'deniky';
+    Array.prototype.slice.call(document.querySelectorAll('#krok-admin [data-panel]')).forEach(function (p) { p.hidden = p.getAttribute('data-panel') !== z; });
+    Array.prototype.slice.call(document.querySelectorAll('.zalozka')).forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-zalozka') === z ? 'true' : 'false'); });
+    if (!bezAdresy) { try { history.replaceState(null, '', location.pathname + location.search + (z === 'deniky' ? '' : '#' + z)); } catch (e) {} }
+  }
+  Array.prototype.slice.call(document.querySelectorAll('[data-zalozka]')).forEach(function (b) {
+    b.addEventListener('click', function () { otevriZalozku(b.getAttribute('data-zalozka')); });
+  });
+  // dlaždice souhrnu: klik ukáže deníky s tím filtrem
+  Array.prototype.slice.call(document.querySelectorAll('#souhrn [data-filtr]')).forEach(function (b) {
+    b.addEventListener('click', function () {
+      filtr.stav = b.getAttribute('data-filtr'); filtr.text = ''; $('hledat-denik').value = '';
+      otevriZalozku('deniky'); kresliDeniky(); doplnPocty();
+    });
+  });
+  otevriZalozku(String(location.hash || '').replace(/^#/, ''), true);
+
+  // ---------- účet: zkušební doba a předplatné ----------
+  var DOZIVOTNE = Date.UTC(2100, 0, 1);
+  function popisUctu(d) {
+    var ted = Date.now();
+    var p = stav.predplatne[d._id];
+    var doKdy = p ? naMs(p.do) : 0;
+    if (p && p.typ === 'dozivotni' && doKdy > ted) return { text: 'doživotně', konec: false, placeno: true };
+    if (doKdy > ted) return { text: 'zaplaceno do ' + datum(doKdy), konec: false, placeno: true };
+    // me500: bez předplatného je deník ve verzi zdarma (nic se nezamyká)
+    var beta = naMs(d.createdAt) < KONEC_BETY;
+    return { text: beta ? 'zdarma · beta deník' : 'zdarma', konec: false, beta: beta };
+  }
+  // Prodloužení se počítá od konce dřívějšího předplatného, ne ode dneška, aby o nic nepřišel.
+  function prodluz(jmeno, dni, typ, b) {
+    var d = stav.deniky.filter(function (x) { return x._id === jmeno; })[0];
+    if (!d) return;
+    var ted = Date.now();
+    var p = stav.predplatne[jmeno];
+    var odKdy = Math.max(ted, p ? naMs(p.do) : 0);
+    var novy = typ === 'dozivotni' ? DOZIVOTNE : odKdy + dni * 86400000;
+    var zaznam = { do: firebase.firestore.Timestamp.fromMillis(novy), typ: typ, updatedAt: ted };
+    b.disabled = true;
+    db.doc('predplatne/' + jmeno).set(zaznam).then(function () {
+      stav.predplatne[jmeno] = zaznam;
+      kresliDeniky(); doplnPocty();
+      hlaska($('hl-deniky'), 'Účet deníku /' + jmeno + ': ' + popisUctu(d).text + '.', false);
+    }).catch(function () { b.disabled = false; hlaska($('hl-deniky'), 'Změna účtu se nepovedla.', true); });
+  }
+
+  // ---------- texty stránek ----------
+  var TEXTY = window.NOTHINGS_TEXTY || {};
+  var STRANKY = ['terms', 'privacy', 'refunds'];
+  var otevrena = 'terms', ulozene = {}, textyPripravene = false;
+  function pripravTexty() {
+    if (textyPripravene) return;
+    textyPripravene = true;
+    var z = $('zalozky');
+    STRANKY.forEach(function (s) {
+      var b = tlacitko((TEXTY[s] || {}).nazev || s, 'tl2', function () { otevriText(s); });
+      b.id = 'zalozka-' + s; z.appendChild(b);
+    });
+    otevriText('terms');
+  }
+  function otevriText(s) {
+    otevrena = s;
+    STRANKY.forEach(function (x) { $('zalozka-' + x).className = 'tl2' + (x === s ? ' je' : ''); });
+    $('odkaz-stranka').href = '/' + s;
+    $('text-popisek').textContent = 'Text stránky /' + s;
+    var pole = $('text-stranky');
+    hlaska($('hl-texty'), '', false);
+    if (ulozene[s] != null) { pole.value = ulozene[s]; pole.disabled = false; ukazNovejsi(); return; }
+    $('text-novejsi').hidden = true;
+    // me178: do pole nejdřív nic; výchozí text tu dřív na chvíli stál a pak ho přepsala uložená verze,
+    // takže se dalo začít upravovat nesprávný text
+    pole.value = 'Načítám…'; pole.disabled = true;
+    db.doc('web/' + s).get().then(function (d) {
+      var x = d.exists ? (d.data() || {}) : null;
+      ulozene[s] = (x && typeof x.text === 'string' && x.text.trim()) ? x.text : ((TEXTY[s] || {}).text || '');
+      if (otevrena === s) { pole.value = ulozene[s]; pole.disabled = false; ukazNovejsi(); }
+    }).catch(function () { if (otevrena === s) { pole.value = (TEXTY[s] || {}).text || ''; pole.disabled = false; } });
+  }
+  // me179: Výchozí texty (js/texty.js) se časem doplňují, ale uložená verze v databázi se sama nezmění.
+  // Když ve výchozím textu je oddíl (## nadpis), který uložená verze nemá, administrace to řekne
+  // a nabídne ho doplnit na stejné místo; tvoje úpravy zůstanou.
+  function oddily(text) {
+    var casti = [], akt = null;
+    String(text || '').split('\n').forEach(function (r) {
+      if (/^##\s/.test(r)) { akt = { nadpis: r.replace(/^##\s+/, '').trim(), radky: [r] }; casti.push(akt); }
+      else if (akt) akt.radky.push(r);
+    });
+    return casti;
+  }
+  function chybejici() {
+    var vych = oddily((TEXTY[otevrena] || {}).text), mam = oddily($('text-stranky').value).map(function (o) { return o.nadpis.toLowerCase(); });
+    return vych.filter(function (o) { return mam.indexOf(o.nadpis.toLowerCase()) === -1; });
+  }
+  function ukazNovejsi() {
+    var ch = chybejici(), el = $('text-novejsi');
+    if (!ch.length) { el.hidden = true; return; }
+    el.textContent = 'Výchozí text má novější oddíly, které tvoje uložená verze nemá: ' + ch.map(function (o) { return o.nadpis; }).join(', ') + '. ';
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'odk'; b.textContent = 'Doplnit je';
+    b.addEventListener('click', function () {
+      var vych = oddily((TEXTY[otevrena] || {}).text), pole = $('text-stranky');
+      chybejici().forEach(function (o) {
+        var i = vych.findIndex(function (x) { return x.nadpis === o.nadpis; });
+        var blok = o.radky.join('\n').replace(/\s+$/, '') + '\n\n';
+        var dalsi = vych.slice(i + 1).map(function (x) { return x.nadpis; });
+        var text = pole.value, kam = -1;
+        for (var k = 0; k < dalsi.length && kam === -1; k++) {
+          var m = text.indexOf('## ' + dalsi[k]);
+          if (m !== -1) kam = m;
+        }
+        pole.value = kam === -1 ? text.replace(/\s+$/, '') + '\n\n' + blok : text.slice(0, kam) + blok + text.slice(kam);
+      });
+      el.hidden = true;
+      hlaska($('hl-texty'), 'Oddíly jsou doplněné v poli. Platit začnou, až dáš Uložit.', false);
+    });
+    el.appendChild(b);
+    el.hidden = false;
+  }
+  $('tl-ulozit-text').addEventListener('click', function () {
+    var s = otevrena, text = $('text-stranky').value;
+    if (!text.trim()) { hlaska($('hl-texty'), 'Prázdný text uložit nejde.', true); return; }
+    if (text.length > 60000) { hlaska($('hl-texty'), 'Text je moc dlouhý (nejvýš 60 000 znaků).', true); return; }
+    db.doc('web/' + s).set({ text: text, updatedAt: Date.now() }).then(function () {
+      ulozene[s] = text;
+      var zbyva = (text.match(/\[[A-Z][^\]]*\](?!\()/g) || []).length;
+      hlaska($('hl-texty'), 'Stránka /' + s + ' už ukazuje nový text.' + (zbyva ? ' Zbývá doplnit míst v hranatých závorkách: ' + zbyva + '.' : ''), false); ulozenoTl('tl-ulozit-text');
+    }).catch(function () { hlaska($('hl-texty'), 'Uložení se nepovedlo.', true); });
+  });
+  $('tl-vychozi-text').addEventListener('click', function () {
+    $('text-stranky').value = (TEXTY[otevrena] || {}).text || '';
+    $('text-novejsi').hidden = true;
+    hlaska($('hl-texty'), 'V poli je výchozí text. Platit začne, až dáš Uložit.', false);
+  });
+
+  // Počet záznamů a poslední změna se dotahují zvlášť, ať tabulka nečeká.
+  var cisla = {}; // jméno deníku -> { pocet, fotek, zmena }, jak už dorazily
+  function zapis(jmeno, co, hodnota) {
+    (cisla[jmeno] = cisla[jmeno] || {})[co] = hodnota;
+    Array.prototype.slice.call(document.querySelectorAll('[data-c="' + co + '-' + jmeno + '"]')).forEach(function (e) {
+      if (co === 'spark') return;
+      e.textContent = hodnota;
+    });
+    if (co === 'prispevku') Array.prototype.slice.call(document.querySelectorAll('[data-m="' + jmeno + '"]')).forEach(function (e) { nastavMetr(e, jmeno); });
+    if (co === 'aktivita') Array.prototype.slice.call(document.querySelectorAll('[data-c="spark-' + jmeno + '"]')).forEach(function (e) { kresliSpark(e, hodnota); });
+    if (co === 'prispevku' || co === 'fotek') soucty();
+  }
+  function doplnPocty() {
+    stav.deniky.forEach(function (d) {
+      if (cisla[d._id]) return; // už načteno (nebo se právě načítá)
+      cisla[d._id] = {};
+      var jmeno = d._id;
+      var col = db.collection('denik/' + jmeno + '/galerie-v2');
+      // me500: příspěvky podle počítadla, podle kterého pravidla hlídají limit verze
+      db.doc('zaznamy/' + jmeno).get().then(function (x) {
+        var c = x.exists ? (x.data() || {}) : {};
+        zapis(jmeno, 'prispevku', String(c.ted || 0));
+        var cas = c.cas && typeof c.cas.toMillis === 'function' ? c.cas.toMillis() : 0;
+        zapis(jmeno, 'dnes', String(cas && Math.floor(cas / 86400000) === Math.floor(Date.now() / 86400000) ? (c.dnes || 0) : 0));
+      }).catch(function () { zapis(jmeno, 'prispevku', '?'); zapis(jmeno, 'dnes', '?'); });
+      // me502: aktivita za posledních 30 dní podle data založení posledních příspěvků
+      db.collection('denik/' + jmeno + '/galerie-v2').orderBy('createdAt', 'desc').limit(40).get().then(function (sn) {
+        var dny = [], dnes = Math.floor(Date.now() / 86400000);
+        for (var i = 0; i < 30; i++) dny.push(0);
+        sn.forEach(function (x) {
+          var ca = naMs((x.data() || {}).createdAt); if (!ca) return;
+          var k = dnes - Math.floor(ca / 86400000);
+          if (k >= 0 && k < 30) dny[29 - k]++;
+        });
+        zapis(jmeno, 'aktivita', dny);
+      }).catch(function () {});
+      // nahrané fotky: počítadlo, podle kterého se hlídá limit
+      db.doc('fotky/' + d.uid).get().then(function (x) {
+        zapis(jmeno, 'fotek', String(x.exists ? ((x.data() || {}).pocet || 0) : 0));
+      }).catch(function () { zapis(jmeno, 'fotek', '?'); });
+      // Počet záznamů: nejdřív úsporným součtem na serveru. Když ho knihovna
+      // neumí nebo selže, spočítají se dokumenty obyčejným dotazem.
+      var zive = col.where('deleted', '==', false);
+      var rucne = function () {
+        zive.get().then(function (s) {
+          var n = 0; s.forEach(function (x) { if (!(x.data() || {}).page) n++; });
+          zapis(jmeno, 'pocet', String(n));
+        }).catch(function () { zapis(jmeno, 'pocet', '?'); });
+      };
+      try {
+        if (typeof zive.count !== 'function') rucne();
+        else zive.count().get().then(function (s) { zapis(jmeno, 'pocet', String(s.data().count)); }, rucne);
+      } catch (e) { rucne(); }
+      col.orderBy('updatedAt', 'desc').limit(1).get().then(function (s) {
+        var ms = 0; s.forEach(function (x) { ms = (x.data() || {}).updatedAt || 0; });
+        zapis(jmeno, 'zmena', ms ? kdy(ms) : 'nic');
+      }).catch(function () { zapis(jmeno, 'zmena', '?'); });
+    });
+  }
+
+  // me500: přepočet příspěvků. Spočítá dokumenty ve třech kolekcích příspěvků a zapíše je do počítadla jako `ted`. Pravidla
+  // to správci dovolí, jen `pocet` (skrytou pojistku) nemění. Denní přírůstek nechá být.
+  // Pevné dokumenty about, jinde a meta (nastavení deníku) nejsou příspěvky.
+  var KOLEKCE_PRISPEVKU = ['galerie-v2', 'galerie-v2-koncepty', 'galerie-v2-kos'];
+  // me550: zároveň počet stránek (stranky, koncepty, koš) do pole `stranek` (strop 30)
+  var KOLEKCE_STRANEK = ['stranky', 'stranky-koncepty', 'stranky-kos'];
+  function prepocitej(jmeno, b) {
+    b.disabled = true;
+    var citac = db.doc('zaznamy/' + jmeno);
+    Promise.all(KOLEKCE_PRISPEVKU.concat(KOLEKCE_STRANEK).map(function (k) { return db.collection('denik/' + jmeno + '/' + k).get(); })).then(function (sn) {
+      var n = 0, st = 0;
+      sn.forEach(function (s, i) { s.forEach(function (x) {
+        if (i >= KOLEKCE_PRISPEVKU.length) st++;
+        else if (['about', 'jinde', 'meta'].indexOf(x.id) === -1) n++;
+      }); });
+      return citac.get().then(function (c) {
+        if (!c.exists) throw new Error('deník zatím nemá počítadlo');
+        var cd = c.data() || {}, novy = { pocet: cd.pocet, posledni: cd.posledni || 'prepocet', ted: n, stranek: st };
+        if (cd.dnes != null) novy.dnes = cd.dnes;
+        if (cd.cas != null) novy.cas = cd.cas;
+        if (cd.obdobi != null) novy.obdobi = cd.obdobi; // me554: období stropu dokumentů zachovat
+        if (cd.obdobiOd != null) novy.obdobiOd = cd.obdobiOd;
+        return citac.set(novy).then(function () { return [n, st]; });
+      });
+    }).then(function (r) {
+      var n = r[0];
+      b.disabled = false;
+      zapis(jmeno, 'prispevku', String(n));
+      hlaska($('hl-deniky'), 'Deník /' + jmeno + ': příspěvků ' + n + ', stránek ' + r[1] + '.', false);
+    }).catch(function (e) {
+      b.disabled = false;
+      hlaska($('hl-deniky'), 'Přepočet /' + jmeno + ' se nepovedl' + (e && e.message === 'deník zatím nemá počítadlo' ? ': deník zatím nemá počítadlo (vznikne s prvním příspěvkem).' : '.'), true);
+    });
+  }
+
+  // ---------- smazání deníku ----------
+  var kSmazani = '';
+  function otevriSmazani(jmeno) {
+    kSmazani = jmeno;
+    $('smaz-jmeno').textContent = jmeno + '.nothings.me';
+    $('smaz-popis').textContent = 'Pro potvrzení napiš jméno deníku: ' + jmeno;
+    $('smaz-potvrzeni').placeholder = jmeno;
+    $('smaz-potvrzeni').value = ''; $('tl-smazat').disabled = true;
+    hlaska($('hl-smazat'), '', false);
+    $('smaz').hidden = false; $('smaz-potvrzeni').focus();
+    try { $('smaz').scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+  }
+  $('tl-nesmazat').addEventListener('click', function () { kSmazani = ''; $('smaz').hidden = true; });
+  $('smaz-potvrzeni').addEventListener('input', function () {
+    // Projde jméno samotné i celá adresa: test, /test, test.nothings.me, https://test.nothings.me/
+    var psano = $('smaz-potvrzeni').value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^(www\.)?nothings\.me\//, '').replace(/^\//, '').replace(/\/+$/, '').replace(/\.nothings\.me$/, '');
+    $('tl-smazat').disabled = !kSmazani || psano !== kSmazani;
+  });
+
+  function smazKolekci(cesta) {
+    // po dávkách, dokud něco zbývá
+    return db.collection(cesta).limit(300).get().then(function (s) {
+      if (s.empty) return 0;
+      var d = db.batch(); s.forEach(function (x) { d.delete(x.ref); });
+      return d.commit().then(function () { return smazKolekci(cesta).then(function (n) { return n + s.size; }); });
+    });
+  }
+  function smazFotky(uid) {
+    var ulozne;
+    try { ulozne = firebase.storage(); } catch (e) { return Promise.resolve(0); }
+    return ulozne.ref('u/' + uid).listAll().then(function (r) {
+      return Promise.all(r.items.map(function (i) { return i.delete().then(function () { return 1; }, function () { return 0; }); }))
+        .then(function (v) { return v.reduce(function (a, b) { return a + b; }, 0); });
+    }).catch(function () { return -1; }); // -1 = úložiště není nebo se nedalo vypsat
+  }
+
+  $('form-smazat').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var jmeno = kSmazani;
+    if (!jmeno || $('tl-smazat').disabled) return;
+    var d = stav.deniky.filter(function (x) { return x._id === jmeno; })[0];
+    if (!d) return;
+    $('tl-smazat').disabled = true;
+    hlaska($('hl-smazat'), 'Mažu záznamy…', false);
+    var zaznamu = 0;
+    // Nejdřív deník zablokovat: vlastník s otevřenou aplikací pak během mazání
+    // už nic nezapíše, takže po něm nezůstanou zbytky, které by zdědil další
+    // majitel stejného jména. Potom obsah, fotky a nakonec dokumenty, které
+    // deník drží (včetně té blokace). Kdyby to uprostřed spadlo, deník pořád
+    // existuje, je zablokovaný a smazání jde pustit znovu.
+    db.doc('blokovane/' + jmeno).set({ createdAt: Date.now() }).then(function () {
+      stav.blok[jmeno] = true;
+      return PODKOLEKCE.reduce(function (p, k) {
+        return p.then(function () { return smazKolekci('denik/' + jmeno + '/' + k).then(function (n) { zaznamu += n; }); });
+      }, Promise.resolve());
+    }).then(function () {
+      hlaska($('hl-smazat'), 'Mažu fotky…', false);
+      // i rezervace míst a počítadlo fotek, ať případný nový deník začíná od nuly
+      return smazKolekci('fotky/' + d.uid + '/soubory').then(function () { return smazFotky(d.uid); });
+    }).then(function (fotek) {
+      var davka = db.batch();
+      davka.delete(db.doc('ucty/' + d.uid));
+      davka.delete(db.doc('denik/' + jmeno));
+      davka.delete(db.doc('blokovane/' + jmeno));
+      davka.delete(db.doc('predplatne/' + jmeno));
+      davka.delete(db.doc('sdilene/' + jmeno));
+      davka.delete(db.doc('fotky/' + d.uid));
+      // me549: souhlas s vyhledávači, ať ho nezdědí případný další majitel stejné adresy
+      davka.delete(db.doc('vyhledavace/' + jmeno));
+      return davka.commit().then(function () {
+        // me549: otisk PINu zámku aplikace zvlášť (dokud nejsou zveřejněná nová pravidla,
+        // správce ho smazat nesmí a mazání deníku kvůli tomu nesmí selhat)
+        return db.doc('zamky/' + d.uid).delete().catch(function () {});
+      }).then(function () {
+        // počítadlo záznamů zvlášť: kdyby pravidla kolekci zaznamy ještě neznala,
+        // nesmí kvůli němu selhat celé mazání
+        return db.doc('zaznamy/' + jmeno).delete().catch(function () {});
+      }).then(function () { return fotek; });
+    }).then(function (fotek) {
+      stav.deniky = stav.deniky.filter(function (x) { return x._id !== jmeno; });
+      delete stav.ucty[d.uid]; delete stav.blok[jmeno]; delete stav.predplatne[jmeno];
+      kSmazani = ''; $('smaz').hidden = true;
+      kresliDeniky(); doplnPocty(); kresliPozvani();
+      hlaska($('hl-deniky'), 'Deník /' + jmeno + ' je smazaný: ' + zaznamu + ' dokumentů' +
+        (fotek >= 0 ? ' a ' + fotek + ' fotek.' : '. Fotky se smazat nepodařilo (úložiště není dostupné), zkontroluj je v konzoli Firebase.'), fotek < 0);
+    }).catch(function (e) {
+      $('tl-smazat').disabled = false;
+      // Důvod připíšeme, ať je z hlášky poznat, na čem to stojí (práva, připojení…).
+      var duvod = (e && (e.code || e.message)) ? ' Důvod: ' + String(e.code || e.message).slice(0, 120) : '';
+      hlaska($('hl-smazat'), 'Smazání se nedokončilo. Deník pořád existuje, zkus to znovu.' + duvod, true);
+    });
+  });
+})();
+</script>
+</body>
+</html>

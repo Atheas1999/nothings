@@ -1,0 +1,257 @@
+[functions]
+  directory = "netlify/functions"
+
+[build.environment]
+  SECRETS_SCAN_ENABLED = "false"
+
+[build]
+  # Cesty jsou od složky web/ (v Netlify nastavená jako Base directory).
+  # Web se nesestavuje, nasazují se soubory tak, jak jsou.
+  publish = "."
+  command = ""
+  functions = "netlify/functions"
+
+# Soubory, které k webu nepatří: pravidla databáze (jsou v nich e-maily
+# správců) a zdrojové kódy funkcí. Na webu se místo nich vrátí 404.
+[[redirects]]
+  from = "/firestore.rules"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/storage.rules"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/netlify/*"
+  to = "/index.html"
+  status = 404
+  force = true
+
+# me125: prohlížeče a vyhledávače si samy říkají o /favicon.ico.
+[[redirects]]
+  from = "/favicon.ico"
+  to = "/fav-m-32.png"
+  status = 200
+  force = true
+
+# Registrace a přihlášení.
+[[redirects]]
+  from = "/start"
+  to = "/start.html"
+  status = 200
+
+[[redirects]]
+  from = "/features"
+  to = "/features.html"
+  status = 200
+
+[[redirects]]
+  from = "/journals"
+  to = "/journals.html"
+  status = 200
+
+# me261: ceník
+[[redirects]]
+  from = "/pricing"
+  to = "/pricing.html"
+  status = 200
+
+# Přihlášení je stejná stránka v jiné podobě (pozná se podle adresy).
+[[redirects]]
+  from = "/signin"
+  to = "/start.html"
+  status = 200
+
+# Administrace služby (jen pro správce, hlídají to pravidla Firestore).
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
+
+# me87: nahlášení obsahu (formulář pro kohokoli, i bez účtu).
+[[redirects]]
+  from = "/report"
+  to = "/report.html"
+  status = 200
+
+# Stránky služby s texty upravitelnými v administraci. me348: předvykreslené soubory z nástroje predvykresli.js.
+[[redirects]]
+  from = "/terms"
+  to = "/terms.html"
+  status = 200
+
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy.html"
+  status = 200
+
+[[redirects]]
+  from = "/changes"
+  to = "/changes.html"
+  status = 200
+
+[[redirects]]
+  from = "/refunds"
+  to = "/refunds.html"
+  status = 200
+
+# me396: soubory pro AI asistenty (Lighthouse, Procházení agenty). Hlavní doména má
+# vlastní llms.txt; deníky (subdomény přes Worker) a ai-catalog.json dostanou 404,
+# ať se místo nich nevrací stránka deníku (pak je kontrola „nepoužitelná", ne chybná).
+[[redirects]]
+  from = "https://nothings.me/llms.txt"
+  to = "/llms-nothings.txt"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/llms.txt"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/llms-full.txt"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/.well-known/ai-catalog.json"
+  to = "/index.html"
+  status = 404
+  force = true
+
+# Všechno ostatní je adresa deníku: nothings.me/jmeno (a jeho stránky
+# nothings.me/jmeno/neco). Existující soubory mají přednost, takže úvodní
+# stránka (index.html), /js/… a ikony se servírují normálně.
+[[redirects]]
+  from = "/*"
+  to = "/app.html"
+  status = 200
+
+[[headers]]
+  for = "/app.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/stranka.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/terms.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/privacy.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/changes.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/refunds.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/report.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/features.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/pricing.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/journals.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/start.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# me242: písma hostovaná na vlastní doméně. Soubory .woff2 se nemění (nové písmo = nový název),
+# fonts.css se načítá s ?v= podle verze, takže dlouhá mezipaměť je bezpečná.
+# me369: React a DOMPurify na vlastní doméně (dřív unpkg.com a cdn.jsdelivr.net, odkud by
+# šel spustit cizí balíček). Soubory mají verzi v názvu, kontrolní hash v app.html zůstává.
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# me485: snímky na Features mají číslo verze v názvu souboru, takže dlouhá mezipaměť je bezpečná.
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "microphone=(), geolocation=(), usb=()"
+    # me223: přísnější CSP naostro. Vyzkoušeno ve zkušebním režimu (me215, oprava me222 connect-src data: blob:)
+    # na službě, deníku, přihlášení, App Check, editoru s nahráním fotky, YouTube, mapách, náhledech a administraci.
+    # Nová vnější adresa (skript, písmo, iframe, fetch) se musí přidat sem, jinak ji prohlížeč zablokuje.
+    # me408: Paddle (js/platby.js na /pricing): skript z cdn.paddle.com, pokladna v rámu buy.paddle.com
+    # (sandbox-buy.paddle.com na zkoušku), dotazy na *.paddle.com.
+    # me231: naostro BEZ 'unsafe-inline' u skriptů. Vložené skripty stránek běží jen podle otisku (sha256),
+    # zkušební režim me230. Po změně vloženého skriptu: node stavba/nastroje/csp-otisky.js web --zapis
+    # (kontrola běží v pust-testy.sh). Skript Bot Fight Mode na denících pustí nonce, který přidává Worker.
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-NUteL9+Xj1GcRRduMbva955x0ePz0VFcuWB4gaLkXTA=' 'sha256-MWnqeNMisIwub4Pr3Zp/ByAmPAnEYTo6FsE2wya8H5w=' 'sha256-jTxsiqipcI7Ph4x/nmWdYW6ezvSMQQSlFIBOviIhOl4=' 'sha256-EXW/MJ1/AJVp0RrfkvY+50ATtKvIq49BO2767Lx/qII=' 'sha256-CzQDK7zgCIx1Exs+br3ZaAQejjz+xQY0QV69O2Km0MA=' 'sha256-gIIO/jmnoVhhM28YgCN+TnphxiQchR6xYtxDnb+FoxM=' 'sha256-oGqESr8NC1vv4NMvdT3uWByvPlEo0sqliFmtOfCfdA8=' 'sha256-ztHWYoQcM+QxPGOu/T5+ZOdnHk4VkMThp8GA52kKV4Q=' 'sha256-YVJ4HUzEsebmOsA6WjVvyvDTKidqu16ojsZXd4uZJqI=' 'sha256-URAuM9TihtgRR5y73sPpQtVPwD69H5SkVaWxwmwgN84=' 'sha256-bdlShBvhHokeVzu8h1hpnL1h3LxJvJPBy01IMGiYGXI=' 'sha256-JPa9yLT6x0Dl0GBNY/b+IWpDPkiUe9Nk1O0V2zAP40Y=' 'sha256-H88dE7pcN6XqI0vZ/aEw4ZRKVWx+xdXwhMYWCwoZgN4=' 'sha256-bgbO6ud4K6c9O2Utq5RImdiwNguBNUe5+Jbu9yD8nag=' 'sha256-EXxzJZPGhjgfnwA6asNd7WLN2Bpo8aG5stsAeGjMEzA=' 'sha256-AXCcxgPWfcG0a5KZ5AcTCBJO8hvuaK0hJ76ZT5P+QoQ=' 'sha256-aKXm96gscMa6Qw71uc0DIL8RsSSXQpGvJMiMDOGB43w=' 'sha256-1eY0ZBUZvm5hZRUjHhMtCLCrCSsq3q+7Jzz25xO5GV0=' 'sha256-m91BGfsFEcG0bdVQ370zXkhbZXDFKrOKw6lPgutbUEo=' 'sha256-T1PZo1GoFRgdrGglOXXjiqOTMxdGdlsTtIeDs7PAAlI=' 'sha256-XoVhG96ZAr6TFEkGlUGK5B0U6WYNd4xvpkpoGLzygyA=' https://www.gstatic.com https://static.cloudflareinsights.com https://www.google.com https://apis.google.com https://challenges.cloudflare.com https://cdn.paddle.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com https://noembed.com https://open.spotify.com https://wsrv.nl https://cloudflareinsights.com https://*.paddle.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://mapy.cz https://*.mapy.cz https://mapy.com https://*.mapy.com https://www.google.com https://recaptcha.google.com https://nothings-me.firebaseapp.com https://challenges.cloudflare.com https://buy.paddle.com https://sandbox-buy.paddle.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; script-src-attr 'none'"
+
+# me229: kontakt pro hlášení bezpečnostních chyb (RFC 9116). Expires obnovit nejpozději 17. 11. 2027.
+[[headers]]
+  for = "/.well-known/security.txt"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+    Cache-Control = "public, max-age=86400"
+
+# me396: llms.txt hlavní domény (Markdown pro AI asistenty).
+[[headers]]
+  for = "/llms-nothings.txt"
+  [headers.values]
+    Content-Type = "text/markdown; charset=utf-8"
+    Cache-Control = "public, max-age=86400"

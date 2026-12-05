@@ -1,0 +1,922 @@
+rules_version = '2';
+// ============================================================
+// nothings.me – Firestore rules for many users
+//
+// Data layout:
+//   denik/{jmeno}                 who owns the journal (uid). Readable one by one.
+//   denik/{jmeno}/galerie-v2/…    journal entries
+//   denik/{jmeno}/galerie-v2-kos  trash (owner only)
+//   denik/{jmeno}/stranky…        own pages, page drafts, page trash
+//   denik/{jmeno}/vzkazy…         removed guestbook (me549): old data can only be read and deleted
+//   denik/{jmeno}/zmeny/{den-n}   short "What changed" notes (me327), readable by anyone
+//   ucty/{uid}                    which journal name and e-mail belong to which account
+//   pozvani/{email}               who may create a journal while sign-up is closed
+//   nastaveni/registrace          switch: sign-up open to everyone, or by invitation only
+//   blokovane/{jmeno}             blocked journals
+//   predplatne/{jmeno}            until when the journal is paid for
+//   web/{stranka}                 texts of the service pages (terms, privacy…)
+//   sdilene/{jmeno}               journals whose owner allowed them on the front page and feed
+//   fotky/{uid}                   counter of uploaded photos (hidden cap 200 / 300 / 10,000)
+//   zaznamy/{jmeno}               counter of documents, posts, pages and daily additions (me500)
+//   fotky/{uid}/soubory/{soubor}  reserved slot for one photo
+//   hlaseni/{id}                  reported content (written by a server function, read by admins only)
+//
+// Principles:
+//   - Anyone may read someone else's journal, only the owner may write.
+//   - Sign-up is either open to everyone or by invitation only (switch
+//     nastaveni/registrace, changed in the admin page). Admins may always.
+//   - One account = one journal. The name never changes after creation.
+//   - A blocked journal cannot be read or written. Only admins see it.
+//   - The owner may always write. The plan (free 50, beta 100, subscription 3000
+//     posts, 20 new per day after the first week) only limits how much may be added.
+//   - Admins (page /admin) manage invitations, block and delete journals.
+//     They do not edit anyone's journal: they may read and delete it, not write to it.
+//     spravce() comes first in conditions: it needs no database reads, so
+//     bulk deletion from the admin page does not hit the read limit in rules.
+//   - Hidden things live in their own collection, not just behind a flag: a rule
+//     based on document content does not apply to a query over the whole collection.
+// ============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function prihlasen() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    // SERVICE ADMINS. Whoever is on this list may open the /admin page.
+    // The SAME list is in storage.rules.
+    // Admins must sign in with Google: once e-mail sign-in exists, it must not
+    // be enough that someone takes over an account with the same address another way.
+    function spravce() {
+      return prihlasen()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email in [
+          'admin@example.com',
+          'admin2@example.com'
+        ];
+    }
+
+    // Invited: an admin, or an account whose e-mail has a document in the pozvani collection.
+    // Invitations are managed on the /admin page; the rules do not change because of them.
+    function pozvany() {
+      return spravce()
+        || (prihlasen() && exists(/databases/$(database)/documents/pozvani/$(request.auth.token.email)));
+    }
+
+    // SIGN-UP SWITCH. When the document nastaveni/registrace has
+    // otevrena == true, anyone with a verified e-mail may create a journal.
+    // Otherwise only invited people. Switched on the /admin page.
+    function registraceOtevrena() {
+      return exists(/databases/$(database)/documents/nastaveni/registrace)
+        && get(/databases/$(database)/documents/nastaveni/registrace).data.otevrena == true;
+    }
+
+    function blokovany(jmeno) {
+      return exists(/databases/$(database)/documents/blokovane/$(jmeno));
+    }
+
+    // Journal owner: the signed-in uid matches the uid in denik/{jmeno}
+    // and the journal is not blocked.
+    function vlastnik(jmeno) {
+      return prihlasen()
+        && get(/databases/$(database)/documents/denik/$(jmeno)).data.uid == request.auth.uid
+        && !blokovany(jmeno);
+    }
+
+    // PLANS AND SUBSCRIPTION (me500)
+    // The owner may always write to their journal: edit, delete and add. Nothing gets locked
+    // after a trial. The plan (free, beta, subscription) only sets caps for ADDING:
+    // posts (limitPrispevkuPro), photos (limitFotekPro) and the daily limit of new posts.
+    // Subscription: document predplatne/{jmeno} with a `do` (until) field in the future. Written by
+    // an admin or by the payment webhook (service account). After it expires everything stays visible
+    // and editable, even above the free limit; only nothing new can be added.
+    // BETA: a journal created before konecBety is a "beta journal" with a permanent cap of 100 posts
+    // and 300 photos. The same date is in js/core.js and admin.html (KONEC_BETY); keep them in sync.
+    function konecBety() {
+      return timestamp.date(2027, 2, 1);
+    }
+    function zalozeni(jmeno) {
+      return get(/databases/$(database)/documents/denik/$(jmeno)).data.createdAt;
+    }
+    function betaDenik(jmeno) {
+      return zalozeni(jmeno) < konecBety();
+    }
+    // The first 7 days after creation ("moving in") have no daily limit. Whoever deletes the journal
+    // and creates it again keeps the original creation date (odchody/{uid}.zalozeno), so the week does not restart.
+    function prvniTyden(jmeno) {
+      return zalozeni(jmeno) + duration.value(7, 'd') > request.time;
+    }
+    function predplaceno(jmeno) {
+      return exists(/databases/$(database)/documents/predplatne/$(jmeno))
+        && get(/databases/$(database)/documents/predplatne/$(jmeno)).data.do > request.time;
+    }
+    // me547: BLOG EDITORS. Besides the owner, accounts whose e-mail is in nastaveni/blog.editori
+    // (set by an admin in /admin) may write to the journal `blog` (blog.nothings.me).
+    // Google sign-in only, journal `blog` only, only while the blog is not blocked.
+    // They may not delete the whole blog or change its consents (search engines, feed) or subscription.
+    function editorBlogu(jmeno) {
+      return jmeno == 'blog'
+        && prihlasen()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email in get(/databases/$(database)/documents/nastaveni/blog).data.editori
+        && !blokovany(jmeno);
+    }
+    // Owner or blog editor: may write, read drafts and trash and delete single documents.
+    function pisatel(jmeno) {
+      return vlastnik(jmeno) || editorBlogu(jmeno);
+    }
+    // A blog editor uploads photos into the blog owner's folder (they count for the blog, not for the editor).
+    function editorSlozky(uid) {
+      return get(/databases/$(database)/documents/denik/blog).data.uid == uid
+        && editorBlogu('blog');
+    }
+    // May write: the owner of a journal that is not blocked, and for the blog also its editors.
+    function smiPsat(jmeno) {
+      return pisatel(jmeno);
+    }
+
+    // POST LIMIT (posts currently stored; deleting frees space): free 50, beta journal 100,
+    // subscription 3000. A post = a document in galerie-v2, galerie-v2-koncepty or
+    // galerie-v2-kos (trash counts until it is emptied). The same numbers are in js/core.js.
+    function limitPrispevkuPro(jmeno) {
+      return predplaceno(jmeno) ? 3000 : (betaDenik(jmeno) ? 100 : 50);
+    }
+    function denniLimit() { return 20; }
+
+    // HIDDEN PHOTO CAP PER ACCOUNT (every upload counts, deleting does not give it back):
+    // free 200, beta journal 300, subscription 10,000. Keeps storage costs in check,
+    // not shown on the pricing page. The same numbers are in js/core.js (LIMIT_FOTEK…).
+    function limitFotek() { return 10000; }
+    function limitFotekPro(jmeno) {
+      return predplaceno(jmeno) ? limitFotek() : (betaDenik(jmeno) ? 300 : 200);
+    }
+
+    // ---------- document counter ----------
+    // Every NEW journal document (entry, page…) must, in the same write,
+    // increase the counter zaznamy/<jmeno> by one and record which document
+    // it was (field posledni = "<collection>/<id>"). One write can therefore
+    // create only one document, and the counter cannot be bypassed or rolled back.
+    // Overwriting an existing document and MOVING between sibling collections
+    // (entry <-> trash) does not count: moving adds no documents.
+    // The same numbers are in js/core.js (LIMIT_ZAZNAMU, LIMIT_ZAZNAMU_ZKUSEBNI).
+    // me554: the cap applies per 30-day period (see obdobiPlati), not for all time.
+    function limitZaznamu() { return 20000; }
+    function limitZaznamuPro(jmeno) { return predplaceno(jmeno) ? limitZaznamu() : 2000; }
+    // me369 (audit 20 Nov): the counter belongs to the ACCOUNT, not only to the address. Whoever deletes
+    // their journal keeps a field zaznamu in the marker odchody/<uid> = how many documents they created in total.
+    // A new counter (new or re-created journal) then starts from that number, so
+    // deleting and re-creating does not reset the cap. Older markers lack the field = 0.
+    function startZaznamu() {
+      return exists(/databases/$(database)/documents/odchody/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/odchody/$(request.auth.uid)).data.get('zaznamu', 0) : 0;
+    }
+    // me550: the same goes for the number of posts and pages. When a journal is deleted, the marker
+    // odchody/<uid> takes along how many posts (prispevku) and pages (stranek) it had according to the counter,
+    // and the new counter starts from there. Before deleting the journal the app deletes posts and pages
+    // one by one with a decrement, so an honest deletion leaves 0. Whoever deletes only the journal and leaves
+    // the content behind does not reset the count.
+    function startOdchodu(pole) {
+      return exists(/databases/$(database)/documents/odchody/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/odchody/$(request.auth.uid)).data.get(pole, 0) : 0;
+    }
+    // How many documents the account has created so far (before this write).
+    function pocetUctu(jmeno) {
+      return exists(/databases/$(database)/documents/zaznamy/$(jmeno))
+        ? get(/databases/$(database)/documents/zaznamy/$(jmeno)).data.pocet : startZaznamu();
+    }
+    // me554: CAP PER 30 DAYS instead of for all time. `pocet` keeps growing (how many documents were
+    // ever created), but the cap counts only the current period: pocet - obdobiOd, where
+    //   obdobi   = server time when the period started,
+    //   obdobiOd = how many documents were created before the period started.
+    // On an addition the period either stays the same (always allowed) or starts again (only when
+    // 30 days have passed or the counter has no period yet): obdobi == server time, obdobiOd == pocet
+    // before the write. Without period fields the cap applies for all time, as before (obdobiOd = 0).
+    function delkaObdobi() { return duration.value(30, 'd'); }
+    function obdobiPlati(m) {
+      return m.get('obdobi', null) != null && m.obdobi + delkaObdobi() > request.time;
+    }
+    function obdobiBezeZmeny(pred, po) {
+      return po.get('obdobi', null) == pred.get('obdobi', null)
+        && po.get('obdobiOd', 0) == pred.get('obdobiOd', 0);
+    }
+    // pocetPred = `pocet` before the write (for a new counter, the start value from the deletion marker)
+    function obdobiPoPrirustku(pred, po, pocetPred) {
+      return obdobiBezeZmeny(pred, po)
+        || (!obdobiPlati(pred) && po.get('obdobi', null) == request.time
+            && po.get('obdobiOd', -1) == pocetPred);
+    }
+    function tvarObdobi(m) {
+      return (m.get('obdobi', null) == null || m.obdobi is timestamp)
+        && m.get('obdobiOd', 0) is int && m.get('obdobiOd', 0) >= 0
+        && m.get('obdobiOd', 0) <= m.get('pocet', m.get('zaznamu', 0));
+    }
+    // Deletion marker (or empty), from which a new counter starts.
+    function odchod() {
+      return exists(/databases/$(database)/documents/odchody/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/odchody/$(request.auth.uid)).data : {};
+    }
+    function novyZaznam(jmeno, kolekce, id) {
+      let po = getAfter(/databases/$(database)/documents/zaznamy/$(jmeno)).data;
+      return po.posledni == kolekce + '/' + id
+        && po.pocet - po.get('obdobiOd', 0) <= limitZaznamuPro(jmeno)
+        && po.pocet == pocetUctu(jmeno) + 1;
+    }
+    // ---------- posts and daily limit (me500) ----------
+    // The same document zaznamy/<jmeno> holds, next to `pocet` (how many documents were ever
+    // created; hidden safeguard 2000 / 20,000 per 30 days, see me554), also:
+    //   ted     = how many posts the journal has now (galerie-v2 + drafts + trash),
+    //   dnes    = how many new documents were added on the server day of `cas`,
+    //   cas     = server time of the last addition,
+    //   stranek = how many pages (published, drafts, trash). Older counters lack these fields = 0 (admins can recount in /admin).
+    function stav(m) {
+      return { 'ted': m.get('ted', 0), 'dnes': m.get('dnes', 0), 'cas': m.get('cas', null), 'stranek': m.get('stranek', 0) };
+    }
+    // How many were added today according to the stored state (a different day = 0).
+    function dnesZaklad(m) {
+      return (m.get('cas', null) != null && m.cas.date() == request.time.date()) ? m.get('dnes', 0) : 0;
+    }
+    // Without a counter (new or re-created journal) the state starts from what the deletion marker carried over.
+    function pocitadloPred(jmeno) {
+      return exists(/databases/$(database)/documents/zaznamy/$(jmeno))
+        ? get(/databases/$(database)/documents/zaznamy/$(jmeno)).data
+        : { 'ted': startOdchodu('prispevku'), 'stranek': startOdchodu('stranek'),
+            'obdobi': odchod().get('obdobi', null), 'obdobiOd': odchod().get('obdobiOd', 0) };
+    }
+    // me550: PAGE CAP. Pages (published, drafts and trash) have their own count `stranek`
+    // and a cap of 30 per journal on every plan. The same number is in js/core.js (LIMIT_STRANEK).
+    function limitStranek() { return 30; }
+    function kolekceStranek() { return ['stranky', 'stranky-koncepty', 'stranky-kos']; }
+    function novaStranka(jmeno, kolekce, id) {
+      let po = getAfter(/databases/$(database)/documents/zaznamy/$(jmeno)).data;
+      return novyZaznam(jmeno, kolekce, id)
+        && po.get('stranek', -1) == stav(pocitadloPred(jmeno)).stranek + 1
+        && po.stranek <= limitStranek();
+    }
+    // A page went away: document `posledni` existed before the write and is in none of the three page collections after it.
+    function ubylaStranka(jmeno, posledni) {
+      let k = posledni.split('/');
+      return k.size() == 2 && k[0] in kolekceStranek()
+        && exists(/databases/$(database)/documents/denik/$(jmeno)/$(k[0])/$(k[1]))
+        && !existsAfter(/databases/$(database)/documents/denik/$(jmeno)/stranky/$(k[1]))
+        && !existsAfter(/databases/$(database)/documents/denik/$(jmeno)/stranky-koncepty/$(k[1]))
+        && !existsAfter(/databases/$(database)/documents/denik/$(jmeno)/stranky-kos/$(k[1]));
+    }
+    function kolekcePrispevku() { return ['galerie-v2', 'galerie-v2-koncepty', 'galerie-v2-kos']; }
+    // New POST: on top of novyZaznam, `ted` and `dnes` must rise by one in the same write,
+    // `ted` may not exceed the plan cap and `dnes` may not exceed the daily limit (except in the first week).
+    function novyPrispevek(jmeno, kolekce, id) {
+      let po = getAfter(/databases/$(database)/documents/zaznamy/$(jmeno)).data;
+      let pred = pocitadloPred(jmeno);
+      return novyZaznam(jmeno, kolekce, id)
+        && po.get('ted', -1) == stav(pred).ted + 1
+        && po.ted <= limitPrispevkuPro(jmeno)
+        && po.get('cas', null) == request.time
+        && po.get('dnes', -1) == dnesZaklad(pred) + 1
+        && (po.dnes <= denniLimit() || prvniTyden(jmeno));
+    }
+    // The owner may record a removed post only with proof: document `posledni` existed before the write
+    // and is in none of the three post collections after it (so it is not a move to the trash).
+    function ubylPrispevek(jmeno, posledni) {
+      let k = posledni.split('/');
+      return k.size() == 2 && k[0] in kolekcePrispevku()
+        // me549 (audit 5 Dec): the fixed settings documents do not count as posts, so
+        // deleting them is no proof of a removed post (otherwise the count could be lowered in a loop: delete about,
+        // subtract one, create about again).
+        && !(k[1] in ['about', 'jinde', 'meta'])
+        && exists(/databases/$(database)/documents/denik/$(jmeno)/$(k[0])/$(k[1]))
+        && !existsAfter(/databases/$(database)/documents/denik/$(jmeno)/galerie-v2/$(k[1]))
+        && !existsAfter(/databases/$(database)/documents/denik/$(jmeno)/galerie-v2-koncepty/$(k[1]))
+        && !existsAfter(/databases/$(database)/documents/denik/$(jmeno)/galerie-v2-kos/$(k[1]));
+    }
+    function tvarPocitadla(m) {
+      return m.keys().hasOnly(['pocet', 'posledni', 'ted', 'dnes', 'cas', 'stranek', 'obdobi', 'obdobiOd'])
+        && tvarObdobi(m)
+        && m.get('stranek', 0) is int && m.get('stranek', 0) >= 0
+        && m.pocet is int
+        && m.posledni is string && m.posledni.size() <= 300
+        && m.get('ted', 0) is int && m.get('ted', 0) >= 0
+        && m.get('dnes', 0) is int && m.get('dnes', 0) >= 0
+        && (m.get('cas', null) == null || m.cas is timestamp);
+    }
+    // me369: only what belongs to an existing journal is publicly readable. If anything is left
+    // after a journal is deleted (interrupted deletion, bypassing the app), nobody can see it.
+    function existuje(jmeno) {
+      return exists(/databases/$(database)/documents/denik/$(jmeno));
+    }
+    // ---------- shape and size of an entry (me499, finding 2 of the 20 Nov audit) ----------
+    // Previously only the text (notes, 200,000 characters) had a cap and any other field could hold almost
+    // 1 MB. Now only known fields may be added or changed, and each has a cap and a type.
+    // Only fields that the write ADDS or CHANGES are checked: older fields that
+    // are already in the document and that the write leaves alone (or removes) do not block it.
+    // The field list matches js/app.js, js/gallery.js and js/security.js (sanitizeJournalEntry).
+    function zmenenaPole(nove, stare) {
+      let d = nove.diff(stare);
+      return d.addedKeys().union(d.changedKeys());
+    }
+    function textDo(m, k, max) {
+      return m.get(k, null) == null || (m[k] is string && m[k].size() <= max);
+    }
+    function cisloNeboNic(m, k) {
+      return m.get(k, null) == null || m[k] is number;
+    }
+    function anoNeNeboNic(m, k) {
+      return m.get(k, null) == null || m[k] is bool;
+    }
+    function platnyClanek(a) {
+      return a == null || (a is map
+        && a.keys().hasOnly(['title', 'byline', 'image', 'html', 'url', 'savedAt'])
+        && textDo(a, 'title', 1000) && textDo(a, 'byline', 500)
+        && textDo(a, 'image', 2000) && textDo(a, 'url', 2000)
+        && textDo(a, 'html', 150000) && cisloNeboNic(a, 'savedAt'));
+    }
+    function platneStitky(t) {
+      return t == null || (t is list && t.size() <= 100 && t.join('|').size() <= 5000);
+    }
+    function platnePoznamky(h) {
+      return h == null || (h is map && h.size() <= 300
+        && h.keys().join('|').size() <= 15000 && h.values().join('|').size() <= 30000);
+    }
+    function platnyZaznam(nove, stare) {
+      let z = zmenenaPole(nove, stare);
+      return z.hasOnly(['id', 'date', 'title', 'notes', 'deleted', 'koncept', 'createdAt', 'updatedAt',
+          'deletedAt', 'recoveredAt', 'tags', 'cover', 'ar', 'thumb', 'photo', 'titleUrl', 'slug',
+          'hl', 'hlnotes', 'pinned', 'kartaText', 'seoTitulek', 'seoPopis', 'article',
+          'meta', 'page', 'html', 'seoTitle', 'seoDescription'])
+        && (!('id' in z) || textDo(nove, 'id', 100))
+        && (!('date' in z) || textDo(nove, 'date', 40))
+        && (!('title' in z) || textDo(nove, 'title', 1000))
+        && (!('notes' in z) || textDo(nove, 'notes', 200000))
+        && (!('html' in z) || textDo(nove, 'html', 200000))
+        && (!('cover' in z) || textDo(nove, 'cover', 2000))
+        && (!('thumb' in z) || textDo(nove, 'thumb', 2000))
+        && (!('photo' in z) || textDo(nove, 'photo', 2000))
+        && (!('titleUrl' in z) || textDo(nove, 'titleUrl', 2000))
+        && (!('slug' in z) || textDo(nove, 'slug', 200))
+        && (!('hl' in z) || textDo(nove, 'hl', 40))
+        && (!('page' in z) || textDo(nove, 'page', 40))
+        && (!('seoTitulek' in z) || textDo(nove, 'seoTitulek', 300))
+        && (!('seoPopis' in z) || textDo(nove, 'seoPopis', 1000))
+        && (!('seoTitle' in z) || textDo(nove, 'seoTitle', 300))
+        && (!('seoDescription' in z) || textDo(nove, 'seoDescription', 1000))
+        && (!('createdAt' in z) || cisloNeboNic(nove, 'createdAt'))
+        && (!('updatedAt' in z) || cisloNeboNic(nove, 'updatedAt'))
+        && (!('deletedAt' in z) || cisloNeboNic(nove, 'deletedAt'))
+        && (!('recoveredAt' in z) || cisloNeboNic(nove, 'recoveredAt'))
+        && (!('ar' in z) || cisloNeboNic(nove, 'ar'))
+        && (!('deleted' in z) || anoNeNeboNic(nove, 'deleted'))
+        && (!('koncept' in z) || anoNeNeboNic(nove, 'koncept'))
+        && (!('pinned' in z) || anoNeNeboNic(nove, 'pinned'))
+        && (!('meta' in z) || anoNeNeboNic(nove, 'meta'))
+        && (!('kartaText' in z) || anoNeNeboNic(nove, 'kartaText'))
+        && (!('tags' in z) || platneStitky(nove.get('tags', null)))
+        && (!('hlnotes' in z) || platnePoznamky(nove.get('hlnotes', null)))
+        && (!('article' in z) || platnyClanek(nove.get('article', null)));
+    }
+    // Moved from another collection: compared with the document the entry came from.
+    function zdroj(jmeno, zKolekce, id) {
+      return get(/databases/$(database)/documents/denik/$(jmeno)/$(zKolekce)/$(id)).data;
+    }
+    // me516: page list (/pages): on/off, heading, intro sentence, place in menu and footer, page groups.
+    function platnySeznamStranek(s) {
+      return s == null || (s is map
+        && s.keys().hasOnly(['zapnuto', 'uvod', 'nazev', 'vMenu', 'vPaticce', 'poradi', 'skupiny', 'naSeznamu'])
+        && (!('zapnuto' in s) || s.zapnuto is bool)
+        && (!('vMenu' in s) || s.vMenu is bool)
+        && (!('vPaticce' in s) || s.vPaticce is bool)
+        && (!('poradi' in s) || s.poradi is number)
+        && (!('uvod' in s) || (s.uvod is string && s.uvod.size() <= 1000))
+        && (!('nazev' in s) || (s.nazev is string && s.nazev.size() <= 300))
+        && (!('skupiny' in s) || (s.skupiny is map && s.skupiny.size() <= 300))
+        && (!('naSeznamu' in s) || (s.naSeznamu is map && s.naSeznamu.size() <= 300)));
+    }
+    // Meta document of a journal (quote, collections, What changed page settings).
+    function platnaMeta(nove, stare) {
+      let z = zmenenaPole(nove, stare);
+      return z.hasOnly(['meta', 'credo', 'author', 'zmenyStranka', 'zmenyUvod', 'zmenyNazev',
+          'kartyText', 'collections', 'updatedAt', 'securePublicRead', 'securePublicReadUpdatedAt', 'strankySeznam'])
+        && (!('strankySeznam' in z) || platnySeznamStranek(nove.strankySeznam))
+        && (!('credo' in z) || textDo(nove, 'credo', 2000))
+        && (!('author' in z) || textDo(nove, 'author', 300))
+        && (!('zmenyUvod' in z) || textDo(nove, 'zmenyUvod', 1000))
+        && (!('zmenyNazev' in z) || textDo(nove, 'zmenyNazev', 300))
+        && (!('meta' in z) || anoNeNeboNic(nove, 'meta'))
+        && (!('zmenyStranka' in z) || anoNeNeboNic(nove, 'zmenyStranka'))
+        && (!('kartyText' in z) || anoNeNeboNic(nove, 'kartyText'))
+        && (!('securePublicRead' in z) || anoNeNeboNic(nove, 'securePublicRead'))
+        && (!('updatedAt' in z) || cisloNeboNic(nove, 'updatedAt'))
+        && (!('securePublicReadUpdatedAt' in z) || cisloNeboNic(nove, 'securePublicReadUpdatedAt'))
+        && (!('collections' in z) || nove.collections == null
+            || (nove.collections is list && nove.collections.size() <= 300));
+    }
+
+    function presunuto(jmeno, zKolekce, id) {
+      return exists(/databases/$(database)/documents/denik/$(jmeno)/$(zKolekce)/$(id))
+        && !existsAfter(/databases/$(database)/documents/denik/$(jmeno)/$(zKolekce)/$(id));
+    }
+
+    // Name format and reserved words. The SAME list is in js/denik.js and start.html.
+    function platneJmeno(jmeno) {
+      return jmeno.matches('^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$')
+        && !(jmeno in ['js', 'netlify', 'start', 'app', 'index', 'admin', 'api', 'journals', 'pricing', 'terms', 'privacy', 'about', 'help', 'support', 'signin', 'login', 'signup', 'account', 'settings', 'blog', 'www', 'nothings', 'static', 'assets', 'u', 'denik', 'navod', 'robots', 'sitemap', 'favicon', 'manifest', 'root', 'administrator', 'moderator', 'refunds', 'mail', 'imap', 'pop3', 'smtp', 'webmail', 'autoconfig', 'autodiscover', 'dbadmin', 'ftp', 'ns1', 'ns2', 'cdn', 'email', 'status', 'dev', 'features', 'billing', 'payment', 'payments', 'pay', 'checkout', 'subscribe', 'subscription', 'security', 'secure', 'abuse', 'postmaster', 'hostmaster', 'webmaster', 'noreply', 'no-reply', 'contact', 'info', 'team', 'staff', 'official', 'auth', 'oauth', 'sso', 'password', 'verify', 'verification', 'news', 'press', 'legal', 'dmca', 'docs', 'download', 'downloads', 'shop', 'store', 'sign-in', 'log-in', 'sign-up', 'register', 'registration', 'premium', 'upgrade', 'invoice', 'invoices', 'paypal', 'stripe', 'paddle', 'google', 'firebase', 'cloudflare', 'nothingsme', 'owner', 'system', 'service', 'server', 'pop', 'mx', 'ns', 'ns3', 'ns4', 'vpn', 'img', 'images', 'media', 'files', 'upload', 'uploads', 'storage', 'backup', 'beta', 'staging', 'preview', 'localhost', 'well-known', 'report', 'changes']);
+    }
+
+    // SERVICE BLOG: blog.nothings.me is a journal like any other, only its name is
+    // reserved. That is why only an admin may create it; everything else (owner,
+    // limits, trial) applies to it the same as to other journals.
+    function jmenoKZalozeni(jmeno) {
+      return platneJmeno(jmeno) || (jmeno == 'blog' && spravce());
+    }
+
+    // me327: A NOTE ON THE "WHAT CHANGED" PAGE (name.nothings.me/changes).
+    // A fixed set of kinds, text at most 250 characters (me383, previously 187).
+    // The document id is the day and the order within it (2026-11-19-3),
+    // at most 20 notes per day: the number of notes cannot be inflated without a counter.
+    // The day may only be yesterday, today or tomorrow (time zones); no writing ahead or back in time.
+    function platnaZmena(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['druh', 'text', 'den', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['druh', 'text', 'den', 'createdAt', 'updatedAt'])
+        && d.druh in ['New', 'Better', 'Fixed', 'Noticed', 'Safety', 'Tip']
+        && d.text is string && d.text.size() > 0 && d.text.size() <= 250
+        && d.den is string && d.den.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-([1-9]|1[0-9]|20)$')
+        && id.matches('^' + d.den + '-[0-9]+$')
+        && d.createdAt is timestamp && d.updatedAt == request.time;
+    }
+    function denZmenyVPoradku(id) {
+      let p = id.split('-');
+      let den = timestamp.date(int(p[0]), int(p[1]), int(p[2]));
+      return den > request.time - duration.value(2, 'd') && den < request.time + duration.value(1, 'd');
+    }
+
+    function platnaStranka() {
+      let d = request.resource.data;
+      // me552: no English fields and no QR text (leftovers from nothings.cz, no page has them anymore)
+      return d.keys().hasOnly(['slug', 'aliasy', 'nazev', 'html', 'seoTitulek', 'seoPopis',
+                               'vMenu', 'vPaticce', 'poradi', 'systemova',
+                               'createdAt', 'updatedAt'])
+        // Required fields
+        && d.slug is string && d.slug.size() > 0 && d.slug.size() <= 80
+        && d.nazev is string && d.nazev.size() > 0 && d.nazev.size() <= 120
+        && d.html is string && d.html.size() <= 700000
+        && d.createdAt is number && d.updatedAt is number
+        // Optional fields: pass even when missing from the document or null.
+        // Older documents therefore do not stay locked just because they lack some field.
+        && (!('seoTitulek' in d) || d.seoTitulek == null || (d.seoTitulek is string && d.seoTitulek.size() <= 70))
+        && (!('seoPopis' in d) || d.seoPopis == null || (d.seoPopis is string && d.seoPopis.size() <= 180))
+        && (!('aliasy' in d) || d.aliasy == null || (d.aliasy is list && d.aliasy.size() <= 12))
+        && (!('vMenu' in d) || d.vMenu == null || d.vMenu is bool)
+        && (!('vPaticce' in d) || d.vPaticce == null || d.vPaticce is bool)
+        && (!('poradi' in d) || d.poradi == null || d.poradi is number)
+        && (!('systemova' in d) || d.systemova == null || (d.systemova is string && d.systemova.size() <= 20));
+    }
+
+    // Service settings: registrace {otevrena}, seo {titulek, popis}, kontakt {popis, email, telefon}, paticka {odkazy, vlastnik}, blog {editori}.
+    // Anyone may read them (the /start page picks its message from them),
+    // only admins may change them. me549: the list of blog editors (e-mails) is readable only by service admins
+    // and by whoever is on the list; the app asks only after signing in on the blog.
+    match /nastaveni/{co} {
+      allow get: if co != 'blog' || spravce()
+        || (prihlasen() && request.auth.token.email in resource.data.editori);
+      allow list, delete: if spravce();
+      allow create, update: if spravce() && (
+        (co == 'registrace'
+          && request.resource.data.keys().hasOnly(['otevrena', 'updatedAt'])
+          && request.resource.data.otevrena is bool
+          && request.resource.data.updatedAt is number)
+        // title and description of the nothings.me front page for search engines (edited in /admin)
+        || (co == 'seo'
+          && request.resource.data.keys().hasOnly(['titulek', 'popis', 'updatedAt'])
+          && request.resource.data.titulek is string && request.resource.data.titulek.size() <= 70
+          && request.resource.data.popis is string && request.resource.data.popis.size() <= 180
+          && request.resource.data.updatedAt is number)
+        // me80: description, e-mail and phone in the footer of the service pages (edited in /admin)
+        || (co == 'kontakt'
+          && request.resource.data.keys().hasOnly(['popis', 'email', 'telefon', 'updatedAt'])
+          && request.resource.data.popis is string && request.resource.data.popis.size() <= 160
+          && request.resource.data.email is string && request.resource.data.email.size() <= 120
+          && request.resource.data.telefon is string && request.resource.data.telefon.size() <= 40
+          && request.resource.data.updatedAt is number)
+        // me142: links (lines "text | address") and owner in the footer of the service pages (edited in /admin)
+        || (co == 'paticka'
+          && request.resource.data.keys().hasOnly(['odkazy', 'vlastnik', 'updatedAt'])
+          && request.resource.data.odkazy is string && request.resource.data.odkazy.size() <= 1500
+          && request.resource.data.vlastnik is string && request.resource.data.vlastnik.size() <= 80
+          && request.resource.data.updatedAt is number)
+        // me547: blog editors (lowercase e-mails, at most 10), edited in /admin
+        || (co == 'blog'
+          && request.resource.data.keys().hasOnly(['editori', 'updatedAt'])
+          && request.resource.data.editori is list
+          && request.resource.data.editori.size() <= 10
+          && request.resource.data.updatedAt is number));
+    }
+
+    // Invitations. Only admins read and change them. An invited person may check
+    // their own invitation (so the /start page knows whether it makes sense to continue).
+    match /pozvani/{email} {
+      allow get: if spravce() || (prihlasen() && request.auth.token.email == email);
+      allow list, delete: if spravce();
+      allow create, update: if spravce()
+        && email.size() <= 200 && email.matches('^[^@/ ]+@[^@/ ]+$') && email == email.lower()
+        && request.resource.data.keys().hasOnly(['createdAt'])
+        && request.resource.data.createdAt is number;
+    }
+
+    // Blocked journals. Anyone may find out that a journal is blocked
+    // (the app shows a message accordingly); only admins block and unblock.
+    match /blokovane/{jmeno} {
+      allow get: if true;
+      allow list, delete: if spravce();
+      allow create, update: if spravce()
+        && request.resource.data.keys().hasOnly(['createdAt'])
+        && request.resource.data.createdAt is number;
+    }
+
+    // Photo counter and "reserved slots". Before every upload the app
+    // increases fotky/{uid}.pocet by one and creates the document
+    // fotky/{uid}/soubory/{soubor} in one transaction. Storage rules then accept only a file
+    // that has such a document. One without the other is impossible: the counter may
+    // only rise together with a new file named in the field `posledni`, and the file
+    // may only be created together with a counter increase that points to it.
+    // Only someone who may currently write to their journal can reserve a slot.
+    match /fotky/{uid} {
+      allow get: if spravce() || (request.auth != null && (request.auth.uid == uid || editorSlozky(uid)));
+      allow list, delete: if spravce();
+      allow create: if prihlasen() && (request.auth.uid == uid || editorSlozky(uid))
+        && request.resource.data.keys().hasOnly(['pocet', 'posledni'])
+        && request.resource.data.pocet == 1
+        && request.resource.data.posledni is string
+        && !exists(/databases/$(database)/documents/fotky/$(uid)/soubory/$(request.resource.data.posledni))
+        && existsAfter(/databases/$(database)/documents/fotky/$(uid)/soubory/$(request.resource.data.posledni));
+      allow update: if prihlasen() && (request.auth.uid == uid || editorSlozky(uid))
+        && request.resource.data.keys().hasOnly(['pocet', 'posledni'])
+        && request.resource.data.pocet == resource.data.pocet + 1
+        && request.resource.data.pocet <= limitFotek()
+        && request.resource.data.posledni is string
+        && !exists(/databases/$(database)/documents/fotky/$(uid)/soubory/$(request.resource.data.posledni))
+        && existsAfter(/databases/$(database)/documents/fotky/$(uid)/soubory/$(request.resource.data.posledni));
+
+      match /soubory/{soubor} {
+        allow get: if spravce() || (request.auth != null && (request.auth.uid == uid || editorSlozky(uid)));
+        allow list, delete: if spravce();
+        allow create: if prihlasen() && (request.auth.uid == uid || editorSlozky(uid))
+          && soubor.matches('^[a-z0-9_]{1,60}[.]jpg$')
+          && smiPsat(get(/databases/$(database)/documents/ucty/$(uid)).data.jmeno)
+          && request.resource.data.keys().hasOnly(['createdAt'])
+          && request.resource.data.createdAt == request.time
+          && getAfter(/databases/$(database)/documents/fotky/$(uid)).data.posledni == soubor
+          && getAfter(/databases/$(database)/documents/fotky/$(uid)).data.pocet
+             <= limitFotekPro(get(/databases/$(database)/documents/ucty/$(uid)).data.jmeno)
+          && getAfter(/databases/$(database)/documents/fotky/$(uid)).data.pocet
+             == (exists(/databases/$(database)/documents/fotky/$(uid))
+                 ? get(/databases/$(database)/documents/fotky/$(uid)).data.pocet + 1 : 1);
+        allow update: if false;
+      }
+    }
+
+    // DOCUMENT COUNTER of a journal (documents, posts, pages; see the functions above).
+    // It may grow by one per new document or shrink by one with proof of a removal;
+    // the owner can neither delete it on its own nor reset it.
+    // Admins may delete it (when deleting a whole journal) and fix the post and page
+    // counts (recount in /admin). Readable by the owner, blog editors (for the blog)
+    // and admins.
+    match /zaznamy/{jmeno} {
+      allow get: if spravce() || editorBlogu(jmeno) || (prihlasen()
+        && get(/databases/$(database)/documents/denik/$(jmeno)).data.uid == request.auth.uid);
+      allow list: if spravce();
+      // The owner may delete the counter only together with the whole journal (otherwise they would reset the cap).
+      allow delete: if spravce() || (vlastnik(jmeno) && !existsAfter(/databases/$(database)/documents/denik/$(jmeno)));
+      // me500: addition of a document (pocet +1; ted and dnes by 0 or 1, server time), or
+      // removal of a post or page (ted or stranek -1 with proof, nothing else changes).
+      // How much may be added and up to which cap is checked by the rules of the new document (novyPrispevek).
+      // me550: ted and stranek start from what the deletion marker carried over (startOdchodu).
+      allow create: if pisatel(jmeno)
+        && tvarPocitadla(request.resource.data)
+        && request.resource.data.pocet == startZaznamu() + 1
+        // me554: the period continues from the deletion marker or (after 30 days) starts again
+        && obdobiPoPrirustku(odchod(), request.resource.data, startZaznamu())
+        && stav(request.resource.data).ted - startOdchodu('prispevku') in [0, 1]
+        && stav(request.resource.data).stranek - startOdchodu('stranek') in [0, 1]
+        && stav(request.resource.data).dnes in [0, 1]
+        && (request.resource.data.get('cas', null) == null || request.resource.data.cas == request.time);
+      allow update: if (pisatel(jmeno)
+        && tvarPocitadla(request.resource.data)
+        && ((request.resource.data.pocet == resource.data.pocet + 1
+              && obdobiPoPrirustku(resource.data, request.resource.data, resource.data.pocet)
+              // new page or other document: posts and daily additions unchanged
+              && ((stav(request.resource.data).ted == stav(resource.data).ted
+                  && stav(request.resource.data).dnes == stav(resource.data).dnes
+                  && request.resource.data.get('cas', null) == resource.data.get('cas', null)
+                  && stav(request.resource.data).stranek - stav(resource.data).stranek in [0, 1])
+                // new post: pages unchanged
+                || (stav(request.resource.data).stranek == stav(resource.data).stranek
+                  && stav(request.resource.data).ted - stav(resource.data).ted in [0, 1]
+                  && stav(request.resource.data).dnes - dnesZaklad(resource.data) in [0, 1]
+                  && request.resource.data.get('cas', null) == request.time)))
+          || (request.resource.data.pocet == resource.data.pocet
+              && obdobiBezeZmeny(resource.data, request.resource.data)
+              && stav(request.resource.data).dnes == stav(resource.data).dnes
+              && request.resource.data.get('cas', null) == resource.data.get('cas', null)
+              && ((stav(request.resource.data).ted == stav(resource.data).ted - 1
+                  && stav(request.resource.data).stranek == stav(resource.data).stranek
+                  && ubylPrispevek(jmeno, request.resource.data.posledni))
+                || (stav(request.resource.data).stranek == stav(resource.data).stranek - 1
+                  && stav(request.resource.data).ted == stav(resource.data).ted
+                  && ubylaStranka(jmeno, request.resource.data.posledni))))))
+        // Admins may correct the post and page counts (recount in /admin); `pocet` stays the same.
+        || (spravce()
+          && tvarPocitadla(request.resource.data)
+          && request.resource.data.pocet == resource.data.pocet);
+    }
+
+    // SEARCH ENGINES: the owner's consent that the journal may appear in search engines.
+    // Document exists = yes. Default is no. Anyone may read it (the Worker uses it to
+    // send index / noindex), only the owner turns it on and off.
+    match /vyhledavace/{jmeno} {
+      allow get: if true;
+      allow list: if spravce();
+      allow create: if vlastnik(jmeno) && !blokovany(jmeno)
+        && request.resource.data.keys().hasOnly(['uid', 'od'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.od == request.time;
+      allow update: if false;
+      allow delete: if spravce() || vlastnik(jmeno);
+    }
+
+    // SHARED: journals whose owner allowed them on the front page and in the feed (public list).
+    // me464: the owner turns it on, or an admin ("To feed" button in /admin) with the owner's uid, so the document looks the same.
+    match /sdilene/{jmeno} {
+      allow get, list: if true;
+      allow create: if !blokovany(jmeno)
+        && request.resource.data.keys().hasOnly(['uid', 'od'])
+        && request.resource.data.od == request.time
+        && ((vlastnik(jmeno) && request.resource.data.uid == request.auth.uid)
+          || (spravce() && exists(/databases/$(database)/documents/denik/$(jmeno))
+            && request.resource.data.uid == get(/databases/$(database)/documents/denik/$(jmeno)).data.uid));
+      allow update: if false;
+      allow delete: if spravce() || vlastnik(jmeno);
+    }
+
+    // Journal subscription. From the browser only an admin writes it on the /admin page (otherwise the
+    // Paddle webhook with a service account, which rules do not apply to). Readable by
+    // admins and the journal owner (the app shows the account status from it).
+    match /predplatne/{jmeno} {
+      allow get: if spravce() || editorBlogu(jmeno) || (prihlasen()
+        && get(/databases/$(database)/documents/denik/$(jmeno)).data.uid == request.auth.uid);
+      allow list: if spravce();
+      // The owner may delete it only together with the whole journal (so a later owner of the name does not inherit it).
+      allow delete: if spravce() || (vlastnik(jmeno) && !existsAfter(/databases/$(database)/documents/denik/$(jmeno)));
+      allow create, update: if spravce()
+        && request.resource.data.keys().hasOnly(['do', 'typ', 'updatedAt'])
+        && request.resource.data.do is timestamp
+        && request.resource.data.typ in ['beta', 'mesicni', 'rocni', 'dozivotni']
+        && request.resource.data.updatedAt is number;
+    }
+
+    // Texts of the service pages (terms, privacy, refunds). Anyone may read them,
+    // admins edit them on the /admin page. Stored as plain text, not HTML.
+    match /web/{stranka} {
+      allow read: if true;
+      allow delete: if spravce();
+      allow create, update: if spravce()
+        && stranka in ['terms', 'privacy', 'refunds']
+        && request.resource.data.keys().hasOnly(['text', 'updatedAt'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 60000
+        && request.resource.data.updatedAt is number;
+    }
+
+    // me87: CONTENT REPORTS (form nothings.me/report). Anyone may send one,
+    // even without an account (since me370 via the hlaseni function); only admins may read, handle and delete them (/admin).
+    // The shape is checked by the function, so nothing big or extra can be stored,
+    // and the server sets the time. A report cannot be rewritten after sending: admins only change its status.
+    // The same list of reasons is in report.html and admin.html.
+    match /hlaseni/{id} {
+      allow get, list, delete: if spravce();
+      // me370: reports are written only by the Netlify function hlaseni (it verifies Cloudflare Turnstile
+      // and the shape; the service account bypasses the rules). Nothing from the browser anymore.
+      allow create: if false;
+      allow update: if spravce()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stav', 'vyrizenoAt'])
+        && request.resource.data.stav in ['nove', 'vyrizeno']
+        && request.resource.data.vyrizenoAt is number;
+    }
+
+    // Account -> journal name and e-mail. Created in one write together
+    // with denik/{jmeno} (see start.html), not otherwise. Readable by the owner and admins.
+    match /ucty/{uid} {
+      allow get: if (request.auth != null && request.auth.uid == uid) || spravce();
+      allow list: if spravce();
+      // The owner deletes their account only in one write together with the journal.
+      allow delete: if spravce() || (request.auth != null && request.auth.uid == uid
+        && !existsAfter(/databases/$(database)/documents/denik/$(resource.data.jmeno)));
+      allow create: if prihlasen() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['jmeno', 'email', 'createdAt'])
+        && request.resource.data.jmeno is string
+        && jmenoKZalozeni(request.resource.data.jmeno)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt is number
+        && !exists(/databases/$(database)/documents/denik/$(request.resource.data.jmeno))
+        && getAfter(/databases/$(database)/documents/denik/$(request.resource.data.jmeno)).data.uid == uid;
+      allow update: if false;
+    }
+
+    // ODCHODY (departures): a marker left after a journal its owner deleted. Holds only the uid (in the path),
+    // the last journal name, the original creation date and counts (zaznamu, me550 prispevku and stranek, me554 obdobi and obdobiOd). Thanks to it the first week (no daily limit)
+    // and the caps cannot be reset by deleting and re-creating. The owner cannot delete it or move the date.
+    match /odchody/{uid} {
+      allow get: if spravce() || (request.auth != null && request.auth.uid == uid);
+      allow list, delete: if spravce();
+      // me369: zaznamu = how many documents the account created in total (may only grow, see startZaznamu).
+      allow create: if prihlasen() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['jmeno', 'zalozeno', 'zaznamu', 'prispevku', 'stranek', 'obdobi', 'obdobiOd'])
+        && tvarObdobi(request.resource.data)
+        && request.resource.data.get('prispevku', 0) is int && request.resource.data.get('prispevku', 0) >= 0
+        && request.resource.data.get('stranek', 0) is int && request.resource.data.get('stranek', 0) >= 0
+        && request.resource.data.jmeno == get(/databases/$(database)/documents/ucty/$(uid)).data.jmeno
+        && request.resource.data.zalozeno == get(/databases/$(database)/documents/denik/$(request.resource.data.jmeno)).data.createdAt
+        && request.resource.data.get('zaznamu', 0) is int && request.resource.data.get('zaznamu', 0) >= 0;
+      allow update: if prihlasen() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['jmeno', 'zalozeno', 'zaznamu', 'prispevku', 'stranek', 'obdobi', 'obdobiOd'])
+        && tvarObdobi(request.resource.data)
+        && request.resource.data.get('prispevku', 0) is int && request.resource.data.get('prispevku', 0) >= 0
+        && request.resource.data.get('stranek', 0) is int && request.resource.data.get('stranek', 0) >= 0
+        && request.resource.data.jmeno == get(/databases/$(database)/documents/ucty/$(uid)).data.jmeno
+        && request.resource.data.zalozeno == resource.data.zalozeno
+        && request.resource.data.get('zaznamu', 0) is int
+        && request.resource.data.get('zaznamu', 0) >= resource.data.get('zaznamu', 0);
+    }
+
+    // OLD NAMES: address lock after a deleted journal, so nobody else takes it
+    // and old links do not lead to someone else's content. Only an admin can release it.
+    match /stara-jmena/{jmeno} {
+      allow get: if true;
+      allow list, delete: if spravce();
+      // update only for deleting the same journal again: the content does not change
+      allow create, update: if vlastnik(jmeno)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /denik/{jmeno} {
+      // Readable one by one (the app needs to know who owns a journal).
+      // Only admins see the list of all journals.
+      allow get: if true;
+      allow list: if spravce();
+      // DELETING A WHOLE JOURNAL BY ITS OWNER. Only in one write that at the same time:
+      //  - creates (or keeps) the marker odchody/{uid} with the journal name and original creation date,
+      //  - creates the address lock stara-jmena/{jmeno},
+      //  - removes the account ucty/{uid}.
+      // The content (entries, pages, photos) is deleted by the app beforehand; see smazCelyDenik in js/core.js.
+      allow delete: if spravce() || (vlastnik(jmeno)
+        && getAfter(/databases/$(database)/documents/odchody/$(request.auth.uid)).data.jmeno == jmeno
+        // me369: the marker carries the number of created documents (deleting does not reset the cap)
+        && getAfter(/databases/$(database)/documents/odchody/$(request.auth.uid)).data.get('zaznamu', -1) == pocetUctu(jmeno)
+        // me550: also the number of posts and pages according to the counter (not reset by deleting a journal without its content)
+        && getAfter(/databases/$(database)/documents/odchody/$(request.auth.uid)).data.get('prispevku', 0) == stav(pocitadloPred(jmeno)).ted
+        && getAfter(/databases/$(database)/documents/odchody/$(request.auth.uid)).data.get('stranek', 0) == stav(pocitadloPred(jmeno)).stranek
+        // me554: also the current period of the document cap (deleting and re-creating does not restart it)
+        && getAfter(/databases/$(database)/documents/odchody/$(request.auth.uid)).data.get('obdobi', null) == pocitadloPred(jmeno).get('obdobi', null)
+        && getAfter(/databases/$(database)/documents/odchody/$(request.auth.uid)).data.get('obdobiOd', 0) == pocitadloPred(jmeno).get('obdobiOd', 0)
+        && existsAfter(/databases/$(database)/documents/stara-jmena/$(jmeno))
+        && !existsAfter(/databases/$(database)/documents/ucty/$(request.auth.uid)));
+      // Creation: the name is free (otherwise it would be an update), has a valid format,
+      // the account has no journal yet and ucty/{uid} is created in the same write.
+      allow create: if (pozvany() || (prihlasen() && registraceOtevrena()))
+        && jmenoKZalozeni(jmeno) && !blokovany(jmeno)
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        // the creation time comes from the server, not the browser: the first week and beta status count from it.
+        // Whoever had a journal and deleted it continues with the original creation date (the first week does not restart).
+        && (exists(/databases/$(database)/documents/odchody/$(request.auth.uid))
+            ? request.resource.data.createdAt == get(/databases/$(database)/documents/odchody/$(request.auth.uid)).data.zalozeno
+            : request.resource.data.createdAt == request.time)
+        // The address of a deleted journal stays locked; only the original account may take it back.
+        && (!exists(/databases/$(database)/documents/stara-jmena/$(jmeno))
+            || get(/databases/$(database)/documents/stara-jmena/$(jmeno)).data.uid == request.auth.uid)
+        && !exists(/databases/$(database)/documents/ucty/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/ucty/$(request.auth.uid)).data.jmeno == jmeno;
+      allow update: if false;
+
+      // Entries. The public reads only non-deleted ones in a journal that is not blocked,
+      // and the query must explicitly contain deleted == false.
+      match /galerie-v2/meta {
+        allow get: if spravce() || (!blokovany(jmeno) && existuje(jmeno));
+        allow create: if smiPsat(jmeno) && platnaMeta(request.resource.data, {});
+        allow update: if smiPsat(jmeno) && platnaMeta(request.resource.data, resource.data);
+        allow delete: if spravce() || pisatel(jmeno);
+      }
+      match /galerie-v2/{documentId} {
+        allow read: if spravce() || pisatel(jmeno)
+          || (resource.data.deleted == false && !blokovany(jmeno) && existuje(jmeno));
+        // Shape and size cap are checked by platnyZaznam (me499; text still at most 200,000 characters:
+        // a photo pasted straight into the text as base64 would bypass the photo limit).
+        // 'about' and 'jinde' are two fixed settings documents (like meta); they do not count.
+        allow create: if smiPsat(jmeno)
+          && ((documentId in ['about', 'jinde'] && platnyZaznam(request.resource.data, {}))
+              || (presunuto(jmeno, 'galerie-v2-kos', documentId)
+                  && platnyZaznam(request.resource.data, zdroj(jmeno, 'galerie-v2-kos', documentId)))
+              || (presunuto(jmeno, 'galerie-v2-koncepty', documentId)
+                  && platnyZaznam(request.resource.data, zdroj(jmeno, 'galerie-v2-koncepty', documentId)))
+              || (novyPrispevek(jmeno, 'galerie-v2', documentId) && platnyZaznam(request.resource.data, {})));
+        allow update: if smiPsat(jmeno) && platnyZaznam(request.resource.data, resource.data);
+        allow delete: if spravce() || pisatel(jmeno);
+      }
+      match /galerie-v2-kos/{documentId} {
+        allow read, delete: if spravce() || pisatel(jmeno);
+        allow create: if smiPsat(jmeno)
+          && ((presunuto(jmeno, 'galerie-v2', documentId)
+                  && platnyZaznam(request.resource.data, zdroj(jmeno, 'galerie-v2', documentId)))
+              || (presunuto(jmeno, 'galerie-v2-koncepty', documentId)
+                  && platnyZaznam(request.resource.data, zdroj(jmeno, 'galerie-v2-koncepty', documentId)))
+              || (novyPrispevek(jmeno, 'galerie-v2-kos', documentId) && platnyZaznam(request.resource.data, {})));
+        allow update: if smiPsat(jmeno) && platnyZaznam(request.resource.data, resource.data);
+      }
+      // me184: entry drafts. Only the owner reads and deletes them; the public cannot see them, not even by query.
+      // Publishing is a move to galerie-v2 in one write, the same as the trash.
+      match /galerie-v2-koncepty/{documentId} {
+        allow read, delete: if spravce() || pisatel(jmeno);
+        allow create: if smiPsat(jmeno)
+          && ((presunuto(jmeno, 'galerie-v2', documentId)
+                  && platnyZaznam(request.resource.data, zdroj(jmeno, 'galerie-v2', documentId)))
+              || (presunuto(jmeno, 'galerie-v2-kos', documentId)
+                  && platnyZaznam(request.resource.data, zdroj(jmeno, 'galerie-v2-kos', documentId)))
+              || (novyPrispevek(jmeno, 'galerie-v2-koncepty', documentId) && platnyZaznam(request.resource.data, {})));
+        allow update: if smiPsat(jmeno) && platnyZaznam(request.resource.data, resource.data);
+      }
+
+      // Own pages: published ones are readable by anyone, drafts and trash only by the owner.
+      match /stranky/{documentId} {
+        allow read: if spravce() || (!blokovany(jmeno) && existuje(jmeno));
+        allow create: if smiPsat(jmeno) && platnaStranka()
+          && (presunuto(jmeno, 'stranky-koncepty', documentId)
+              || presunuto(jmeno, 'stranky-kos', documentId)
+              || novaStranka(jmeno, 'stranky', documentId));
+        allow update: if smiPsat(jmeno) && platnaStranka();
+        allow delete: if spravce() || pisatel(jmeno);
+      }
+      match /stranky-koncepty/{documentId} {
+        allow read, delete: if spravce() || pisatel(jmeno);
+        allow create: if smiPsat(jmeno) && platnaStranka()
+          && (presunuto(jmeno, 'stranky', documentId)
+              || presunuto(jmeno, 'stranky-kos', documentId)
+              || novaStranka(jmeno, 'stranky-koncepty', documentId));
+        allow update: if smiPsat(jmeno) && platnaStranka();
+      }
+      match /stranky-kos/{documentId} {
+        allow read, delete: if spravce() || pisatel(jmeno);
+        allow create: if smiPsat(jmeno) && platnaStranka()
+          && (presunuto(jmeno, 'stranky', documentId)
+              || presunuto(jmeno, 'stranky-koncepty', documentId)
+              || novaStranka(jmeno, 'stranky-kos', documentId));
+        allow update: if smiPsat(jmeno) && platnaStranka();
+      }
+
+      // me327: the journal's "What changed". Anyone may read it (if the journal is not blocked), the owner writes.
+      // Editing does not change the day or the creation time.
+      match /zmeny/{documentId} {
+        allow read: if spravce() || (!blokovany(jmeno) && existuje(jmeno));
+        allow create: if smiPsat(jmeno) && platnaZmena(documentId)
+          && denZmenyVPoradku(documentId)
+          && request.resource.data.createdAt == request.time;
+        allow update: if smiPsat(jmeno) && platnaZmena(documentId)
+          && request.resource.data.den == resource.data.den
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if spravce() || pisatel(jmeno);
+      }
+
+      // me549: the guestbook is removed. Nothing new gets written; old messages (if any
+      // are left) can only be read and deleted (deleting a whole journal cleans them up).
+      match /vzkazy/{documentId} {
+        allow read: if spravce() || (!blokovany(jmeno) && existuje(jmeno));
+        allow create, update: if false;
+        allow delete: if spravce() || pisatel(jmeno);
+      }
+      match /vzkazy-nove/{documentId} {
+        allow read, delete: if spravce() || pisatel(jmeno);
+        allow create, update: if false;
+      }
+    }
+
+    // APP LOCK (me365): hash of the owner's PIN, valid on all their devices.
+    // Only the account owner may read and change it; nobody gets a list.
+    // The owner and admins may delete it (me549: when deleting a journal in /admin).
+    // Only a hash (PBKDF2) is stored, never the PIN digits.
+    match /zamky/{uid} {
+      allow get: if prihlasen() && request.auth.uid == uid;
+      allow delete: if spravce() || (prihlasen() && request.auth.uid == uid);
+      allow list: if false;
+      allow create, update: if prihlasen() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['sul', 'hash', 'it', 'od'])
+        && request.resource.data.keys().hasAll(['sul', 'hash', 'it', 'od'])
+        && request.resource.data.sul is string && request.resource.data.sul.size() <= 64
+        && request.resource.data.hash is string && request.resource.data.hash.size() <= 64
+        && request.resource.data.it is int && request.resource.data.it >= 100000 && request.resource.data.it <= 1000000
+        && request.resource.data.od is number;
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

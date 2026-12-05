@@ -1,0 +1,10 @@
+{
+  "name": "nothings-me-hlaseni-upozorneni",
+  "private": true,
+  "description": "Při novém hlášení obsahu zapíše řádek do logu, na který reaguje e-mailové upozornění",
+  "main": "index.js",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@google-cloud/functions-framework": "^4.0.0"
+  }
+}

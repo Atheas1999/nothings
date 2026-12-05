@@ -1,0 +1,13 @@
+{
+  "name": "nothings-me-testy-pravidel",
+  "private": true,
+  "description": "Útočné testy pravidel Firestore a Storage proti emulátoru Firebase",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore,storage --project demo-nothings \"node t-pravidla.js\""
+  },
+  "dependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^12.0.0",
+    "firebase-tools": "^15.0.0"
+  }
+}

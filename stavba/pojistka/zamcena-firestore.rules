@@ -1,0 +1,15 @@
+rules_version = '2';
+// POJISTKA 2026-11: rozpočet byl překročen, služba je zamčená.
+// Odemčení: v historii verzí vlevo vyber poslední verzi před touto a dej Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function spravce() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email in ['admin@example.com', 'admin2@example.com'];
+    }
+    match /{document=**} {
+      allow read, write: if spravce();
+    }
+  }
+}

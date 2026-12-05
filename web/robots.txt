@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /admin
+Disallow: /start
+Disallow: /signin
+Disallow: /.netlify/
+
+Sitemap: https://nothings.me/sitemap.xml
