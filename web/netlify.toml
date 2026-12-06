@@ -266,6 +266,14 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# me578: ukázková záloha deníku anna (skripty/ukazka-zalohy578.py), stáhne se jako soubor.
+[[headers]]
+  for = "/ukazka/*"
+  [headers.values]
+    Content-Type = "application/zip"
+    Content-Disposition = "attachment; filename=\"nothings-sample-backup.zip\""
+    Cache-Control = "public, max-age=3600"
+
 [[headers]]
   for = "/*"
   [headers.values]

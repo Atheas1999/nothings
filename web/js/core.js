@@ -638,6 +638,35 @@ const ytId = url => {
 };
 // screenshot libovolné stránky (WordPress mShots) – univerzální záložní náhled
 const mshotUrl = url => 'https://s.wordpress.com/mshots/v1/' + encodeURIComponent(url) + '?w=1200&h=675';
+// me584: náhled, který je jen logem webu (typicky og:image hlavní stránky, např. seznam.cz),
+// nahradí snímek stránky. Pozná se podle adresy obrázku (logo, favicon, icon…), podle malé
+// velikosti, nebo u odkazu na hlavní stránku podle tvaru (logo bývá čtverec, náhled článku je široký).
+const jeHlavniStranka = url => { try { const u = new URL(url); return /^\/?(?:index\.\w+)?$/i.test(u.pathname) && !u.search; } catch (e) { return false; } };
+const adresaVypadaJakoLogo = src => { let s = String(src || ''); try { s = decodeURIComponent(s); } catch (e) {} return /(?:^|[\/_.\-])(?:logos?|favicon|(?:apple-)?touch-icon|icons?)(?=[\/_.\-\d]|$)/i.test(s.replace(/^https?:\/\/wsrv\.nl\/\?url=/i, '').replace(/[?#&].*$/, '')); };
+const nahledJeLogo = (src, url, w, h) => {
+  if (!src || /\/mshots\//.test(src)) return false;
+  if (adresaVypadaJakoLogo(src)) return true;
+  if (w && h && w < 300 && h < 300) return true;
+  return !!(w && h && url && jeHlavniStranka(url) && w / h < 1.4);
+};
+// Snímek stránky z mshots: dokud se snímek teprve pořizuje, vrací zástupný obrázek jiného tvaru.
+// Pak se zkusí znovu (nejvýš 4×), aby na kartě nezůstal zástupný obrázek.
+const mshotHotovy = img => !!(img.naturalWidth && Math.abs(img.naturalWidth / img.naturalHeight - 16 / 9) < 0.06);
+const mshotZnovu = img => {
+  const n = +(img.getAttribute('data-shot-pokus') || 0);
+  if (n >= 4) return;
+  img.setAttribute('data-shot-pokus', String(n + 1));
+  setTimeout(() => { if (img.isConnected) img.src = img.src.replace(/&_r=\d+$/, '') + '&_r=' + (n + 1); }, 3000 + n * 2000);
+};
+// Totéž pro kartu odkazu uvnitř textu (detail příspěvku, stránky).
+document.addEventListener('load', ev => {
+  const img = ev.target;
+  if (!img || img.tagName !== 'IMG' || !img.closest || !img.closest('.linkcard .lc-img')) return;
+  const a = img.closest('.linkcard');
+  const url = a && a.getAttribute('href') || '';
+  if (/\/mshots\//.test(img.src)) { if (!mshotHotovy(img)) mshotZnovu(img); return; }
+  if (url && nahledJeLogo(img.src, url, img.naturalWidth, img.naturalHeight)) img.src = mshotUrl(url);
+}, true);
 // YouTube náhled: 16:9 thumbnail s play tlačítkem; klik přehraje video přímo v poznámce
 const buildYtEmbedEl = (url, d) => {
   const id = ytId(url);
@@ -748,6 +777,8 @@ const buildLinkCardEl = (url, d) => {
   let imgUrl = _im && _im.url || (typeof _im === 'string' ? _im : '') || d && d.screenshot && d.screenshot.url || '';
   const fallbackImg = d && d.contentImage || '';
   const shotImg = mshotUrl(url); // poslední záchrana: screenshot stránky
+  // me584: logo místo náhledu stránky nahradí obrázek z obsahu, jinak snímek stránky
+  if (imgUrl && adresaVypadaJakoLogo(imgUrl)) imgUrl = '';
   // Amazon vrací jako og:image jen logo – obálku poskládáme z ASIN (/dp/ASIN nebo /gp/product/ASIN)
   const am = /amazon\./i.test(url) && url.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})/i);
   if (am) imgUrl = 'https://images-na.ssl-images-amazon.com/images/P/' + am[1] + '.01.LZZZZZZZ.jpg';
@@ -799,7 +830,7 @@ const PROFILY_MAX = 5;
 const vycistiProfily = text => String(text || '').split(/[\s,]+/)
   .map(x => x.trim()).filter(x => /^https:\/\/[^\s"'<>]{3,200}$/i.test(x))
   .filter((x, i, vse) => vse.indexOf(x) === i).slice(0, PROFILY_MAX).join('\n');
-const APP_VERSION = 'build 20261205me572'; // zobrazuje se v Nastavení a u tlačítek LUMEN – pro kontrolu, jaká verze běží
+const APP_VERSION = 'build 20261206me585'; // zobrazuje se v Nastavení a u tlačítek LUMEN – pro kontrolu, jaká verze běží
 const PREF_KEY = 'galerie-prefs-v2';
 const JOURNAL_KEY = 'galerie-eshop-v1';
 const loadJournal = () => {

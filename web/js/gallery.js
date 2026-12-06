@@ -2066,13 +2066,27 @@ function JournalPanel({
         className: "mym-media" + (_type === 'link' ? ' mym-media-link' : ''),
         style: (e.ar || _ytNahled || _lcNahled) ? { aspectRatio: String(e.ar || 16 / 9) } : undefined
       }, /*#__PURE__*/React.createElement("img", {
-        src: (_prvniNaObrazovce || shownIds.has(String(e.id))) ? (_media.kind === 'img' ? cardImg(_type === 'link' ? { ...e, thumb: '' } : e, _media) : _media.src) : undefined,
+        src: (_prvniNaObrazovce || shownIds.has(String(e.id))) ? (_type === 'link' && !e.cover && _lurl && adresaVypadaJakoLogo(_media.src) ? mshotUrl(_lurl) : _media.kind === 'img' ? cardImg(_type === 'link' ? { ...e, thumb: '' } : e, _media) : _media.src) : undefined,
         className: "mym-lazyimg",
         alt: "",
         loading: _prvniNaObrazovce ? "eager" : "lazy",
         fetchPriority: _prvniNaObrazovce ? "high" : "auto",
         referrerPolicy: "no-referrer",
-        onLoad: ev => { const t = ev.currentTarget; if (onMediaRatio && t.naturalWidth && t.naturalHeight) onMediaRatio(e.id, t.naturalWidth / t.naturalHeight); },
+        // me583: poměr stran se ukládá jen z opravdového obrázku článku, ne ze záložního
+        // snímku stránky (mshots nejdřív vrací zástupný obrázek 4:3). U odkazu se uložený
+        // poměr opraví, když nesedí, jinak by karta obrázek ořezávala (text v náhledu uříznutý).
+        // me584: logo webu místo náhledu (seznam.cz) nahradí snímek stránky; snímek má poměr 16:9.
+        onLoad: ev => {
+          const t = ev.currentTarget;
+          if (!t.naturalWidth || !t.naturalHeight) return;
+          if (/\/mshots\//.test(t.src)) {
+            if (!mshotHotovy(t)) { mshotZnovu(t); return; }
+            if (onMediaRatio && _type === 'link') onMediaRatio(e.id, 16 / 9, true);
+            return;
+          }
+          if (_type === 'link' && !e.cover && _lurl && nahledJeLogo(t.src, _lurl, t.naturalWidth, t.naturalHeight)) { t.src = mshotUrl(_lurl); return; }
+          if (onMediaRatio) onMediaRatio(e.id, t.naturalWidth / t.naturalHeight, _type === 'link');
+        },
         onError: ev => {
           const t = ev.currentTarget;
           if (_media && _media.src && t.src !== _media.src) { t.src = _media.src; return; }
@@ -3077,13 +3091,7 @@ function JournalDetail({
       updateMediaVis();
       const patch = { notes: collectNotes() };
       if (!(entry.title || '').trim() && (customTitle || d && d.title)) patch.title = customTitle || d.title; // název do prázdného titulku
-      // automatické tagy (Spotify → spotify/podcast, YouTube → video, …) – vše v jednom patchi
-      const cur = entry.tags || [];
-      const merged = [...cur];
-      autoTagsFor(u).filter(Boolean).forEach(t => {
-        if (!merged.some(x => x.toLowerCase() === t.toLowerCase())) merged.push(t);
-      });
-      if (merged.length !== cur.length) patch.tags = merged;
+      // me584: karta odkazu už nepřidává automatické štítky (byly česky: „článek“, „mapa“, „kniha“)
       onUpdate(patch);
     };
     if (ytId(u)) {

@@ -59,10 +59,11 @@ const _makeZip = soubory => {
 };
 
 /* ---------- me144: záloha jako jeden ZIP, který se dá i číst ----------
+   me581: názvy souborů a složek jsou anglicky pro všechny deníky.
    Uvnitř: index.html a stránky záznamů k otevření v prohlížeči (i bez internetu),
-   fotky jako soubory ve složce fotky/, stránky deníku, styl.css, PRECTI-ME.txt
-   a zaloha.json se vším pro budoucí obnovu. Fotka, kterou se nepodaří stáhnout,
-   zůstane v HTML jako odkaz na internet a je vypsaná v PRECTI-ME.txt. */
+   fotky jako soubory ve složce photos/, stránky deníku, style.css, README.txt
+   a backup.json se vším pro budoucí obnovu. Fotka, kterou se nepodaří stáhnout,
+   zůstane v HTML jako odkaz na internet a je vypsaná v README.txt. */
 const _zEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const _zJmeno = (s, nahradni) => (String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70)) || nahradni;
 const _zAdresyFotek = text => (String(text || '').match(/https:\/\/firebasestorage\.googleapis\.com[^"'\s)<>]*/gi) || []).map(u => u.replace(/&amp;/g, '&'));
@@ -715,7 +716,7 @@ function App() {
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
   };
   // me144: Záloha je jeden ZIP se vším: texty, fotky jako soubory, stránky deníku,
-  // HTML k přečtení bez internetu a zaloha.json pro budoucí obnovu. Dřív se stáhl
+  // HTML k přečtení bez internetu a backup.json pro budoucí obnovu. Dřív se stáhl
   // jen JSON s odkazy a fotky se nabízely v druhém kroku, který na *.nothings.me
   // tiše selhal (úložiště nepovolovalo stahování z těch adres) a stránky chyběly úplně.
   // Firestore vlastní zálohy nedělá, tohle je jediná kopie mimo Google.
@@ -743,7 +744,7 @@ function App() {
 
       // fotky: po šesti najednou, každá se jménem souboru ze své adresy
       const soubory = [];
-      const mistni = {};            // adresa → fotky/jmeno.jpg
+      const mistni = {};            // adresa → photos/jmeno.jpg
       const nestazene = [];
       const pouzita = {};
       let hotovo = 0;
@@ -752,12 +753,12 @@ function App() {
           const r = await fetch(url);
           if (!r.ok) throw new Error(String(r.status));
           const buf = new Uint8Array(await (await r.blob()).arrayBuffer());
-          let jmeno = decodeURIComponent((url.split('/o/')[1] || url).split('?')[0]).split('/').pop().replace(/[^\w.-]+/g, '_') || 'fotka';
+          let jmeno = decodeURIComponent((url.split('/o/')[1] || url).split('?')[0]).split('/').pop().replace(/[^\w.-]+/g, '_') || 'photo';
           if (!/\.[a-z0-9]{2,5}$/i.test(jmeno)) jmeno += '.jpg';
           while (pouzita[jmeno]) jmeno = jmeno.replace(/(\.[^.]+)$/, '_2$1');
           pouzita[jmeno] = 1;
-          soubory.push({ jmeno: 'fotky/' + jmeno, data: buf });
-          mistni[url] = 'fotky/' + jmeno;
+          soubory.push({ jmeno: 'photos/' + jmeno, data: buf });
+          mistni[url] = 'photos/' + jmeno;
         } catch (e) {
           nestazene.push(url);
         }
@@ -775,12 +776,46 @@ function App() {
           const cil = predpona + mistni[u];
           h = h.split(u.replace(/&/g, '&amp;')).join(cil).split(u).join(cil);
         });
-        return h;
+        // me580: odkazy na vlastní příspěvky a stránky vedou v záloze na místní soubory,
+        // takže „viz loňské léto“ funguje i bez internetu
+        return h.replace(/<a\b[^>]*>/gi, znacka => {
+          const m = znacka.match(/\shref=(["'])([^"']*)\1/i);
+          const cil = m && mistniOdkaz(m[2]);
+          if (!cil) return znacka;
+          // místní stránka zálohy se otevře ve stejném okně, jako na webu
+          return znacka.replace(m[0], ' href="' + predpona + cil + '"').replace(/\s(target|rel)=(["'])[^"']*\2/gi, '');
+        });
       };
+      // me580: který odkaz míří do tohoto deníku a na jaký soubor v záloze
+      const mojeHosty = [location.host, typeof HOST_DENIKU === 'string' ? HOST_DENIKU : '', DENIK ? DENIK + '.nothings.me' : '']
+        .filter(Boolean).map(x => String(x).toLowerCase().replace(/^www\./, ''));
+      const mistniOdkaz = href => {
+        const surovy = String(href || '').replace(/&amp;/g, '&').trim();
+        if (!surovy || /^(mailto|tel|javascript|data):/i.test(surovy)) return '';
+        let u;
+        try { u = new URL(surovy, location.href); } catch (e) { return ''; }
+        if (!/^https?:$/.test(u.protocol)) return '';
+        const host = u.host.toLowerCase().replace(/^www\./, '');
+        let cesta = u.pathname || '/';
+        if (host === 'nothings.me' && DENIK && (cesta === '/' + DENIK || cesta.indexOf('/' + DENIK + '/') === 0)) cesta = cesta.slice(DENIK.length + 1) || '/';
+        else if (mojeHosty.indexOf(host) === -1) return '';
+        else if (DENIK_ZAKLAD && (cesta === DENIK_ZAKLAD || cesta.indexOf(DENIK_ZAKLAD + '/') === 0)) cesta = cesta.slice(DENIK_ZAKLAD.length) || '/';
+        const hash = (u.hash.match(/^#journal\/([^/?#]+)/) || [])[1];
+        if (hash && souborZaznamu[decodeURIComponent(hash)]) return souborZaznamu[decodeURIComponent(hash)];
+        let slug = '';
+        try { slug = decodeURIComponent(cesta).replace(/^\/+|\/+$/g, '').toLowerCase(); } catch (e) { return ''; }
+        if (!slug) return u.hash && !hash ? '' : 'index.html';
+        if (slug === 'changes' && zalohaZmen.length) return 'pages/changes.html';
+        return slugNaSoubor[slug] || '';
+      };
+      const slugNaSoubor = {};
       const obrazek = (u, predpona) => u ? (mistni[u.replace(/&amp;/g, '&')] ? predpona + mistni[u.replace(/&amp;/g, '&')] : u) : '';
       const nazevDeniku = (typeof HOST_DENIKU === 'string' && HOST_DENIKU) || (typeof DENIK === 'string' && DENIK) || 'nothings';
       const datum = d => { try { return d ? new Date(d + (String(d).length === 10 ? 'T12:00:00' : '')).toLocaleDateString(jazykAktualni() === 'en' ? 'en-GB' : 'cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; } catch (e) { return String(d || ''); } };
 
+      // me327: zápisy „What changed“ (me580: načtou se před záznamy kvůli odkazům; načtou se zvlášť, na stránce deníku nemusí být otevřené)
+      let zalohaZmen = [];
+      try { zalohaZmen = seradZmeny((await zmenyCol().get()).docs.map(zmenaZDokumentu)); } catch (e) { zalohaZmen = []; }
       // záznamy: nejnovější nahoře, koš zvlášť
       const kZobrazeni = zaznamy.filter(e => !e.deleted).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.createdAt || 0) - (a.createdAt || 0));
       const vKosi = zaznamy.filter(e => e.deleted);
@@ -790,7 +825,18 @@ function App() {
         let j = _zJmeno((e.date || '') + '-' + (e.slug || e.title || ''), String(e.id || 'zaznam'));
         while (obsazene[j]) j += '-2';
         obsazene[j] = 1;
-        souborZaznamu[e.id] = 'zaznamy/' + j + '.html';
+        souborZaznamu[e.id] = 'posts/' + j + '.html';
+        if (e.slug && !slugNaSoubor[String(e.slug).toLowerCase()]) slugNaSoubor[String(e.slug).toLowerCase()] = souborZaznamu[e.id];
+      });
+      // me580: jména souborů stránek dopředu, aby na ně šlo odkázat i z příspěvků
+      const souborStranky = {};
+      const obsazeneStr = {};
+      vsechnyStranky.forEach(s => {
+        let j = _zJmeno(s.slug || s.nazev, String(s.id || 'stranka'));
+        while (obsazeneStr[j]) j += '-2';
+        obsazeneStr[j] = 1;
+        souborStranky[s.id] = 'pages/' + j + '.html';
+        if (s.slug && !slugNaSoubor[String(s.slug).toLowerCase()]) slugNaSoubor[String(s.slug).toLowerCase()] = souborStranky[s.id];
       });
       const htmlZaznamu = e => {
         const titulek = e.title || T('Bez názvu');
@@ -806,26 +852,17 @@ function App() {
             '<p><a href="' + _zEsc(e.article.url || '#') + '">' + _zEsc(e.article.title || e.article.url || '') + '</a></p>' +
             (e.article.html ? prepis(e.article.html, '../') : '') + '</div>');
         }
-        return _zStranka(titulek + ' · ' + nazevDeniku, casti.join('\n'), '../styl.css');
+        return _zStranka(titulek + ' · ' + nazevDeniku, casti.join('\n'), '../style.css');
       };
       kZobrazeni.concat(vKosi).forEach(e => soubory.push({ jmeno: souborZaznamu[e.id], data: new TextEncoder().encode(htmlZaznamu(e)) }));
 
       // stránky deníku (About a další)
-      const souborStranky = {};
-      const obsazeneStr = {};
       vsechnyStranky.forEach(s => {
-        let j = _zJmeno(s.slug || s.nazev, String(s.id || 'stranka'));
-        while (obsazeneStr[j]) j += '-2';
-        obsazeneStr[j] = 1;
-        souborStranky[s.id] = 'stranky/' + j + '.html';
         const telo = '<a class="zpet" href="../index.html">← ' + _zEsc(nazevDeniku) + '</a>\n<h1>' + _zEsc(s.nazev) + '</h1>\n' +
           (s.stav === 'koncept' ? '<p class="meta">' + _zEsc(T('koncept')) + '</p>\n' : '') + prepis(s.html, '../');
-        soubory.push({ jmeno: souborStranky[s.id], data: new TextEncoder().encode(_zStranka(s.nazev + ' · ' + nazevDeniku, telo, '../styl.css')) });
+        soubory.push({ jmeno: souborStranky[s.id], data: new TextEncoder().encode(_zStranka(s.nazev + ' · ' + nazevDeniku, telo, '../style.css')) });
       });
 
-      // me327: zápisy „What changed“ (načtou se zvlášť, na stránce deníku nemusí být otevřené)
-      let zalohaZmen = [];
-      try { zalohaZmen = seradZmeny((await zmenyCol().get()).docs.map(zmenaZDokumentu)); } catch (e) { zalohaZmen = []; }
       if (zalohaZmen.length) {
         let telo = '<a class="zpet" href="../index.html">← ' + _zEsc(nazevDeniku) + '</a>\n<h1>' + _zEsc(nazevZmenNadpis(zmenyNazev)) + '</h1>\n';
         let den = '';
@@ -834,7 +871,7 @@ function App() {
           telo += '<li>' + _zEsc(nazevDruhu(z.druh) + ': ' + z.text) + '</li>\n';
         });
         telo += '</ul>\n';
-        soubory.push({ jmeno: 'stranky/changes.html', data: new TextEncoder().encode(_zStranka(nazevZmenNadpis(zmenyNazev) + ' · ' + nazevDeniku, telo, '../styl.css')) });
+        soubory.push({ jmeno: 'pages/changes.html', data: new TextEncoder().encode(_zStranka(nazevZmenNadpis(zmenyNazev) + ' · ' + nazevDeniku, telo, '../style.css')) });
       }
 
       // úvodní stránka zálohy
@@ -845,17 +882,17 @@ function App() {
       const uvod = ['<p class="meta">' + _zEsc(T('Záloha ze dne ')) + _zEsc(datum(new Date().toISOString().slice(0, 10))) + '</p>',
         '<h1>' + _zEsc(nazevDeniku) + '</h1>',
         credo ? '<p class="credo">' + _zEsc(credo) + (credoAuthor ? ' · ' + _zEsc(credoAuthor) : '') + '</p>' : ''];
-      if (zalohaZmen.length) uvod.push('<p><a href="stranky/changes.html">' + _zEsc(nazevZmenNadpis(zmenyNazev)) + '</a> (' + zalohaZmen.length + ')</p>');
+      if (zalohaZmen.length) uvod.push('<p><a href="pages/changes.html">' + _zEsc(nazevZmenNadpis(zmenyNazev)) + '</a> (' + zalohaZmen.length + ')</p>');
       if (vsechnyStranky.length) uvod.push('<h2>' + _zEsc(T('Stránky')) + '</h2><ul class="seznam">' + vsechnyStranky.map(s => '<li><a href="' + _zEsc(souborStranky[s.id]) + '">' + _zEsc(s.nazev) + '</a></li>').join('') + '</ul>');
       uvod.push('<h2>' + _zEsc(T('Záznamy')) + ' (' + kZobrazeni.length + ')</h2><ul class="seznam">' + kZobrazeni.map(radek).join('') + '</ul>');
       if (vKosi.length) uvod.push('<h2>' + _zEsc(T('V koši')) + ' (' + vKosi.length + ')</h2><ul class="seznam">' + vKosi.map(radek).join('') + '</ul>');
-      soubory.push({ jmeno: 'index.html', data: new TextEncoder().encode(_zStranka(nazevDeniku, uvod.join('\n'), 'styl.css')) });
-      soubory.push({ jmeno: 'styl.css', data: new TextEncoder().encode(_zStyl) });
+      soubory.push({ jmeno: 'index.html', data: new TextEncoder().encode(_zStranka(nazevDeniku, uvod.join('\n'), 'style.css')) });
+      soubory.push({ jmeno: 'style.css', data: new TextEncoder().encode(_zStyl) });
 
       // strojová kopie pro obnovu: všechno, co aplikace zná, a kde leží která fotka
       const data = {
         aplikace: 'nothings',
-        verzeZalohy: 2,
+        verzeZalohy: 3, // me581: anglické názvy souborů (posts/, photos/, pages/, backup.json)
         denik: nazevDeniku,
         vytvoreno: new Date().toISOString(),
         pocty: { zaznamu: kZobrazeni.length, vKosi: vKosi.length, stranek: vsechnyStranky.length, fotek: adresy.length, fotekVZaloze: Object.keys(mistni).length },
@@ -866,26 +903,26 @@ function App() {
         fotky: adresy.map(u => ({ adresa: u, soubor: mistni[u] || '' })),
         zaznamy: zaznamy
       };
-      soubory.push({ jmeno: 'zaloha.json', data: new TextEncoder().encode(JSON.stringify(data, null, 1)) });
+      soubory.push({ jmeno: 'backup.json', data: new TextEncoder().encode(JSON.stringify(data, null, 1)) });
       const precti = [
         T('Záloha deníku ') + nazevDeniku + ' (' + data.vytvoreno.slice(0, 10) + ')',
         '',
         T('index.html: otevři v prohlížeči, je to tvůj deník k přečtení i bez internetu.'),
-        T('zaznamy/ a stranky/: každý záznam a každá stránka jako samostatná stránka.'),
-        T('fotky/: všechny fotky jako obyčejné soubory.'),
-        T('zaloha.json: všechno ve strojové podobě, pro obnovu nebo přenos jinam.'),
+        T('posts/ a pages/: každý záznam a každá stránka jako samostatná stránka.'),
+        T('photos/: všechny fotky jako obyčejné soubory.'),
+        T('backup.json: všechno ve strojové podobě, pro obnovu nebo přenos jinam.'),
         '',
         T('Záznamů: ') + data.pocty.zaznamu + T(', v koši: ') + data.pocty.vKosi + T(', stránek: ') + data.pocty.stranek + T(', fotek: ') + data.pocty.fotekVZaloze + ' / ' + data.pocty.fotek
       ];
       if (nestazene.length) precti.push('', T('Tyto fotky se nepodařilo stáhnout, v záloze jsou jen jako odkaz:'), ...nestazene);
-      soubory.push({ jmeno: 'PRECTI-ME.txt', data: new TextEncoder().encode(precti.join('\n') + '\n') });
+      soubory.push({ jmeno: 'README.txt', data: new TextEncoder().encode(precti.join('\n') + '\n') });
 
       const zip = _makeZip(soubory);
       const stamp = new Date().toISOString().slice(0, 10);
       _stahni(zip, 'nothings-' + _zJmeno(nazevDeniku, 'denik') + '-' + stamp + '.zip');
       const mb = zip.size / 1048576;
       ukaz(T('Záloha stažena: ') + data.pocty.zaznamu + T(' záznamů, ') + data.pocty.stranek + T(' stránek, ') + data.pocty.fotekVZaloze + T(' fotek') + ' (' + (mb < 1 ? '<1' : Math.round(mb)) + ' MB)' +
-        (nestazene.length ? '. ' + nestazene.length + T(' fotek se nepodařilo stáhnout, jsou jen jako odkaz (víc v PRECTI-ME.txt).') : '.'));
+        (nestazene.length ? '. ' + nestazene.length + T(' fotek se nepodařilo stáhnout, jsou jen jako odkaz (víc v README.txt).') : '.'));
       setTimeout(() => stav.remove(), nestazene.length ? 15000 : 8000);
       return data.pocty;
     } catch (err) {
@@ -1391,7 +1428,7 @@ function App() {
       id: uid(),
       date: todayKey(),
       title: '',
-      tags: autoTagsFor(u),
+      tags: [], // me584: žádné automatické štítky (dřív „článek“, „video“…)
       notes: buildLinkCardEl(u, {}).outerHTML + '<div><br></div>',
       deleted: false,
       createdAt: Date.now(),
@@ -2218,7 +2255,7 @@ function App() {
     onSaveCredo: saveCredo,
     onOptimize: genThumbs,
     onBackup: downloadBackup,
-    onMediaRatio: canEdit ? (id, ar) => { const x = journal.find(z => z.id === id); if (x && !x.ar && ar > 0) upsertJournal({ ...x, ar: Math.round(ar * 1000) / 1000 }); } : null,
+    onMediaRatio: canEdit ? (id, ar, opravit) => { const x = journal.find(z => z.id === id); if (!x || !(ar > 0)) return; if (x.ar && !(opravit && Math.abs(x.ar - ar) / ar > 0.03)) return; upsertJournal({ ...x, ar: Math.round(ar * 1000) / 1000 }); } : null,
     user: user,
     onSignIn: signIn,
     onSignInPriprav: pripravPrihlaseni,

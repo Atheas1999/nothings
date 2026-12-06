@@ -84,6 +84,9 @@
     var d = new DOMParser().parseFromString(String(html || ''), 'text/html');
     var img = d.querySelector('img[src]');
     var src = img ? img.getAttribute('src') : '';
+    // me586: adresa článku u karty odkazu (kvůli náhradě loga snímkem stránky)
+    var lc = d.querySelector('a.linkcard[href]');
+    var odkaz = lc && img && lc.contains(img) ? lc.getAttribute('href') : '';
     // me409: náhled videa z YouTube. Velký (maxresdefault) u řady videí chybí a karta by zmizela.
     src = src.replace(/^(https:\/\/i\.ytimg\.com\/vi\/[^\/]+\/)maxresdefault\.jpg$/, '$1hqdefault.jpg');
     d.querySelectorAll('.linkcard, .ytembed, .rte-gallery, .mapembed, img, video, iframe, script, style')
@@ -95,7 +98,7 @@
     var kusy = kusyZ(d.body);
     // Pojistka: kdyby se kusy rozešly s čistým textem, karta zůstane u čistého textu.
     if (kusy.map(function (k) { return k.t; }).join('') !== text) kusy = [{ t: text, f: '', b: false, i: false }];
-    return { src: src, text: text, kusy: kusy };
+    return { src: src, text: text, kusy: kusy, odkaz: /^https?:\/\//i.test(odkaz) ? odkaz : '' };
   }
 
   // Jen prvních max znaků textu.
@@ -140,6 +143,35 @@
     if (!/^https?:\/\//i.test(u || '')) return '';
     return 'https://wsrv.nl/?url=' + encodeURIComponent(u) + '&w=' + (w || 640) + '&output=webp&q=72&we&maxage=1y';
   }
+  // me586: náhled odkazu, který je jen logem webu (og:image hlavní stránky), nahradí snímek
+  // stránky, stejně jako v deníku (me584, core.js). Logo: adresa obrázku (logo, favicon, icon),
+  // malý obrázek, nebo u hlavní stránky obrázek užší než 1,4:1.
+  function snimek(url) { return 'https://s.wordpress.com/mshots/v1/' + encodeURIComponent(url) + '?w=1200&h=675'; }
+  function hlavniStranka(url) { try { var u = new URL(url); return /^\/?(?:index\.\w+)?$/i.test(u.pathname) && !u.search; } catch (x) { return false; } }
+  function adresaLoga(src) {
+    var t = String(src || ''); try { t = decodeURIComponent(t); } catch (x) {}
+    t = t.replace(/^https?:\/\/wsrv\.nl\/\?url=/i, '').replace(/[?#&].*$/, '');
+    return /(?:^|[\/_.\-])(?:logos?|favicon|(?:apple-)?touch-icon|icons?)(?=[\/_.\-\d]|$)/i.test(t);
+  }
+  function jeLogo(src, url, w, h) {
+    if (!src || /\/mshots\//.test(src)) return false;
+    if (adresaLoga(src)) return true;
+    if (w && h && w < 300 && h < 300) return true;
+    return !!(w && h && url && hlavniStranka(url) && w / h < 1.4);
+  }
+  function naSnimek(i, url) {
+    i.removeAttribute('srcset'); i.removeAttribute('sizes');
+    i.src = snimek(url);
+  }
+  // Dokud se snímek pořizuje, mshots vrací zástupný obrázek jiného tvaru: zkusit znovu (nejvýš 4×).
+  function hlidejSnimek(i) {
+    if (!/\/mshots\//.test(i.src) || !i.naturalWidth) return;
+    if (Math.abs(i.naturalWidth / i.naturalHeight - 16 / 9) < 0.06) return;
+    var n = +(i.getAttribute('data-pokus') || 0);
+    if (n >= 4) return;
+    i.setAttribute('data-pokus', String(n + 1));
+    setTimeout(function () { if (i.isConnected) i.src = i.src.replace(/&_r=\d+$/, '') + '&_r=' + (n + 1); }, 3000 + n * 2000);
+  }
   function zamichej(a) {
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; }
     return a;
@@ -168,6 +200,7 @@
   // me281: prednost = true dá fotce fetchpriority high (první karty úvodní zdi)
   function karta(e, hned, prednost) {
     var r = rozeber(e.notes);
+    var clanek = e.cover && !e._odkaz ? '' : (r.odkaz || e._odkaz || '');
     var foto = nahled(e.cover || e.thumb || r.src || (e.article && e.article.image) || '');
     var nazev = String(e.title || '').trim();
     // me221: z paměti záložky přijde záznam bez poznámky, text si nese v _text
@@ -193,13 +226,19 @@
       if (prednost) i.setAttribute('fetchpriority', 'high');
       // Dokud fotka není stažená, drží karta místo a fotka pak jemně naběhne.
       i.className = 'k-ceka';
-      i.addEventListener('load', function () { i.className = ''; });
+      i.addEventListener('load', function () {
+        i.className = '';
+        if (!clanek) return;
+        if (/\/mshots\//.test(i.src)) hlidejSnimek(i);
+        else if (jeLogo(zdroj, clanek, i.naturalWidth, i.naturalHeight)) naSnimek(i, clanek);
+      });
       i.addEventListener('error', function () { k._vadna = true; k.remove(); });
       // me246: telefon (dva úzké sloupce) a běžný monitor si vezmou menší fotku, 640 px zůstává pro ostré displeje
       var zdroj = e.cover || e.thumb || r.src || (e.article && e.article.image) || '';
       i.sizes = '(min-width: 1000px) 400px, 48vw';
       i.srcset = nahled(zdroj, 400) + ' 400w, ' + foto + ' 640w';
       i.src = foto;
+      if (clanek && adresaLoga(zdroj)) naSnimek(i, clanek);
       k.appendChild(i);
       if (sTextem) k.className += ' k-s-textem';
       // me146: z textu se na zdi ukáže jen fotka, značka v rohu říká, že uvnitř je i text
@@ -561,7 +600,7 @@
   // me258: v paměti jsou i jména deníků (jmena) a při každém použití se ověří, že souhlas pořád platí.
   // Dřív se deník, jehož majitel ukazování právě vypnul, ukazoval z paměti ještě až 10 minut.
   // me418: nothings-vyrez-6, paměť nese i písmo textu (_kusy). Starší paměť bez písma se nepoužije.
-  var PAMET = 'nothings-vyrez-6', PLATI = 10 * 60 * 1000;
+  var PAMET = 'nothings-vyrez-7', PLATI = 10 * 60 * 1000;
   function zPameti(volby) {
     try {
       var p = JSON.parse(sessionStorage.getItem(PAMET) || 'null');
@@ -583,7 +622,8 @@
           var ks = rz ? zkrat(rz.kusy, 900) : (platneKusy(e._kusy) || []);
           return { id: e.id, title: e.title || '', date: e.date, createdAt: e.createdAt || 0, hl: e.hl || '',
             cover: e.cover || e.thumb || (rz ? rz.src : '') || '', _adresa: e._adresa, _popisek: e._popisek,
-            _text: txt, _kusy: ks, _kartyText: !!e._kartyText };
+            _text: txt, _kusy: ks, _kartyText: !!e._kartyText,
+            _odkaz: rz ? (e.cover ? '' : rz.odkaz) : (e._odkaz || '') };
         }) }));
     } catch (e) {}
   }

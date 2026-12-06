@@ -216,7 +216,13 @@ window.NOTHINGS_TEXTY = {
     text: [
       "What changed in Nothings, in plain words. Newest first.",
       "",
+      "## 6 December 2026",
+      "- Better: link previews are more reliable. Titles keep their accents and apostrophes, the site name is no longer stuck to the end of the title, and many more pages now give a picture and a short description, including older Czech sites and shops that used to show only a bare address.",
+      "- Better: a link you add no longer gets a tag on its own. Tags are only the ones you choose.",
+      "",
       "## 5 December 2026",
+      "- Better: links between your posts and pages now work inside your backup too, even without internet, so a note that says \"see last summer\" still takes you there. The files inside have plain English names: posts, pages and photos.",
+      "- New: want to see a backup before you make one? On the Settings and safety page of Features you can download a sample from a made-up journal and open it in your browser, even offline.",
       "- Better: the Features page is short now, with four parts: Posts, What changed, Pages, and Settings and safety. Each one has its own page that explains it in more detail, from how your wall is ordered to the page editor and the PIN lock.",
       "- New: pages can show your posts as cards. In the page editor, add Posts and click the ones you want, in the order you want them. A collection can also be kept only on pages, so a few team members or services do not show up in your journal.",
       "- New: your journal can link to your profiles elsewhere. Add your Mastodon address in Settings, put your journal's address on your Mastodon profile, and Mastodon shows it there as verified. Every journal also has an RSS link at the bottom now.",
