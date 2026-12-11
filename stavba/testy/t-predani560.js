@@ -32,6 +32,10 @@ const zavolej = (tok, puvod = 'https://nothings.me', metoda = 'POST') => fn.hand
   ok('custom token: aud identitytoolkit, iss = servisní účet', /IdentityToolkit$/.test(obsah.aud) && obsah.iss === 'sa@nothings-me.iam.gserviceaccount.com' && obsah.sub === obsah.iss);
   ok('custom token: platnost 5 minut', obsah.exp - obsah.iat === 300);
   ok('custom token: podpis klíčem servisního účtu', crypto.verify('RSA-SHA256', Buffer.from(h + '.' + o), sa.publicKey, Buffer.from(p.replace(/-/g, '+').replace(/_/g, '/'), 'base64')));
+  // me587: přihlášený z dřívějška (auth_time před 3 dny) není čerstvý, právě přihlášený ano
+  ok('z dřívějška: claims.cerstve = false', obsah.claims && obsah.claims.cerstve === false);
+  const cer = JSON.parse(Buffer.from(JSON.parse((await zavolej(idToken({ auth_time: s - 30 }))).body).token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64'));
+  ok('právě přihlášený: claims.cerstve = true', cer.claims && cer.claims.cerstve === true);
   ok('CORS jen pro nothings.me', r.headers['Access-Control-Allow-Origin'] === 'https://nothings.me');
   ok('cizí původ -> 403', (await zavolej(idToken({}), 'https://zlo.example')).statusCode === 403);
   ok('podvrh z deníku (subdoména) -> 403', (await zavolej(idToken({}), 'https://mallory.nothings.me')).statusCode === 403);

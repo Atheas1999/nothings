@@ -17,7 +17,8 @@ nothings.me is a personal journal service, currently in beta. Each journal lives
 - [Home](https://nothings.me/): what nothings.me is, in one page
 - [Features](https://nothings.me/features): everything a journal can do, in plain words
   - [Posts](https://nothings.me/features/posts): what a post can be, writing, how the wall is ordered, finding things again
-  - [What changed](https://nothings.me/features/changes): a page of short notes from your life in six kinds
+  - [Log](https://nothings.me/features/log): a page of short notes by day, in tabs you name yourself
+  - [Now](https://nothings.me/features/now): one page about what you are up to these days, in groups, with lines that show how long they have been going on
   - [Pages](https://nothings.me/features/pages): pages of your own, the page editor, menu and footer, a list of pages, one overview
   - [Settings and safety](https://nothings.me/features/settings): settings, signing in, the PIN lock, backups, the shared wall, leaving
 - [Pricing](https://nothings.me/pricing): free to start, plans for more room after the beta

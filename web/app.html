@@ -700,7 +700,7 @@
     .about-body h3 { margin: 2em 0 .5em; font-family: 'Spectral', Georgia, serif; font-size: 21px; font-weight: 500; line-height: 1.25; }
     .about-body h4 { margin: 1.6em 0 .4em; font-size: 16px; font-weight: 700; }
     .about-body ul, .about-body ol { margin: 0 0 1.2em; padding-left: 1.9rem; list-style-position: outside; }
-    .about-body li { margin: 0 0 .7em; }
+    .about-body li { margin: 0 0 .25em; } /* me604: dřív .7em, odkazy byly daleko od sebe */
     .about-body li > strong:first-child { font-size: 1.05em; }
     .about-body code { padding: .12em .4em; border: 1px solid var(--line); border-radius: 6px;
       background: var(--mym-card, #fefbf4); font-family: 'Space Mono', ui-monospace, 'SF Mono', Menlo, monospace;
@@ -748,7 +748,7 @@
     .about-editor p, .about-editor div { margin: 0 0 1.2em; }
     .about-editor p:last-child, .about-editor div:last-child { margin-bottom: 0; }
     .about-editor ul, .about-editor ol { margin: 0 0 1.2em; padding-left: 1.9rem; list-style-position: outside; }
-    .about-editor li { margin: 0 0 .7em; }
+    .about-editor li { margin: 0 0 .25em; } /* me604 */
     .about-editor h3 { margin: 2em 0 .5em; font-family: 'Spectral', Georgia, serif; font-size: 21px; font-weight: 500; line-height: 1.25; }
     .about-editor blockquote { margin: 2em 0; padding-left: 1.2rem; border-left: 2px solid var(--accent); font-family: 'Spectral', Georgia, serif; font-size: 1.2em; font-style: italic; }
     .about-editor code { padding: .12em .4em; border: 1px solid var(--line); border-radius: 6px;
@@ -801,7 +801,6 @@
     .mym-prev-rich li { margin: .12em 0; }
     .mym-prev-rich h1 { font-size: 1em; font-weight: 700; }
     .mym-prev-rich a { color: var(--accent); }
-    .mym-prev-rich a.jlink::before { content: '↗ '; opacity: .7; }
     .mym-foot { margin-top: .85rem; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
     .mym-chip { font-size: 11px; font-weight: 600; letter-spacing: .01em; color: var(--faint); background: var(--hover); border-radius: 999px; padding: 3px 10px; }
     .mym-chip-btn { cursor: pointer; transition: filter .15s, box-shadow .15s, opacity .15s; }
@@ -936,6 +935,21 @@
     .pk-pozn { font-size: 12px; color: var(--faint); margin: 1rem 0 0; }
     .pk .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     @media (max-width: 639px) { .pk { margin: 1rem 0 2rem; padding: 1.4rem 1.1rem 1.1rem; } .pk-nadpis { font-size: 22px; } }
+    /* me624: ukázky pro majitele prázdného deníku */
+    .uk-zed { max-width: 860px; margin: -1.5rem auto 3rem; }
+    .uk-popis { text-align: center; font-size: 13px; color: var(--faint, #a09482); margin: 0 0 14px; }
+    .uk-karty { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; opacity: .55; pointer-events: none; user-select: none; }
+    .uk-karta { background: var(--mym-card, #fffdf9); border: 1px dashed #d9cdb8; border-radius: 12px; padding: 16px; font-size: 14px; line-height: 1.5; color: var(--ink); }
+    .uk-karta p { margin: 0; }
+    .uk-karta .uk-nadpis { font-family: 'Spectral', Georgia, serif; font-size: 18px; line-height: 1.3; margin-bottom: 6px; }
+    .uk-foto { padding: 0; overflow: hidden; }
+    .uk-foto .uk-obr { height: 130px; }
+    .uk-foto p { padding: 10px 16px 14px; }
+    .uk-odkaz .uk-domena { font-family: 'Courier New', monospace; font-size: 12px; color: var(--faint, #a09482); margin-bottom: 4px; }
+    @media (max-width: 639px) { .uk-zed { margin: -1rem 0 2rem; } .uk-karty { grid-template-columns: 1fr; gap: 10px; } .uk-foto .uk-obr { height: 150px; } }
+    .mym-credo-ukazka { display: block; margin: 0 auto; background: none; border: 0; cursor: pointer; opacity: .42; font: inherit; color: inherit; text-align: center; }
+    .mym-credo-ukazka:hover { opacity: .7; }
+    .mym-credo-ukazka-pozn { display: block; margin-top: 8px; font-family: 'Satoshi', sans-serif; font-size: 13px; font-weight: 400; letter-spacing: 0; }
     /* me392: „Načítám záznamy…“ až po chvíli; když data přijdou rychle, nic neposkočí (CLS) */
     .mym-nacitam { animation: nz-nacitam-pozde 0s linear .9s both; }
     @keyframes nz-nacitam-pozde { from { visibility: hidden; } to { visibility: visible; } }
@@ -1060,7 +1074,6 @@
     /* Journal editor: lišta + psaní jako jedna ohraničená karta (oddělená od nadpisu) */
     /* propojení poznámek [[...]] */
     .rte a.jlink, .taskhtml a.jlink { color: var(--accent); font-weight: 600; text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); cursor: pointer; padding: 0 1px; }
-    .rte a.jlink::before, .taskhtml a.jlink::before { content: '↗ '; font-size: .82em; opacity: .7; }
     .rte a.jlink:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; }
     .jlink-menu { position: fixed; z-index: var(--z-dialog); min-width: 200px; max-width: 320px; background: var(--mym-card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px -12px rgba(0,0,0,.4); padding: .3rem; overflow: hidden; }
     .jlink-opt { display: block; width: 100%; text-align: left; padding: .5rem .65rem; border-radius: 8px; font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1234,7 +1247,8 @@
        Místo toho dáme přepínač jazyka úplně doprava: tam je přišpendlený
        ke kraji a nepohne se, ať se popisky mění jak chtějí. */
     .mym-jazyk { order: 99; }
-    @media (max-width: 880px) { .about-page .mym-brandlink { display: none !important; } }
+    /* me601: the logo on the left stays between 640 and 880 px too, like on the journal home. Hiding it
+       left the three-column header with two items, so the name and Pages slid off centre. */
     @media (max-width: 560px) {
       .about-page .mym-head-in { grid-template-columns: auto minmax(0,1fr) !important; }
       .about-page .mym-brandlink { display: none !important; }
@@ -1371,6 +1385,9 @@
     @media (max-width: 639px) {
       .mym-credo-block.ma-citat, .mym-credo-block.je-uprava { display: block !important; }
       .mym-credo-block.ma-citat:not(.je-uprava) button { display: none !important; }
+      /* me624: ukázka citátu pro majitele bez citátu i na telefonu */
+      .mym-credo-block.ma-ukazku { display: block !important; }
+      .mym-credo-block.ma-ukazku .mym-credo-ukazka { display: block !important; }
     }
     .mym-body { padding-top: 1rem; padding-bottom: .85rem; }
     .mym-foot { margin-top: .5rem; }
@@ -1722,6 +1739,11 @@
     .jrn-foot-tags input.jrn-kolvstup { width: 7rem; }
     .jrn-kolchip { display: inline-flex; align-items: center; gap: .35rem; height: 28px; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer; max-width: 100%; }
     .jrn-kolchip:hover { opacity: .8; }
+    /* me599: per-post switch for the shared feed (only with Settings → Which posts: Only chosen) */
+    .jrn-feedchip { display: inline-flex; align-items: center; height: 28px; padding: 0 .6rem; border: 1px dashed var(--line); border-radius: 6px; background: transparent; color: var(--faint); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: color .12s, border-color .12s, background .12s; }
+    .jrn-feedchip:hover { color: var(--ink); border-color: var(--faint); }
+    .jrn-feedchip.on { border-style: solid; border-color: var(--accent); color: var(--accent); }
+    .jrn-feedchip.on:hover { background: var(--hover); }
     .jrn-kolchip .jrn-kolnazev { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14em; }
     .jrn-kolsug .jrn-kolnova { color: var(--accent); font-weight: 600; }
     /* Našeptávač se v patičce otevírá nahoru: rámeček editoru má overflow: hidden a dolů by se uřízl. */
@@ -2122,6 +2144,10 @@
     .jrn-koncept-tl:hover { background: var(--hover); color: var(--ink); }
     .jrn-koncept { margin-left: .7rem; font-size: 13px; color: var(--faint); font-style: italic; }
     .mym-card[data-koncept] { opacity: .78; }
+    /* me599: small dot top right = this post goes to nothings.me (owner only); gives way to pin and bin on hover */
+    .mym-card[data-nanothings]::after { content: ''; position: absolute; top: 12px; right: 12px; z-index: 3; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px rgba(255,253,249,.94); pointer-events: none; transition: opacity .15s; }
+    @media (hover: hover) { .mym-card[data-nanothings]:hover::after { opacity: 0; } }
+    .mym-card[data-nanothings]:has(.mym-selbox)::after { display: none; }
     .mym-card[data-koncept]::after { content: attr(data-koncept); position: absolute; top: 8px; left: 8px; z-index: 3; padding: 2px 9px; border-radius: 999px; background: rgba(255,253,249,.94); color: #7b6d5a; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; pointer-events: none; }
     .jrn-zpet:focus-visible, .jrn-ikona:focus-visible, .jrn-ulozit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     /* datum nad názvem: vypadá jako text, klepnutím se změní */
@@ -2844,16 +2870,17 @@
     .zm-stranka .z-filtr button:focus-visible { outline: 2px solid #7a5230; outline-offset: 2px; border-radius: 3px; }
     .zm-stranka .f-sekce-vse { margin-top: clamp(20px, 3vw, 32px); background: #fffdf9; border: 1px solid #ede6d8; border-radius: 18px; box-shadow: 0 1px 2px rgba(58,47,36,.035); padding: 0 clamp(20px, 5vw, 60px); }
     .zm-stranka .z-filtr + .f-sekce-vse { margin-top: 14px; }
-    .zm-stranka .f-sekce { padding: clamp(28px, 4.2vw, 48px) 0; border-top: 1px solid #ede6d8; }
+    /* me617: What changed and Pages are lists read at a glance: smaller dates, tighter days (Features keeps the big headings). */
+    .zm-stranka .f-sekce { padding: clamp(18px, 2.6vw, 28px) 0; border-top: 1px solid #ede6d8; }
     .zm-stranka .f-sekce.prvni { border-top: 0; }
-    .zm-stranka .f-sekce h2 { margin: 0; font-family: 'Spectral', Georgia, serif; font-weight: 500; font-size: clamp(27px, 3.4vw, 40px); line-height: 1.12; letter-spacing: -.015em; text-wrap: balance; color: #3a2f24; }
-    .zm-stranka .f-sekce ul { margin: 14px 0 0; padding-left: 1.4rem; list-style: disc; max-width: 38em; color: #4f4336; font-size: clamp(17px, 1.5vw, 18px); line-height: 1.8; }
+    .zm-stranka .f-sekce h2 { margin: 0; font-family: 'Spectral', Georgia, serif; font-weight: 500; font-size: clamp(20px, 2.1vw, 24px); line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; color: #3a2f24; }
+    .zm-stranka .f-sekce ul { margin: 8px 0 0; padding-left: 1.4rem; list-style: disc; max-width: 38em; color: #4f4336; font-size: clamp(17px, 1.5vw, 18px); line-height: 1.65; }
     .zm-stranka .f-sekce li { margin: 0 0 .35em; overflow-wrap: break-word; }
     .zm-stranka .z-druh { font-weight: 600; color: #3a2f24; }
     /* me516: seznam stránek (/pages): název stránky jako tučný odkaz, jako druh u změn */
     /* me523: na seznamu stránek název a pod ním popisek, bez odrážek */
     .zm-stranka .f-sekce ul.sz-seznam { padding-left: 0; list-style: none; max-width: 40em; line-height: 1.6; }
-    .zm-stranka .f-sekce h2 + ul.sz-seznam { margin-top: 22px; }
+    .zm-stranka .f-sekce h2 + ul.sz-seznam { margin-top: 14px; }
     .zm-stranka .f-sekce ul.sz-seznam:first-child { margin-top: 0; }
     .zm-stranka .sz-seznam .sz-radek { margin: 0; padding: 0 0 22px; }
     .zm-stranka .sz-seznam .sz-radek:last-child { padding-bottom: 0; }
@@ -2863,6 +2890,8 @@
     .zm-stranka .zm-pole.sz-pole-popis { margin: 8px 0 0; }
     .sz-stranka .sz-odkaz:hover { color: #7a5230; text-decoration: underline; text-underline-offset: 3px; }
     .zm-stranka .zm-prazdno { color: #7b6d5a; }
+    .zm-stranka .zm-prazdno .zm-zpet { color: #7a5230; text-decoration: none; }
+    .zm-stranka .zm-prazdno .zm-zpet:hover { text-decoration: underline; text-underline-offset: 3px; }
     /* Jen majitel: pole pro psaní. Tiché jako ostatní pole, druh se vybírá stejnou tečkou jako ve filtru. */
     .zm-stranka .zm-pole { margin: clamp(20px, 3vw, 32px) 0 0; max-width: 38em; padding: 16px 18px 10px !important; background: #fffdf9; border: 1px solid #ede6d8; border-radius: 14px; padding: 12px 14px 8px; transition: border-color .15s; }
     .zm-stranka .zm-pole:focus-within { border-color: #c9b88f; }
@@ -2876,15 +2905,175 @@
     .zm-stranka .zm-druhy button.on::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #7a5230; }
     .zm-stranka .zm-druhy button:focus-visible, .zm-stranka .zm-tl:focus-visible, .zm-stranka .zm-tl-tiche:focus-visible, .zm-stranka .zm-tuzka:focus-visible { outline: 2px solid #7a5230; outline-offset: 2px; border-radius: 6px; }
     .zm-stranka .zm-pole-akce { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+    /* ===== me620: Log (stránka se záložkami) ===== */
+    .lg-stranka .lg-radek { white-space: pre-line; }
+    /* me637: in a Log, entries of one day get the same room as lines of a Now group (me636); /changes stays tight */
+    .lg-stranka .f-sekce li.lg-radek { margin: 0 0 1em; }
+    .lg-stranka .f-sekce li.lg-radek:last-child { margin-bottom: 0; }
+    /* me638: a little more room under the date so it does not sit on the first entry */
+    .lg-stranka .f-sekce h2 + ul { margin-top: 12px; }
+    .lg-stranka .lg-den { position: relative; display: inline-flex; align-items: center; color: #b8a68c; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+    .lg-stranka .lg-den:hover, .lg-stranka .lg-den.jine { color: #7a5230; }
+    .lg-stranka .lg-den input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+    .lg-stranka .lg-den input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+    .lg-stranka .zm-druhy .lg-plus { color: #b8a68c; font-weight: 500; }
+    .lg-stranka .zm-druhy .lg-plus:hover { color: #7a5230; }
+    .lg-stranka .lg-nova-zal { width: 130px; margin: 4px 0 8px; padding: 3px 8px; border: 1px solid #e6dccb; border-radius: 7px; background: #fffdf9; font: inherit; font-size: 13.5px; color: #3a2f24; outline: none; }
+    .lg-stranka .lg-nova-zal:focus { border-color: #c9b88f; }
+    .lg-stranka .z-filtr { align-items: center; }
+    .lg-stranka .z-filtr .lg-uprav-zal { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: #b8a68c; font-weight: 500; font-size: 13.5px; }
+    .lg-stranka .z-filtr .lg-uprav-zal:hover { color: #7a5230; }
+    .lg-stranka .lg-koncept { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 6px 0 0; font-size: 14px; color: #8a7a66; }
+    @media (min-width: 900px) { .lg-stranka .lg-koncept, .lg-stranka .zm-text > .lg-zalozky-uprava { max-width: 684px !important; margin-left: auto !important; margin-right: auto !important; } }
+    .lg-stranka .lg-zalozky-uprava { margin-top: clamp(18px, 2.6vw, 26px); }
+    .lg-stranka .lg-zu-nadpis { margin: 0 0 8px; font-size: 13.5px; font-weight: 600; color: #3a2f24; }
+    .lg-stranka .lg-zu-seznam { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .lg-stranka .lg-zu-seznam li { display: flex; align-items: center; gap: 10px; }
+    .lg-stranka .lg-zalozky-uprava input { flex: 1 1 auto; min-width: 0; max-width: 260px; padding: 6px 10px; border: 1px solid #e6dccb; border-radius: 8px; background: #fffdf9; font: inherit; font-size: 14px; color: #3a2f24; outline: none; }
+    .lg-stranka .lg-zalozky-uprava input:focus { border-color: #c9b88f; }
+    .lg-stranka .lg-zu-nova { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+    /* ===== me627: Now (jmeno.nothings.me/now). Same paper, frame and type as a Log; groups are sections,
+       lines have no bullets, the age after each line is in the label typewriter face. The line colour
+       (inline, from the app) fades from #4f4336 to #7b6d5a, which stays readable on the paper. ===== */
+    .nw-stranka .f-sekce ul.nw-radky { list-style: none; padding-left: 0; margin: 10px 0 0; }
+    .nw-stranka .nw-radek { position: relative; margin: 0 0 .5em; line-height: 1.65; overflow-wrap: break-word; }
+    .nw-stranka .nw-radek:last-child { margin-bottom: 0; }
+    .nw-stranka .nw-radek .zm-odkaz { color: inherit; }
+    .nw-stranka .nw-jak-dlouho { margin-left: 8px; font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: #9a8c78; white-space: nowrap; }
+    .nw-stranka .nw-radek.je-tazeny { opacity: .5; }
+    .nw-stranka .nw-radek.je-uprava { margin: 6px 0 12px; }
+    .nw-stranka .nw-radek.je-uprava .zm-pole { margin: 0; }
+    .nw-stranka .nw-uchop { position: absolute; left: -22px; top: .45em; display: inline-flex; color: #c9b88f; cursor: grab; touch-action: none; opacity: 0; transition: opacity .15s; }
+    .nw-stranka .nw-radek:hover .nw-uchop { opacity: 1; }
+    @media (hover: none), (max-width: 639px) { .nw-stranka .nw-uchop { display: none; } }
+    .nw-stranka .nw-radek:hover .zm-tuzka { color: #7b6d5a; }
+    .nw-stranka .nw-hlava { display: flex; align-items: baseline; gap: 10px; }
+    .nw-stranka .nw-hlava > h2, .nw-stranka .nw-hlava > .zm-pole { flex: 1 1 auto; min-width: 0; }
+    .nw-stranka .nw-hlava-akce { display: inline-flex; gap: 8px; flex: 0 0 auto; }
+    .nw-stranka .nw-hlava-akce .zm-tl-tiche { min-height: 28px; color: #b8a68c; }
+    .nw-stranka .nw-hlava-akce .zm-tl-tiche:hover { color: #3a2f24; }
+    .nw-stranka .nw-hlava-akce .zm-tl-tiche:disabled { opacity: .35; cursor: default; }
+    .nw-stranka .nw-plus { margin: 10px 0 0; padding: 4px 0; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: #b8a68c; cursor: pointer; }
+    .nw-stranka .nw-plus:hover { color: #7a5230; }
+    .nw-stranka .nw-strop { margin: 10px 0 0; font-size: 13px; color: #a8998a; }
+    .nw-stranka .zm-pole.nw-pole { margin: 10px 0 0; }
+    .nw-stranka .nw-pole textarea { min-height: calc(1.6em + 4px); }
+    .nw-stranka .nw-pole-vlevo { display: flex; align-items: center; gap: 16px; }
+    .nw-stranka .nw-od { position: relative; display: inline-flex; align-items: center; font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: #9a8c78; cursor: pointer; border-bottom: 1px dotted #c9b88f; }
+    .nw-stranka .nw-od:hover { color: #7a5230; }
+    .nw-stranka .nw-od input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+    .nw-stranka .nw-od input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+    .nw-stranka .nw-hotovo { color: #7a5230; }
+    .nw-stranka .nw-nova-co { margin: 0 0 8px; font-size: 14.5px; font-weight: 600; color: #7b6d5a; }
+    .nw-stranka .nw-navrhy { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+    .nw-stranka .nw-navrhy button { padding: 4px 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: #7a5230; cursor: pointer; }
+    .nw-stranka .nw-navrhy button:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .nw-stranka .nw-navrhy .nw-vlastni { color: #8a7a66; }
+    .nw-stranka .nw-vlastni-pole { width: 150px; padding: 3px 8px; border: 1px solid #e6dccb; border-radius: 7px; background: #fffdf9; font: inherit; font-size: 14px; color: #3a2f24; outline: none; }
+    .nw-stranka .nw-vlastni-pole:focus { border-color: #c9b88f; }
+    .nw-stranka .zm-uvod.nw-uvod-prazdny { color: #a8998a; }
+    .nw-stranka .nw-log-volba { margin: 24px 0 0; font-size: 13.5px; color: #8a7a66; }
+    .nw-stranka .nw-log-volba select { margin-left: 4px; padding: 2px 6px; border: 1px solid #e6dccb; border-radius: 7px; background: #fffdf9; font: inherit; color: #3a2f24; }
+    .nw-stranka .nw-pata { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 18px; margin: 26px 0 0; font-size: 14.5px; font-weight: 600; }
+    .nw-stranka .nw-pata a { color: #7a5230; text-decoration: none; }
+    .nw-stranka .nw-pata a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .nw-stranka .nw-pata .nw-co-je { color: #8a7a66; font-weight: 500; }
+    /* me631: the page list (/pages) looks like Now: every page is its own section with a line above it,
+       the name in Spectral like a group heading on Now, the description in the body colour under it. */
+    .sz-stranka .f-sekce ul.sz-seznam { margin: 0; }
+    .sz-stranka .f-sekce h2 + ul.sz-seznam { margin-top: 6px; }
+    .sz-stranka .sz-seznam .sz-radek { padding: clamp(18px, 2.6vw, 28px) 0; border-top: 1px solid #ede6d8; }
+    .sz-stranka .sz-seznam .sz-radek:first-child { border-top: 0; padding-top: 0; }
+    .sz-stranka .sz-seznam .sz-radek:last-child { padding-bottom: 0; }
+    .sz-stranka .sz-odkaz { display: inline-block; font-family: 'Spectral', Georgia, serif; font-weight: 500; font-size: clamp(20px, 2.1vw, 24px); line-height: 1.2; letter-spacing: -.01em; color: #3a2f24; text-decoration: none; }
+    .sz-stranka .sz-odkaz:hover { color: #7a5230; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+    .sz-stranka .sz-popis { margin: 8px 0 0; font-size: clamp(17px, 1.5vw, 18px); line-height: 1.65; color: #4f4336; }
+    .sz-stranka .f-sekce.prvni:not(:has(h2)) { padding-top: clamp(28px, 4vw, 44px); }
+    .sz-stranka .f-sekce:last-child { padding-bottom: clamp(28px, 4vw, 44px); }
+    /* me635: with groups, the group name is a quiet typewriter label above its pages, so it is not mistaken for a page */
+    .sz-stranka .f-sekce > h2, .sz-stranka .f-sekce > h2.sz-skupina-nadpis { margin: 0 0 18px; font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; font-weight: 400; letter-spacing: 0; color: #9a8c78; display: flex; align-items: center; gap: 10px; }
+    .sz-stranka .f-sekce > h2 + ul.sz-seznam { margin-top: 0; }
+    .sz-stranka .sz-pole-skupina textarea { font-family: 'Courier Prime', 'Courier New', monospace !important; font-size: 14px !important; font-weight: 400 !important; }
+    /* me636: more room between the lines of a group (the shared .f-sekce li rule kept them at .35em) */
+    .nw-stranka .f-sekce li.nw-radek { margin: 0 0 1em; }
+    .nw-stranka .f-sekce li.nw-radek:last-child { margin-bottom: 0; }
+    /* me629: the Log choice is quiet text with a small arrow, no box and no glow (the box looked odd on hover and focus) */
+    .nw-stranka .zm-text > .nw-log-volba select { height: auto; padding: 2px 18px 2px 0; border: 0; border-bottom: 1px dotted #c9b88f; border-radius: 0; background-color: transparent; background-position: right 2px center; color: #7a5230; font-weight: 600; box-shadow: none; }
+    .nw-stranka .zm-text > .nw-log-volba select:hover, .nw-stranka .zm-text > .nw-log-volba select:focus, .nw-stranka .zm-text > .nw-log-volba select:focus-visible { border-color: transparent; border-bottom-color: #7a5230; box-shadow: none; outline: none; }
+    /* me629: links right in the text field (Log and Now). The mirror behind the transparent textarea has the same
+       font, padding and wrapping, its text is invisible and only the underline of linked words shows through. */
+    .zm-stranka .zm-zrc-obal { position: relative; }
+    .zm-stranka .zm-zrcadlo { position: absolute; inset: 0; margin: 0; padding: 2px 0; font: inherit; font-size: 17px; line-height: 1.6; color: transparent; white-space: pre-wrap; overflow-wrap: break-word; word-wrap: break-word; pointer-events: none; overflow: hidden; }
+    .zm-stranka .zm-zrcadlo u { text-decoration: underline; text-decoration-color: #b08a5e; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+    .zm-stranka .zm-zrc-obal textarea { position: relative; z-index: 1; white-space: pre-wrap; overflow-wrap: break-word; }
+    /* me628: polish after the first live look. Selectors carry .zm-text / .zm-pole so they beat the shared page rules. */
+    .nw-stranka .zm-text > p.nw-pata { margin: 28px 0 0; }
+    .nw-stranka .zm-text > .nw-log-volba { margin: 28px 0 0; padding-top: 14px; border-top: 1px solid #ede6d8; }
+    .nw-stranka .zm-text > .nw-log-volba + p.nw-pata { margin-top: 14px; }
+    .nw-stranka .nw-log-volba label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .nw-stranka .nw-log-volba select { -webkit-appearance: none; appearance: none; height: 30px; margin: 0; padding: 0 28px 0 10px; border: 1px solid #e6dccb; border-radius: 8px; outline: none; box-shadow: none;
+      background: #fffdf9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a7a66' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+      font: inherit; font-size: 13.5px; font-weight: 500; color: #3a2f24; cursor: pointer; transition: border-color .15s; }
+    .nw-stranka .nw-log-volba select:hover { border-color: #d6c8ae; }
+    .nw-stranka .nw-log-volba select:focus { outline: none; border-color: #c9b88f; }
+    .nw-stranka .nw-log-volba select:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(201,184,143,.25); border-color: #c9b88f; }
+    /* renaming a group: one line in the same serif and size as the group heading, no tall box */
+    .nw-stranka .nw-hlava > .zm-pole.sz-pole-skupina { margin: 0; padding: 6px 12px 6px !important; border-radius: 10px; }
+    .nw-stranka .zm-pole.sz-pole-skupina textarea { min-height: 0; height: auto; padding: 0; font-family: 'Spectral', Georgia, serif; font-weight: 500; font-size: clamp(20px, 2.1vw, 24px); line-height: 1.25; letter-spacing: -.01em; }
+    .nw-stranka .sz-pole-skupina .zm-pole-dole { margin-top: 2px; }
+    .nw-stranka .sz-pole-skupina .zm-pole-dole > button.zm-tl-tiche:first-child { display: none; }
+    .nw-stranka .zm-pole.zm-pole-uvod { margin: 0 0 1.2em; }
+    .nw-stranka .zm-pole.zm-pole-uvod textarea { min-height: calc(1.6em + 4px); }
+    /* the line field: one line high until it wraps; the start date and link sit quietly on the left */
+    .nw-stranka .zm-pole.nw-pole { padding: 12px 16px 8px !important; }
+    .nw-stranka .zm-pole.nw-pole textarea { min-height: calc(1.6em + 4px); }
+    .nw-stranka .nw-pole .zm-pole-dole { margin-top: 4px; }
+    .nw-stranka .nw-skupina > .zm-pole.nw-pole { margin-top: 12px; }
+    .nw-stranka .nw-hlava-akce { align-self: center; }
+    .nw-stranka .nw-vlastni-pole { height: 30px; }
+    @media (min-width: 900px) { .nw-stranka .lg-koncept, .nw-stranka .zm-text > .nw-log-volba, .nw-stranka .zm-text > .nw-pata, .nw-stranka .zm-text > .zm-chyba { max-width: 684px !important; margin-left: auto !important; margin-right: auto !important; } }
+    .pgs-nove { display: flex; align-items: center; gap: 14px; flex: 0 0 auto; }
+    .pgs-nove .pgs-nova-log { background: none; color: var(--accent); padding: 0 .2rem; }
+    .pgs-nove .pgs-nova-log:hover { filter: none; text-decoration: underline; text-underline-offset: 3px; }
     .zm-stranka .zm-zbyva { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: #9a8a74; }
     .zm-stranka .zm-zbyva.malo { color: #7a5230; }
-    .zm-stranka .zm-tl { min-height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: #3a2f24; color: #fffdf9; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background .15s, opacity .15s; }
-    .zm-stranka .zm-tl:hover { background: #1f1912; }
-    .zm-stranka .zm-tl:disabled { opacity: .35; cursor: default; background: #3a2f24; }
+    /* me628: the main action (Save, Post, Publish) on Log, Now and the page list is a quiet brown word, not a dark button */
+    .zm-stranka .zm-tl { min-height: 34px; padding: 0 2px; border: 0; border-radius: 6px; background: none; color: #7a5230; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: color .15s, opacity .15s; }
+    .zm-stranka .zm-tl:hover { color: #3a2f24; text-decoration: underline; text-underline-offset: 3px; }
+    .zm-stranka .zm-tl:disabled { opacity: .4; cursor: default; color: #7a5230; text-decoration: none; }
     .zm-stranka .zm-tl-tiche { min-height: 34px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: #8a7a66; cursor: pointer; transition: color .15s; }
     .zm-stranka .zm-tl-tiche:hover { color: #3a2f24; }
     .zm-stranka .zm-tl-tiche.pozor { color: #a3402d; }
     .zm-stranka .zm-chyba { margin: 4px 0 4px; font-size: 13.5px; color: #a3402d; }
+    /* me589: odkazy na slovech v zápisech (stejně jako na nothings.me/changes) */
+    .zm-stranka .zm-odkaz { color: #7a5230; text-decoration: underline; text-decoration-color: #dccdb2; text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-color .15s; }
+    .zm-stranka .zm-odkaz:hover { text-decoration-color: #7a5230; }
+    .zm-stranka .zm-odkaz:focus-visible { outline: 2px solid #7a5230; outline-offset: 2px; border-radius: 3px; }
+    .zm-stranka .zm-sip { margin-left: .1em; font-size: .85em; color: #a8977c; }
+    .zm-stranka .zm-tl-odkaz { display: inline-flex; align-items: center; gap: 5px; }
+    .zm-stranka .zm-tl-odkaz:disabled { opacity: .4; cursor: default; }
+    .zm-stranka .zm-napoveda { margin: 6px 0 0; font-size: 13.5px; color: #7b6d5a; }
+    .zm-stranka .zm-odkazy { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13.5px; color: #7b6d5a; }
+    .zm-stranka .zm-odkazy li { display: flex; align-items: baseline; gap: 4px; margin: 2px 0; padding: 0; }
+    .zm-stranka .zm-odkazy li::before { content: none; }
+    .zm-stranka .zm-odkazy-slova { color: #3a2f24; }
+    .zm-stranka .zm-odkazy-kam { color: #7a5230; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .zm-stranka .zm-odkazy-pryc { margin-left: 2px; padding: 0 6px; border: 0; background: none; font: inherit; font-size: 16px; line-height: 1; color: #a8998a; cursor: pointer; }
+    .zm-stranka .zm-odkazy-pryc:hover { color: #a3402d; }
+    .zm-stranka .zm-vyber { margin: 10px 0 2px; padding: 10px 12px 4px; background: #f8f3ea; border-radius: 10px; }
+    .zm-stranka .zm-vyber-co { margin: 0 0 6px; font-size: 13.5px; color: #7b6d5a; }
+    .zm-stranka .zm-vyber-co b { font-weight: 600; color: #3a2f24; }
+    .zm-stranka .zm-vyber-pole { display: block; width: 100%; box-sizing: border-box; margin: 0; padding: 8px 10px; border: 1px solid #e3d8c4; border-radius: 8px; background: #fffdf9; font: inherit; font-size: 16px; color: #3a2f24; outline: none; }
+    .zm-stranka .zm-vyber-pole:focus { border-color: #c4b59b; }
+    .zm-stranka .zm-vyber-seznam { list-style: none; margin: 6px 0 0; padding: 0; }
+    .zm-stranka .zm-vyber-seznam li { margin: 0; padding: 0; }
+    .zm-stranka .zm-vyber-seznam li::before { content: none; }
+    .zm-stranka .zm-vyber-seznam button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; padding: 7px 4px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 14.5px; color: #3a2f24; text-align: left; cursor: pointer; }
+    .zm-stranka .zm-vyber-seznam button:hover, .zm-stranka .zm-vyber-seznam button:focus-visible { background: #efe6d6; outline: none; }
+    .zm-stranka .zm-vyber-seznam button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .zm-stranka .zm-vyber-seznam small { flex: none; font-size: 12.5px; color: #9a8a74; }
+    .zm-stranka .zm-vyber-nic { padding: 7px 4px !important; font-size: 13.5px; color: #9a8a74; }
+    .zm-stranka .zm-vyber-dole { display: flex; justify-content: flex-end; }
     /* Úprava zápisu přímo v seznamu: pole místo řádku, bez odrážky. */
     .zm-stranka .zm-radek.je-uprava { list-style: none; margin-left: -1.4rem; }
     .zm-stranka .zm-radek.je-uprava .zm-pole { margin: 6px 0 10px; }
@@ -2981,6 +3170,10 @@
     .about-editor { font-size: clamp(17px, 1.5vw, 18px); line-height: 1.8; color: #4f4336; }
     .about-editor > div:not([class]), .about-editor > div:not([class]) > div:not([class]) { margin: 0; }
     .about-editor > :first-child { margin-top: 0; }
+    /* me616: an empty line between paragraphs is half a line tall (data-pr is set by core.js, only on truly empty lines
+       away from photos, cards and dividers). Paragraphs then read as blocks with a gap, like a paragraph margin. */
+    .rte [data-pr] { line-height: .9em; }
+    .rte [data-pr] :is(font, span, b, i, u, em, strong, s, mark, small, sub, sup) { line-height: inherit; }
     /* me536: sloupec textu v editoru stránky má stejnou šířku jako na hotové stránce (stejné zalomení řádků).
        Stránka: obal 852 px, okraj 24 px, rámeček 1 px, vnitřní okraj clamp(20px, 5vw, 60px), od 900 px sloupec 684 px.
        Editor: list papíru má mezi okrajem a textem tolik, aby sloupec vyšel stejně (nadpis stránky jde s ním). */
@@ -3010,21 +3203,33 @@
       .pz-nastroje > select option:active { background: #e9dfcd; color: var(--accent); }
       .pz-nastroje > select option[value="Spectral"] { font-size: 15.5px; }
     }
+    /* me602: návrat z příspěvku na stránku, ze které se otevřel (karty na stránce) */
+    .jrn-zpet.jrn-zpet-stranka { max-width: min(46vw, 320px); }
+    .jrn-zpet-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+    .pd-zpet-radek { width: 100%; max-width: 720px; margin: 0 auto; padding: 1rem 1.25rem 0; box-sizing: border-box; }
+    .pd-zpet { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; margin-left: -.5rem; padding: 6px .6rem 6px .5rem; border: 0; border-radius: 10px; background: none; color: var(--faint); font: 500 14px/1.3 'Satoshi', 'Schibsted Grotesk', system-ui, sans-serif; cursor: pointer; transition: background .12s, color .12s; }
+    .pd-zpet:hover { background: var(--hover); color: var(--accent); }
+    .pd-zpet:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .pd-zpet span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    @media (max-width: 639px) { .jrn-koncept-tl { padding: 0 .55rem; } }
+    /* me607: tři tlačítka u náhledu odkazu se na telefonu zalomí pod sebe, text v nich ne */
+    .jrn-media-custom { white-space: nowrap; }
+    @media (max-width: 639px) { .jrn-media-head { flex-wrap: wrap; row-gap: 8px; } .jrn-media-head > .flex { flex-wrap: wrap; } }
 </style>
 </head>
 <body class="text-ink antialiased">
   <div id="root"></div>
 
   <script defer src="/js/config.js?v=20261120me403"></script>
-  <script defer src="/js/jazyk.js?v=20261205me581"></script>
+  <script defer src="/js/jazyk.js?v=20261211me629"></script>
   <script defer src="/js/security.js?v=20261205me572"></script>
-  <script defer src="/js/zamek.js?v=20261205me562"></script>
-  <script defer src="/js/core.js?v=20261206me585"></script>
+  <script defer src="/js/zamek.js?v=20261206me587"></script>
+  <script defer src="/js/core.js?v=20261211me633"></script>
   <script defer src="/js/emoji.js?v=20261120me403"></script>
-  <script defer src="/js/components.js?v=20261205me572"></script>
-  <script defer src="/js/gallery.js?v=20261206me585"></script>
-  <script defer src="/js/zmeny.js?v=20261205me552"></script>
-  <script defer src="/js/app.js?v=20261206me585"></script>
+  <script defer src="/js/components.js?v=20261211me627"></script>
+  <script defer src="/js/gallery.js?v=20261211me635"></script>
+  <script defer src="/js/zmeny.js?v=20261211me635"></script>
+  <script defer src="/js/app.js?v=20261211me627"></script>
   <script defer src="/js/instalace.js?v=20261205me562"></script>
   <script>
     // označení buildu – ať v konzoli poznáš, že běží správná verze

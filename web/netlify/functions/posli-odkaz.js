@@ -16,8 +16,10 @@
    429 moc e-mailů, 503 nenastaveno (stránka pak použije e-mail od Firebase).
 
    Brzdy (dokumenty limity-emailu/*, zapisuje jen servisní účet, pravidla je
-   klientům nepouští): na jednu adresu 5 e-mailů za hodinu, z jedné IP 15 za hodinu,
-   celkem 90 za den (Resend zdarma dovolí 100 denně).
+   klientům nepouští): na jednu adresu 5 e-mailů za hodinu a 10 za den, z jedné IP
+   15 za hodinu, celkem 90 za den (Resend zdarma dovolí 100 denně). me587: zápis
+   počítadla s podmínkou (souběžné požadavky neprojdou), vyčerpaný denní strop vrací
+   503 (stránka pošle e-mail přes Firebase), volat jde jen přímo na nothings.me.
 
    Proměnné prostředí v Netlify:
      FIREBASE_SA_JSON    klíč servisního účtu (stejný jako u ostatních funkcí)
@@ -36,6 +38,10 @@ const PUVODY = ['https://nothings.me', 'https://www.nothings.me'];
 const TVAR_EMAILU = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
 const HODINA = 3600 * 1000;
 const LIMIT_EMAIL = 5, LIMIT_IP = 15, LIMIT_DEN = 90;
+const LIMIT_EMAIL_DEN = 10; // me587: one address at most 10 e-mails a day
+// me587: only nothings.me itself. Through a journal's address the request comes via the
+// Cloudflare Worker (X-Forwarded-Host = jmeno.nothings.me) and Netlify would see Cloudflare's IP.
+const HOSTY = ['nothings.me', 'www.nothings.me'];
 
 const odpoved = (statusCode, data, puvod) => ({
   statusCode,
@@ -68,24 +74,38 @@ async function token(f) {
 
 // ---------- brzdy ----------
 const hash = s => crypto.createHash('sha256').update(String(s)).digest('hex').slice(0, 32);
+// me587: the counter is written only if nobody changed it since it was read
+// (currentDocument precondition). Before, several requests at once all read the same
+// state and all got through. A conflict means: read again (at most 5 times), then refuse.
 async function zapocitej(f, id, limit, okno, ted) {
   const cesta = FS + '/limity-emailu/' + id;
-  const H = { Authorization: 'Bearer ' + await token(f) };
-  const r = await f(cesta, { headers: H });
-  let casy = [];
-  if (r.ok) {
-    const d = await r.json();
-    const v = (((d.fields || {}).casy || {}).arrayValue || {}).values || [];
-    casy = v.map(x => Number(x.integerValue)).filter(n => n > ted - okno);
-  } else if (r.status !== 404) throw new Error('limit cteni ' + r.status);
-  if (casy.length >= limit) return false;
-  casy.push(ted);
-  const w = await f(cesta + '?updateMask.fieldPaths=casy', {
-    method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json' }, H),
-    body: JSON.stringify({ fields: { casy: { arrayValue: { values: casy.slice(-(limit + 5)).map(n => ({ integerValue: String(n) })) } } } })
-  });
-  if (!w.ok) throw new Error('limit zapis ' + w.status);
-  return true;
+  for (let pokus = 0; pokus < 5; pokus++) {
+    const H = { Authorization: 'Bearer ' + await token(f) };
+    const r = await f(cesta, { headers: H });
+    let casy = [], zmeneno = '';
+    if (r.ok) {
+      const d = await r.json();
+      zmeneno = String(d.updateTime || '');
+      const v = (((d.fields || {}).casy || {}).arrayValue || {}).values || [];
+      casy = v.map(x => Number(x.integerValue)).filter(n => n > ted - okno);
+    } else if (r.status !== 404) throw new Error('limit cteni ' + r.status);
+    if (casy.length >= limit) return false;
+    casy.push(ted);
+    const podminka = zmeneno ? '&currentDocument.updateTime=' + encodeURIComponent(zmeneno) : '&currentDocument.exists=false';
+    // vyprsi: for a TTL policy in Firestore (old counters can then disappear on their own)
+    const w = await f(cesta + '?updateMask.fieldPaths=casy&updateMask.fieldPaths=vyprsi' + podminka, {
+      method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json' }, H),
+      body: JSON.stringify({ fields: {
+        casy: { arrayValue: { values: casy.slice(-(limit + 5)).map(n => ({ integerValue: String(n) })) } },
+        vyprsi: { timestampValue: new Date(ted + Math.max(okno, 24 * HODINA) + 24 * HODINA).toISOString() }
+      } })
+    });
+    if (w.ok) return true;
+    const telo = await w.text().catch(() => '');
+    // FAILED_PRECONDITION (changed meanwhile) or ALREADY_EXISTS (created meanwhile): try again
+    if (!(w.status === 409 || w.status === 412 || /FAILED_PRECONDITION|ALREADY_EXISTS|ABORTED/.test(telo))) throw new Error('limit zapis ' + w.status);
+  }
+  return false;
 }
 
 // ---------- odkaz od Firebase ----------
@@ -168,6 +188,8 @@ exports.handler = async (event, _ctx, f = globalThis.fetch, ted = Date.now()) =>
   const smi = PUVODY.includes(puvod) ? puvod : '';
   if (event.httpMethod !== 'POST') return odpoved(405, { error: 'method_not_allowed' });
   if (!smi) return odpoved(403, { error: 'origin' });
+  const host = String(h['x-forwarded-host'] || h['X-Forwarded-Host'] || h.host || h.Host || '').toLowerCase().split(':')[0];
+  if (host && !HOSTY.includes(host)) return odpoved(403, { error: 'host' }, smi);
   if (!process.env.RESEND_API_KEY || !process.env.FIREBASE_SA_JSON) return odpoved(503, { error: 'not_configured' }, smi);
   if (String(event.body || '').length > 2000) return odpoved(413, { error: 'too_large' }, smi);
   let d;
@@ -190,9 +212,13 @@ exports.handler = async (event, _ctx, f = globalThis.fetch, ted = Date.now()) =>
     }
     const ip = String(h['x-nf-client-connection-ip'] || h['cf-connecting-ip'] || '').slice(0, 64);
     const den = new Date(ted).toISOString().slice(0, 10).replace(/-/g, '');
-    if (!(await zapocitej(f, 'e_' + hash(email.toLowerCase()), LIMIT_EMAIL, HODINA, ted))) return odpoved(429, { error: 'too_many' }, smi);
+    const klicEmailu = hash(email.toLowerCase());
+    if (!(await zapocitej(f, 'e_' + klicEmailu, LIMIT_EMAIL, HODINA, ted))) return odpoved(429, { error: 'too_many' }, smi);
+    if (!(await zapocitej(f, 'ed_' + klicEmailu, LIMIT_EMAIL_DEN, 24 * HODINA, ted))) return odpoved(429, { error: 'too_many' }, smi);
     if (ip && !(await zapocitej(f, 'ip_' + hash(ip), LIMIT_IP, HODINA, ted))) return odpoved(429, { error: 'too_many' }, smi);
-    if (!(await zapocitej(f, 'den_' + den, LIMIT_DEN, 2 * 24 * HODINA, ted))) return odpoved(429, { error: 'quota' }, smi);
+    // me587: our own daily cap used up (maybe on purpose): 503, so the page sends the
+    // e-mail through Firebase instead of leaving everybody without sign-in links for the day.
+    if (!(await zapocitej(f, 'den_' + den, LIMIT_DEN, 2 * 24 * HODINA, ted))) return odpoved(503, { error: 'quota' }, smi);
     const druh = typ === 'prihlaseni' ? 'EMAIL_SIGNIN' : typ === 'overeni' ? 'VERIFY_EMAIL' : 'PASSWORD_RESET';
     const kod = await vytvorOdkaz(f, druh, email, WEB + '/' + stranka);
     if (!kod) return odpoved(200, { ok: true }, smi); // účet neexistuje (nové heslo): neprozrazujeme
@@ -205,3 +231,5 @@ exports.handler = async (event, _ctx, f = globalThis.fetch, ted = Date.now()) =>
   }
 };
 exports._test = { sablona, odkazNaWeb, nulujToken: () => { tokenPamet = { token: '', do: 0 }; } };
+// me587: article.js uses the same service-account access for its daily cap
+exports._token = token;

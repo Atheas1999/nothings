@@ -421,7 +421,7 @@ main{max-width:1240px}.hl{max-width:1240px}
 </main>
 
 <script src="/js/config.js?v=20261120me403"></script>
-<script src="/js/texty.js?v=20261206me585"></script>
+<script src="/js/texty.js?v=20261211me634"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
@@ -1303,6 +1303,15 @@ main{max-width:1240px}.hl{max-width:1240px}
     // existuje, je zablokovaný a smazání jde pustit znovu.
     db.doc('blokovane/' + jmeno).set({ createdAt: Date.now() }).then(function () {
       stav.blok[jmeno] = true;
+      // me620: nejdřív zápisy Logů (podkolekce logy/<id stránky>/zapisy u každé stránky)
+      return ['stranky', 'stranky-koncepty', 'stranky-kos'].reduce(function (p, k) {
+        return p.then(function () { return db.collection('denik/' + jmeno + '/' + k).get(); }).then(function (s) {
+          // me627: and lines of the Now page (nyni/<page id>/radky)
+          return s.docs.reduce(function (q, x) { return q.then(function () { return smazKolekci('denik/' + jmeno + '/logy/' + x.id + '/zapisy').then(function (n) { zaznamu += n; }); })
+            .then(function () { return smazKolekci('denik/' + jmeno + '/nyni/' + x.id + '/radky').then(function (n) { zaznamu += n; }); }); }, Promise.resolve());
+        });
+      }, Promise.resolve());
+    }).then(function () {
       return PODKOLEKCE.reduce(function (p, k) {
         return p.then(function () { return smazKolekci('denik/' + jmeno + '/' + k).then(function (n) { zaznamu += n; }); });
       }, Promise.resolve());

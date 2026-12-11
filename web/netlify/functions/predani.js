@@ -88,13 +88,15 @@ async function overIdToken(idToken, f, ted, moznosti) {
 }
 
 // ---------- custom token ----------
-function customToken(uid, ted) {
+// me587: cerstve = the person signed in on nothings.me within the last 5 minutes (auth_time),
+// not just still signed in from before. The journal clears a forgotten app lock only then.
+function customToken(uid, ted, cerstve) {
   let sa;
   try { sa = JSON.parse(process.env.FIREBASE_SA_JSON || ''); } catch (e) { sa = null; }
   if (!sa || !sa.client_email || !sa.private_key) throw new Error('chybi FIREBASE_SA_JSON');
   const s = Math.floor(ted / 1000);
   const hl = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
-  const obsah = b64u(JSON.stringify({ iss: sa.client_email, sub: sa.client_email, aud: AUD_CUSTOM, iat: s, exp: s + PLATNOST_S, uid: uid }));
+  const obsah = b64u(JSON.stringify({ iss: sa.client_email, sub: sa.client_email, aud: AUD_CUSTOM, iat: s, exp: s + PLATNOST_S, uid: uid, claims: { cerstve: cerstve === true } }));
   const podpis = b64u(crypto.createSign('RSA-SHA256').update(hl + '.' + obsah).sign(sa.private_key));
   return hl + '.' + obsah + '.' + podpis;
 }
@@ -121,7 +123,8 @@ exports.handler = async (event, _ctx, f = globalThis.fetch, ted = Date.now()) =>
   try { obsah = await overIdToken(m[1], f, ted); } catch (e) { console.error('predani klice', e && e.message); return odpoved(503, { error: 'unavailable' }, smi); }
   if (!obsah) return odpoved(401, { error: 'bad_token' }, smi);
   try {
-    return odpoved(200, { token: customToken(obsah.sub, ted) }, smi);
+    const cerstve = Math.floor(ted / 1000) - Number(obsah.auth_time) <= CERSTVY_S;
+    return odpoved(200, { token: customToken(obsah.sub, ted, cerstve) }, smi);
   } catch (e) {
     console.error('predani token', e && e.message);
     return odpoved(503, { error: 'unavailable' }, smi);

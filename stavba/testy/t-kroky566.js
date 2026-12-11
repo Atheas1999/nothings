@@ -49,16 +49,14 @@ const zaznam=(id,o)=>({id,title:'',notes:'',tags:[],createdAt:Date.now()-1000,up
   ok('nový deník: majitel vidí první kroky',!!pk);
   ok('nadpis Welcome, mercatino.',pk&&d.querySelector('.pk-nadpis').textContent==='Welcome, mercatino.');
   const texty=pk?[...pk.querySelectorAll('.pk-text')].map(x=>x.textContent):[];
-  ok('pět kroků ve správném pořadí (na počítači bez plochy)',texty.join('|')==='Add your first photo|Write a few words|Add your quote at the top|Create an About page|Turn on your What changed page');
-  ok('žádný krok není hotový a každý má tlačítko',pk&&pk.querySelectorAll('li.je-hotovo').length===0&&pk.querySelectorAll('.pk-akce').length===5);
+  ok('čtyři kroky ve správném pořadí (na počítači bez plochy, me621 bez What changed)',texty.join('|')==='Add your first photo|Write a few words|Add your quote at the top|Create an About page');
+  ok('žádný krok není hotový a každý má tlačítko',pk&&pk.querySelectorAll('li.je-hotovo').length===0&&pk.querySelectorAll('.pk-akce').length===4);
   ok('místo prázdného „No entries yet“ jen kroky',!d.querySelector('.mym-empty'));
   // quote step opens Settings at the quote section
   [...d.querySelectorAll('.pk-akce')].find(b=>b.textContent==='Add quote').click();await w8(250);
   ok('Add quote otevře Nastavení s citátem',!!d.querySelector('.mym-prefs')&&!!d.getElementById('nastaveni-citat'));
   d.body.dispatchEvent(new d.defaultView.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await w8(120);
-  [...d.querySelectorAll('.pk-akce')].find(b=>b.textContent==='Turn on').click();await w8(250);
-  ok('Turn on otevře Nastavení u What changed',!!d.querySelector('.mym-prefs')&&!!d.getElementById('nastaveni-zmeny'));
-  d.body.dispatchEvent(new d.defaultView.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await w8(120);
+  ok('krok What changed není (me621)',![...d.querySelectorAll('.pk-akce')].some(b=>b.textContent==='Turn on'));
   // About step creates a draft page "About" at /about and opens it in the editor
   global.ZAPSANO=[];
   [...d.querySelectorAll('.pk-akce')].find(b=>b.textContent==='Create').click();await w8(400);
@@ -78,7 +76,7 @@ const zaznam=(id,o)=>({id,title:'',notes:'',tags:[],createdAt:Date.now()-1000,up
   pk=d.querySelector('.pk');
   const hotove=pk?[...pk.querySelectorAll('li.je-hotovo .pk-text')].map(x=>x.textContent.replace(' (done)','')):[];
   ok('fotka a citát jsou odškrtnuté',hotove.join('|')==='Add your first photo|Add your quote at the top');
-  ok('hotový krok nemá tlačítko',pk&&pk.querySelectorAll('.pk-akce').length===3);
+  ok('hotový krok nemá tlačítko',pk&&pk.querySelectorAll('.pk-akce').length===2);
   ok('kroky jsou nad příspěvky a příspěvek se ukazuje',!!pk&&r.cards===1);
   // close: hidden and remembered
   d.querySelector('.pk-zavri').click();await w8(80);
@@ -87,8 +85,8 @@ const zaznam=(id,o)=>({id,title:'',notes:'',tags:[],createdAt:Date.now()-1000,up
   r=await run('https://mercatino.nothings.me/',{docs:[],authUid:'U1',predtim:w=>w.localStorage.setItem('nothings-prvni-kroky-skryte:mercatino','1')});d=global.OKNO.document;
   ok('po schování se už neukážou, zůstane obyčejné „No entries yet“',!d.querySelector('.pk')&&/No entries yet/.test((d.querySelector('.mym-empty')||{}).textContent||''));
 
-  // 4) everything done: nothing shown (What changed on too)
-  global.META={meta:true,credo:'Small things.',author:'',zmenyStranka:true};
+  // 4) everything done: nothing shown
+  global.META={meta:true,credo:'Small things.',author:''};
   global.STRANKY=[{id:'s1',nazev:'About',slug:'about',html:'<p>x</p>',vMenu:true,poradi:20,stav:'publikovano'}];
   r=await run('https://mercatino.nothings.me/',{docs:[zaznam('a1',{notes:'<img src="https://x/y.jpg">'}),zaznam('a2',{title:'Hello'})],authUid:'U1'});d=global.OKNO.document;
   ok('vše hotové: kroky zmizí',!d.querySelector('.pk')&&r.cards===2);
@@ -97,7 +95,7 @@ const zaznam=(id,o)=>({id,title:'',notes:'',tags:[],createdAt:Date.now()-1000,up
   global.META=null;global.STRANKY=[];
   r=await run('https://mercatino.nothings.me/',{docs:[],authUid:'U1',predtim:w=>{w.__spusteno=0;w.nothingsInstalace={dostupna:()=>true,spust:()=>{w.__spusteno++;}};}});d=global.OKNO.document;
   const t6=[...d.querySelectorAll('.pk-text')].map(x=>x.textContent);
-  ok('na telefonu je šestý krok s plochou',t6.length===6&&t6[5]==='Put your journal on your home screen');
+  ok('na telefonu je pátý krok s plochou',t6.length===5&&t6[4]==='Put your journal on your home screen');
   [...d.querySelectorAll('.pk-akce')].find(b=>b.textContent==='Add').click();await w8(50);
   ok('Add spustí přidání na plochu',global.OKNO.__spusteno===1);
   global.OKNO.dispatchEvent(new global.OKNO.Event('appinstalled'));await w8(80);

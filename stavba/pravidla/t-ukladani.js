@@ -86,12 +86,12 @@ const ok = (jmeno, plati, navic) => { if (!plati) zle++; console.log((plati ? 'o
   const lp = await zkus(() => zapisZaznam(col('galerie-v2').doc('padesaty-prvni'), zaznam('padesaty-prvni')));
   ok('plný deník zdarma (50): aplikace sama odmítne s hláškou o limitu příspěvků', lp === 'limit-prispevku', lp);
   ok('plný deník: nová stránka pořád jde', (await zkus(() => zapisZaznam(col('stranky').doc('p9'), st))) === 'ok');
-  await env.withSecurityRulesDisabled(c => c.firestore().doc('zaznamy/alice').set({ pocet: 20, posledni: 'x', ted: 5, dnes: 20, cas: new Date() }));
+  await env.withSecurityRulesDisabled(c => c.firestore().doc('zaznamy/alice').set({ pocet: 20, posledni: 'x', ted: 5, dnes: 200, cas: new Date() }));
   prvniTyden = false;
   const ld = await zkus(() => zapisZaznam(col('galerie-v2').doc('dvacaty-prvni'), zaznam('dvacaty-prvni')));
-  ok('po prvním týdnu: 21. příspěvek dnes aplikace odmítne s hláškou o denním limitu', ld === 'limit-den', ld);
+  ok('po prvním týdnu: 201. příspěvek dnes aplikace odmítne s hláškou o denním limitu', ld === 'limit-den', ld);
   prvniTyden = true;
-  ok('první týden: 21. příspěvek dnes projde (deník je den starý)', (await zkus(() => zapisZaznam(col('galerie-v2').doc('dvacaty-prvni'), zaznam('dvacaty-prvni')))) === 'ok' && (await prispevku()) === 6, await prispevku());
+  ok('první týden: 201. příspěvek dnes projde (deník je den starý)', (await zkus(() => zapisZaznam(col('galerie-v2').doc('dvacaty-prvni'), zaznam('dvacaty-prvni')))) === 'ok' && (await prispevku()) === 6, await prispevku());
 
   console.log('\n== Stropy');
   // me554: strop platí za 30denní období (pocet - obdobiOd); tady období běží 5 dní a je plné

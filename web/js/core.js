@@ -275,7 +275,17 @@ const prevezmiPrihlaseni = auth => {
   const d = _prevzatyDoklad;
   _prevzatyDoklad = '';
   if (!d || !auth || !firebase.auth) return;
-  if (auth.currentUser) return; // už přihlášený z dřívějška
+  // me597: someone already signed in here keeps the session only if they may edit this journal.
+  // A visitor's old session (someone else's account) used to block the owner's hand-over,
+  // so the owner arrived as a visitor.
+  if (auth.currentUser) {
+    const u0 = auth.currentUser;
+    vlastnikDeniku().then(v => smiUpravovat(u0, v)).then(smi => { if (!smi) prevezmi(auth, d); }).catch(() => {});
+    return;
+  }
+  prevezmi(auth, d);
+};
+const prevezmi = (auth, d) => {
   // me560: C. = custom token z funkce predani (přihlášení odkazem z e-mailu nebo z dřívějška)
   const vlastni = d.indexOf('C.') === 0 && d.length > 2 ? d.slice(2) : '';
   const G = firebase.auth.GoogleAuthProvider;
@@ -416,6 +426,10 @@ const zapamatujZpusob = u => {
     if (pd.indexOf('google.com') >= 0) localStorage.setItem(VLASTNIK_ZPUSOB, 'google');
     else if (pd.indexOf('password') >= 0) localStorage.setItem(VLASTNIK_ZPUSOB, 'email');
   } catch (e) {}
+};
+// me597: has the owner of this journal signed in on this device before?
+const znamyVlastnik = () => {
+  try { return !!localStorage.getItem(VLASTNIK_UCET); } catch (e) { return false; }
 };
 const prihlasujeEmailem = () => {
   try { return localStorage.getItem(VLASTNIK_ZPUSOB) === 'email'; } catch (e) { return false; }
@@ -592,6 +606,27 @@ const uklidRadkyUFotekHtml = html => {
   d.innerHTML = html;
   return uklidRadkyUFotek(d).innerHTML;
 };
+// me616: an empty line between paragraphs is drawn half as tall, so paragraphs read as blocks
+// (like a paragraph gap) instead of drifting apart. Only truly empty lines get data-pr; lines next to a photo,
+// a card, a video or a divider keep full height (spacing there is tuned separately, me531/me434).
+// data-pr is not in the sanitizer allowlist (security.js), so it never reaches saved HTML.
+// The CSS is in app.html (me616). A MutationObserver callback runs before the next paint, so nothing jumps.
+const PR_KONTEJNERY = '.pd-body, .about-body, .about-editor, .jrn-notes';
+const PR_MEDIA = 'img, video, iframe, figure, hr, .rte-gallery, .linkcard, .ytembed, .mapembed, .rte-karty';
+const prJeMedium = el => !!el && el.nodeType === 1 && (el.matches(PR_MEDIA) || !!el.querySelector(PR_MEDIA));
+const prOznac = (koren, hloubka = 0) => {
+  Array.from(koren.children).forEach(c => {
+    const ano = !c.className && jePrazdnyRadek(c) && c.querySelector('br')
+      && !prJeMedium(c.previousElementSibling) && !prJeMedium(c.nextElementSibling);
+    if (ano !== c.hasAttribute('data-pr')) { if (ano) c.setAttribute('data-pr', ''); else c.removeAttribute('data-pr'); }
+    if (hloubka < 3 && !c.className && jeObal(c)) prOznac(c, hloubka + 1);
+  });
+};
+const prOznacVse = () => { try { document.querySelectorAll(PR_KONTEJNERY).forEach(k => prOznac(k)); } catch (e) {} };
+if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined' && document.documentElement) {
+  prOznacVse();
+  new MutationObserver(prOznacVse).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+}
 // s86: fotka v otevřeném záznamu. Originál leží ve Firebase Storage, odkud se táhne
 // kolem 0,9 s a prohlížeč si ho nesmí uložit (hlavička max-age=0), takže se stahuje
 // při každém otevření znovu. Přes wsrv.nl jde stejných 1200 px jako WebP: poloviční
@@ -650,13 +685,18 @@ const nahledJeLogo = (src, url, w, h) => {
   return !!(w && h && url && jeHlavniStranka(url) && w / h < 1.4);
 };
 // Snímek stránky z mshots: dokud se snímek teprve pořizuje, vrací zástupný obrázek jiného tvaru.
-// Pak se zkusí znovu (nejvýš 4×), aby na kartě nezůstal zástupný obrázek.
+// Pak se zkusí znovu, aby na kartě nezůstal zástupný obrázek.
+// me606: každý pokus má novou adresu (prohlížeč si zástupný obrázek pamatoval i pod pevnými
+// adresami pokusů a na hotový snímek se už nezeptal), 8 pokusů za zhruba 1,5 minuty.
+// Vrací false, když pokusy došly: volající pak ukáže původní náhled nebo obrázek schová.
+const MSHOT_POKUSU = 8;
 const mshotHotovy = img => !!(img.naturalWidth && Math.abs(img.naturalWidth / img.naturalHeight - 16 / 9) < 0.06);
 const mshotZnovu = img => {
   const n = +(img.getAttribute('data-shot-pokus') || 0);
-  if (n >= 4) return;
+  if (n >= MSHOT_POKUSU) return false;
   img.setAttribute('data-shot-pokus', String(n + 1));
-  setTimeout(() => { if (img.isConnected) img.src = img.src.replace(/&_r=\d+$/, '') + '&_r=' + (n + 1); }, 3000 + n * 2000);
+  setTimeout(() => { if (img.isConnected) img.src = img.src.replace(/&_r=\w+$/, '') + '&_r=' + Date.now().toString(36) + n; }, n === 0 ? 1000 : 2000 + n * 2000);
+  return true;
 };
 // Totéž pro kartu odkazu uvnitř textu (detail příspěvku, stránky).
 document.addEventListener('load', ev => {
@@ -664,8 +704,16 @@ document.addEventListener('load', ev => {
   if (!img || img.tagName !== 'IMG' || !img.closest || !img.closest('.linkcard .lc-img')) return;
   const a = img.closest('.linkcard');
   const url = a && a.getAttribute('href') || '';
-  if (/\/mshots\//.test(img.src)) { if (!mshotHotovy(img)) mshotZnovu(img); return; }
-  if (url && nahledJeLogo(img.src, url, img.naturalWidth, img.naturalHeight)) img.src = mshotUrl(url);
+  if (/\/mshots\//.test(img.src)) {
+    if (!mshotHotovy(img) && !mshotZnovu(img)) {
+      // me606: snímek se nedočkal: zpět na původní náhled, a když žádný není, obrázek pryč
+      const puvodni = img.getAttribute('data-puvodni-src');
+      if (puvodni) { img.removeAttribute('data-puvodni-src'); img.src = puvodni; }
+      else if (!img.closest('[contenteditable="true"]')) { const box = img.closest('.lc-img'); if (box) box.style.display = 'none'; } // v editoru by se schování uložilo
+    }
+    return;
+  }
+  if (url && nahledJeLogo(img.src, url, img.naturalWidth, img.naturalHeight) && !img.hasAttribute('data-shot-pokus')) { img.setAttribute('data-puvodni-src', img.src); img.src = mshotUrl(url); }
 }, true);
 // YouTube náhled: 16:9 thumbnail s play tlačítkem; klik přehraje video přímo v poznámce
 const buildYtEmbedEl = (url, d) => {
@@ -830,7 +878,7 @@ const PROFILY_MAX = 5;
 const vycistiProfily = text => String(text || '').split(/[\s,]+/)
   .map(x => x.trim()).filter(x => /^https:\/\/[^\s"'<>]{3,200}$/i.test(x))
   .filter((x, i, vse) => vse.indexOf(x) === i).slice(0, PROFILY_MAX).join('\n');
-const APP_VERSION = 'build 20261206me585'; // zobrazuje se v Nastavení a u tlačítek LUMEN – pro kontrolu, jaká verze běží
+const APP_VERSION = 'build 20261211me635'; // zobrazuje se v Nastavení a u tlačítek LUMEN – pro kontrolu, jaká verze běží
 const PREF_KEY = 'galerie-prefs-v2';
 const JOURNAL_KEY = 'galerie-eshop-v1';
 const loadJournal = () => {
@@ -1048,7 +1096,7 @@ const _obdobiPro = (cd, pocet) => {
 const LIMIT_PRISPEVKU = 3000;
 const LIMIT_PRISPEVKU_BETA = 100;
 const LIMIT_PRISPEVKU_ZDARMA = 50;
-const DENNI_LIMIT = 20;
+const DENNI_LIMIT = 200; // me611: jen skrytá pojistka proti skriptům (dřív 20 a na ceníku)
 const KOLEKCE_PRISPEVKU = ['galerie-v2', 'galerie-v2-koncepty', 'galerie-v2-kos'];
 // me550: stránky (publikované, koncepty i koš) mají v počítadle vlastní počet `stranek`
 // a strop 30 na deník pro všechny verze. Stejné číslo je ve firestore.rules (limitStranek).
@@ -1166,7 +1214,11 @@ const smazPrispevek = (zakladDeniku, id) => _vRade(() => {
   }))).catch(e => { if (!_zapisOdmitnut(e)) throw e; return jen(); });
 }).then(() => { refyHotovo(zakladDeniku, id); });
 // me550: trvalé smazání stránky s ubráním počtu stránek (stejně jako smazPrispevek).
-const smazStranku = (zakladDeniku, id) => _vRade(() => {
+// me620: u Logu nejdřív jeho zápisy (u obyčejné stránky je podkolekce prázdná, stojí to jedno čtení)
+const smazStranku = (zakladDeniku, id) => _smazKolekciDeniku(zakladDeniku + '/logy/' + id + '/zapisy').catch(() => 0)
+  .then(() => _smazKolekciDeniku(zakladDeniku + '/nyni/' + id + '/radky').catch(() => 0)) // me627: lines of the Now page
+  .then(() => _smazStrankuJen(zakladDeniku, id));
+const _smazStrankuJen = (zakladDeniku, id) => _vRade(() => {
   const refy = KOLEKCE_STRANEK.map(k => fbDb.doc(zakladDeniku + '/' + k + '/' + id));
   const citac = fbDb.doc('zaznamy/' + DENIK);
   const jen = () => Promise.all(refy.map(r => r.delete().catch(() => {})));
@@ -1188,7 +1240,7 @@ const ohlasLimitZaznamu = e => {
   if (ted - _zaznamHlasen > 15000) {
     _zaznamHlasen = ted;
     if (e.code === 'limit-stranek') window.alert('Your journal has ' + LIMIT_STRANEK + ' pages, the most it can hold. To add a new page, delete one you no longer need (pages in the trash count too).');
-    else if (e.code === 'limit-den') window.alert("That's " + DENNI_LIMIT + ' new posts for today. Tomorrow is a new day.');
+    else if (e.code === 'limit-den') window.alert("That's a lot of new posts for one day. The rest can wait until tomorrow.");
     else if (e.code === 'limit-prispevku' && !e.placeno) {
       if (window.confirm('Your journal is full: ' + e.limit + ' posts. Everything stays as it is. To add something new, delete an older post, or make room for ' + LIMIT_PRISPEVKU.toLocaleString('en-US') + ' posts with Journal. Open pricing?')) {
         window.open('https://nothings.me/pricing', '_blank', 'noopener');
@@ -1315,6 +1367,47 @@ const STRANKY_COL = DENIK_DATA + 'stranky';                 // publikované (čt
 const STRANKY_KONCEPTY_COL = DENIK_DATA + 'stranky-koncepty'; // rozepsané (jen správce)
 const STRANKY_KOS_COL = DENIK_DATA + 'stranky-kos';           // smazané (jen správce)
 const ZMENY_COL = DENIK_DATA + 'zmeny';                       // me327: „What changed“ (čte kdokoli)
+// me620: Log je stránka s polem log ({zalozky, uvod}). Zápisy má ve vlastní podkolekci
+// logy/<id stránky>/zapisy: veřejnost je čte jen u zveřejněné stránky (pravidla), majitel vždy.
+const LOG_ZAPISY_COL = idStranky => DENIK_DATA + 'logy/' + idStranky + '/zapisy';
+const LOG_TEXT_MAX = 3000;   // stejné číslo v pravidlech (platnyZapisLogu)
+const LOG_ZALOZKA_MAX = 30;
+const LOG_ZALOZEK_MAX = 12;
+const LOG_UVOD_MAX = 160;
+// me621: Log může založit každý deník (dřív jen zoli na zkoušku)
+const logJdeZalozit = () => true;
+const cistaZalozka = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, LOG_ZALOZKA_MAX);
+const cistyLog = x => {
+  if (!x || typeof x !== 'object') return null;
+  const zalozky = [];
+  (Array.isArray(x.zalozky) ? x.zalozky : []).forEach(z => { const c = cistaZalozka(z); if (c && zalozky.indexOf(c) === -1 && zalozky.length < LOG_ZALOZEK_MAX) zalozky.push(c); });
+  return { zalozky: zalozky, uvod: typeof x.uvod === 'string' ? x.uvod.replace(/\s+/g, ' ').trim().slice(0, LOG_UVOD_MAX) : '' };
+};
+// me627: NOW (jmeno.nothings.me/now). One page per journal with groups the owner names
+// (at most 6, the page field now: {uvod, skupiny, log}) and short lines in them (at most 5 per group,
+// 200 characters each). Lines live in their own subcollection nyni/<page id>/radky with fixed ids r1..r30,
+// so the rules bound their number without a counter. Each line keeps when it started (od, editable)
+// and when its text last changed (zmeneno, server time): the line fades with that age.
+// The same numbers are in firestore.rules (platnyNow, platnyRadekNow).
+const NOW_RADKY_COL = idStranky => DENIK_DATA + 'nyni/' + idStranky + '/radky';
+const NOW_SLUG = 'now';
+const NOW_SKUPIN_MAX = 6;
+const NOW_RADKU_MAX = 5;          // per group
+const NOW_RADKU_CELKEM = 30;      // ids r1..r30
+const NOW_TEXT_MAX = 200;
+const NOW_UVOD_MAX = 300;   // me633: was 160, too short for two sentences
+const NOW_SKUPINA_MAX = 30;
+const cistaSkupinaNow = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, NOW_SKUPINA_MAX);
+const cistyNow = x => {
+  if (!x || typeof x !== 'object') return null;
+  const skupiny = [];
+  (Array.isArray(x.skupiny) ? x.skupiny : []).forEach(z => { const c = cistaSkupinaNow(z); if (c && skupiny.indexOf(c) === -1 && skupiny.length < NOW_SKUPIN_MAX) skupiny.push(c); });
+  return {
+    uvod: typeof x.uvod === 'string' ? x.uvod.replace(/\s+/g, ' ').trim().slice(0, NOW_UVOD_MAX) : '',
+    skupiny: skupiny,
+    log: typeof x.log === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.log) ? x.log : ''
+  };
+};
 const STRANKA_HTML_MAX = 700000;  // limit obsahu (musí sedět s pravidly Firestore)
 // V menu deníku jsou nejvýš tři stránky: lišta má vlevo adresu, uprostřed nápis a vpravo nástroje,
 // víc odkazů by se do ní čistě nevešlo. Ostatní stránky mohou být v patičce.
@@ -1326,8 +1419,8 @@ const REZERVOVANE_SLUGY = [
   '', 'index', 'index-html', 'robots', 'robots-txt', 'sitemap', 'sitemap-xml',
   'manifest', 'manifest-webmanifest', 'js', 'netlify', 'assets', 'api',
   'nothings-kod', 'nothings-kod-zip', 'qr-prispevek', 'favicon', 'admin',
-  'navod', // navod.html leží vedle appky a má vlastní vzhled
-  'changes' // me327: stránka „What changed“ deníku
+  'navod' // navod.html leží vedle appky a má vlastní vzhled
+  // me621: 'changes' už vyhrazené není, What changed nahradil Log a ten na /changes může být
 ];
 const jeRezervovanySlug = slug => REZERVOVANE_SLUGY.indexOf(cleanPageSlug(slug)) !== -1;
 
@@ -1353,6 +1446,8 @@ const normalizujStranku = (id, data, stav) => {
     vPaticce: d.vPaticce === true,
     poradi: typeof d.poradi === 'number' ? d.poradi : 100,
     systemova: d.systemova === 'about' || d.systemova === 'jinde' ? d.systemova : '',
+    log: cistyLog(d.log), // me620: null = obyčejná stránka
+    now: cistyNow(d.now), // me627: null = not the Now page
     createdAt: typeof d.createdAt === 'number' ? d.createdAt : 0,
     updatedAt: typeof d.updatedAt === 'number' ? d.updatedAt : 0,
     stav: stav // 'publikovano' | 'koncept' | 'kos' – podle kolekce, ne podle pole
@@ -1372,7 +1467,9 @@ const strankaKZapisu = s => ({
   poradi: typeof s.poradi === 'number' ? s.poradi : 100,
   systemova: s.systemova === 'about' || s.systemova === 'jinde' ? s.systemova : '',
   createdAt: typeof s.createdAt === 'number' && s.createdAt ? s.createdAt : Date.now(),
-  updatedAt: Date.now()
+  updatedAt: Date.now(),
+  ...(s.log ? { log: cistyLog(s.log) } : {}), // me620
+  ...(s.now ? { now: cistyNow(s.now) } : {}) // me627
 });
 
 // Sedí adresa v prohlížeči na tuhle stránku? Bere i staré adresy (aliasy).

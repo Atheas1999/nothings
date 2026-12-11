@@ -57,6 +57,19 @@ const denPred = dni => { const d = new Date(Date.now() - dni * 86400000); return
   await pokus('zápis zpětně o týden neprojde', false, () => setDoc(Z(A, 'alice', denPred(7) + '-1'), zapis({ den: denPred(7) })));
   await pokus('zápis o týden dopředu neprojde', false, () => setDoc(Z(A, 'alice', denPred(-7) + '-1'), zapis({ den: denPred(-7) })));
   await pokus('neplatné datum (13. měsíc) neprojde', false, () => setDoc(Z(A, 'alice', '2026-13-01-1'), zapis({ den: '2026-13-01' })));
+  // me589: odkazy na slovech
+  const O = (t, u) => ({ t: t, u: u });
+  await pokus('odkaz na vlastní příspěvek (/slug) projde', true, () => setDoc(Z(A, 'alice', dnes + '-9'), zapis({ odkazy: [O('my journal', '/prvni-den')] })));
+  await pokus('tři odkazy (https, /slug, #journal) projdou', true, () => setDoc(Z(A, 'alice', dnes + '-10'), zapis({ odkazy: [O('Started', 'https://example.com/a?b=1'), O('my', '/o-mne'), O('journal', '#journal/abc_12-x')] })));
+  await pokus('čtyři odkazy neprojdou', false, () => setDoc(Z(A, 'alice', dnes + '-11'), zapis({ odkazy: [O('a', '/a'), O('b', '/b'), O('c', '/c'), O('d', '/d')] })));
+  await pokus('odkaz javascript: neprojde', false, () => setDoc(Z(A, 'alice', dnes + '-11'), zapis({ odkazy: [O('my', 'javascript:alert(1)')] })));
+  await pokus('odkaz http:// neprojde', false, () => setDoc(Z(A, 'alice', dnes + '-11'), zapis({ odkazy: [O('my', 'http://example.com')] })));
+  await pokus('odkaz s mezerou neprojde', false, () => setDoc(Z(A, 'alice', dnes + '-11'), zapis({ odkazy: [O('my', 'https://a.com/x y')] })));
+  await pokus('odkaz //cizi.cz neprojde jako vlastní', false, () => setDoc(Z(A, 'alice', dnes + '-11'), zapis({ odkazy: [O('my', '//cizi.cz')] })));
+  await pokus('odkaz s polem navíc neprojde', false, () => setDoc(Z(A, 'alice', dnes + '-11'), zapis({ odkazy: [{ t: 'my', u: '/a', html: 'x' }] })));
+  await pokus('odkaz bez slov neprojde', false, () => setDoc(Z(A, 'alice', dnes + '-11'), zapis({ odkazy: [O('', '/a')] })));
+  await pokus('adresa delší než 500 znaků neprojde', false, () => setDoc(Z(A, 'alice', dnes + '-11'), zapis({ odkazy: [O('my', 'https://a.com/' + 'x'.repeat(500))] })));
+  await pokus('odkazy jako mapa místo seznamu neprojdou', false, () => setDoc(Z(A, 'alice', dnes + '-11'), zapis({ odkazy: { t: 'my', u: '/a' } })));
   await pokus('čas založení z prohlížeče neprojde', false, () => setDoc(Z(A, 'alice', dnes + '-8'), zapis({ createdAt: Timestamp.fromMillis(Date.now() - 86400000 * 30) })));
   await pokus('cizí přihlášený nezapíše do cizího deníku', false, () => setDoc(Z(M, 'alice', dnes + '-9'), zapis()));
   await pokus('nepřihlášený nezapíše', false, () => setDoc(Z(ANON, 'alice', dnes + '-9'), zapis()));

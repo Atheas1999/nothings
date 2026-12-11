@@ -140,7 +140,8 @@ service cloud.firestore {
     function limitPrispevkuPro(jmeno) {
       return predplaceno(jmeno) ? 3000 : (betaDenik(jmeno) ? 100 : 50);
     }
-    function denniLimit() { return 20; }
+    // me611: hidden safety against scripts only (was 20, also on the pricing page); people never reach it
+    function denniLimit() { return 200; }
 
     // HIDDEN PHOTO CAP PER ACCOUNT (every upload counts, deleting does not give it back):
     // free 200, beta journal 300, subscription 10,000. Keeps storage costs in check,
@@ -340,7 +341,7 @@ service cloud.firestore {
       return z.hasOnly(['id', 'date', 'title', 'notes', 'deleted', 'koncept', 'createdAt', 'updatedAt',
           'deletedAt', 'recoveredAt', 'tags', 'cover', 'ar', 'thumb', 'photo', 'titleUrl', 'slug',
           'hl', 'hlnotes', 'pinned', 'kartaText', 'seoTitulek', 'seoPopis', 'article',
-          'meta', 'page', 'html', 'seoTitle', 'seoDescription', 'profily'])
+          'meta', 'page', 'html', 'seoTitle', 'seoDescription', 'profily', 'naNothings'])
         && (!('id' in z) || textDo(nove, 'id', 100))
         && (!('date' in z) || textDo(nove, 'date', 40))
         && (!('title' in z) || textDo(nove, 'title', 1000))
@@ -368,11 +369,20 @@ service cloud.firestore {
         && (!('pinned' in z) || anoNeNeboNic(nove, 'pinned'))
         && (!('meta' in z) || anoNeNeboNic(nove, 'meta'))
         && (!('kartaText' in z) || anoNeNeboNic(nove, 'kartaText'))
+        // me599: the owner picked this post for the shared feed (with meta.feedVyber)
+        && (!('naNothings' in z) || anoNeNeboNic(nove, 'naNothings'))
         && (!('tags' in z) || platneStitky(nove.get('tags', null)))
         && (!('hlnotes' in z) || platnePoznamky(nove.get('hlnotes', null)))
         && (!('article' in z) || platnyClanek(nove.get('article', null)));
     }
     // Moved from another collection: compared with the document the entry came from.
+    // me632: a Now page keeps its `now` and a Log keeps its `log`. An older app version that does not know
+    // these fields saves pages without them (11 Dec 2026 a reorder in an old tab turned Now into a plain page);
+    // such a write is refused instead of quietly wiping the page type.
+    function typZachovan(stary) {
+      return (stary.get('now', null) == null || request.resource.data.get('now', null) != null)
+        && (stary.get('log', null) == null || request.resource.data.get('log', null) != null);
+    }
     function zdroj(jmeno, zKolekce, id) {
       return get(/databases/$(database)/documents/denik/$(jmeno)/$(zKolekce)/$(id)).data;
     }
@@ -393,7 +403,8 @@ service cloud.firestore {
     function platnaMeta(nove, stare) {
       let z = zmenenaPole(nove, stare);
       return z.hasOnly(['meta', 'credo', 'author', 'zmenyStranka', 'zmenyUvod', 'zmenyNazev',
-          'kartyText', 'collections', 'updatedAt', 'securePublicRead', 'securePublicReadUpdatedAt', 'strankySeznam'])
+          'kartyText', 'collections', 'updatedAt', 'securePublicRead', 'securePublicReadUpdatedAt', 'strankySeznam',
+          'feedVyber'])
         && (!('strankySeznam' in z) || platnySeznamStranek(nove.strankySeznam))
         && (!('credo' in z) || textDo(nove, 'credo', 2000))
         && (!('author' in z) || textDo(nove, 'author', 300))
@@ -402,6 +413,8 @@ service cloud.firestore {
         && (!('meta' in z) || anoNeNeboNic(nove, 'meta'))
         && (!('zmenyStranka' in z) || anoNeNeboNic(nove, 'zmenyStranka'))
         && (!('kartyText' in z) || anoNeNeboNic(nove, 'kartyText'))
+        // me599: only posts with naNothings == true go to the shared feed
+        && (!('feedVyber' in z) || anoNeNeboNic(nove, 'feedVyber'))
         && (!('securePublicRead' in z) || anoNeNeboNic(nove, 'securePublicRead'))
         && (!('updatedAt' in z) || cisloNeboNic(nove, 'updatedAt'))
         && (!('securePublicReadUpdatedAt' in z) || cisloNeboNic(nove, 'securePublicReadUpdatedAt'))
@@ -434,14 +447,36 @@ service cloud.firestore {
     // The day may only be yesterday, today or tomorrow (time zones); no writing ahead or back in time.
     function platnaZmena(id) {
       let d = request.resource.data;
-      return d.keys().hasOnly(['druh', 'text', 'den', 'createdAt', 'updatedAt'])
+      return d.keys().hasOnly(['druh', 'text', 'den', 'createdAt', 'updatedAt', 'odkazy'])
         && d.keys().hasAll(['druh', 'text', 'den', 'createdAt', 'updatedAt'])
         && d.druh in ['New', 'Better', 'Fixed', 'Noticed', 'Safety', 'Tip']
         && d.text is string && d.text.size() > 0 && d.text.size() <= 250
         && d.den is string && d.den.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-([1-9]|1[0-9]|20)$')
         && id.matches('^' + d.den + '-[0-9]+$')
-        && d.createdAt is timestamp && d.updatedAt == request.time;
+        && d.createdAt is timestamp && d.updatedAt == request.time
+        && (!('odkazy' in d) || platneOdkazyZmeny(d.odkazy));
+    }
+    // me589: links on words of a note: at most 3, each {t: words from the text, u: address}.
+    // Address: https://…, /slug (own post or page) or #journal/<id>. No javascript:, no spaces.
+    function platnyOdkazZmeny(o) {
+      return o is map && o.keys().hasOnly(['t', 'u']) && o.keys().hasAll(['t', 'u'])
+        && o.t is string && o.t.size() > 0 && o.t.size() <= 250
+        && o.u is string && o.u.size() > 0 && o.u.size() <= 500
+        && (o.u.matches('^https://[^\\s<>"]+$') || o.u.matches('^/[A-Za-z0-9._~%-][A-Za-z0-9._~%/-]*$') || o.u.matches('^#journal/[A-Za-z0-9_-]+$'));
+    }
+    function platneOdkazyZmeny(l) {
+      return l is list && l.size() <= 3
+        && (l.size() < 1 || platnyOdkazZmeny(l[0]))
+        && (l.size() < 2 || platnyOdkazZmeny(l[1]))
+        && (l.size() < 3 || platnyOdkazZmeny(l[2]));
+    }
+    // me621: a Log note may be dated back (films watched long ago), never in the future.
+    function denLoguVPoradku(id) {
+      let p = id.split('-');
+      let den = timestamp.date(int(p[0]), int(p[1]), int(p[2]));
+      // lower bound as text (a literal timestamp.date here would be rewritten by the test script for the beta date)
+      return id >= '1900-01-01' && den < request.time + duration.value(1, 'd');
     }
     function denZmenyVPoradku(id) {
       let p = id.split('-');
@@ -454,7 +489,7 @@ service cloud.firestore {
       // me552: no English fields and no QR text (leftovers from nothings.cz, no page has them anymore)
       return d.keys().hasOnly(['slug', 'aliasy', 'nazev', 'html', 'seoTitulek', 'seoPopis',
                                'vMenu', 'vPaticce', 'poradi', 'systemova',
-                               'createdAt', 'updatedAt'])
+                               'createdAt', 'updatedAt', 'log', 'now'])
         // Required fields
         && d.slug is string && d.slug.size() > 0 && d.slug.size() <= 80
         && d.nazev is string && d.nazev.size() > 0 && d.nazev.size() <= 120
@@ -468,7 +503,74 @@ service cloud.firestore {
         && (!('vMenu' in d) || d.vMenu == null || d.vMenu is bool)
         && (!('vPaticce' in d) || d.vPaticce == null || d.vPaticce is bool)
         && (!('poradi' in d) || d.poradi == null || d.poradi is number)
-        && (!('systemova' in d) || d.systemova == null || (d.systemova is string && d.systemova.size() <= 20));
+        && (!('systemova' in d) || d.systemova == null || (d.systemova is string && d.systemova.size() <= 20))
+        // me620: a Log page carries its tabs and intro sentence
+        && (!('log' in d) || d.log == null || platnyLog(d.log))
+        // me627: the Now page carries its groups, intro sentence and the Log for finished lines
+        && (!('now' in d) || d.now == null || platnyNow(d.now));
+    }
+
+    // me627: NOW. Up to 6 groups named by the owner (each at most 30 characters), an intro sentence
+    // (at most 160) and the id of a Log page for finished lines (or empty). The same numbers are in js/core.js.
+    function platnyNow(g) {
+      return g is map && g.keys().hasOnly(['uvod', 'skupiny', 'log'])
+        && (!('uvod' in g) || (g.uvod is string && g.uvod.size() <= 300))
+        && (!('log' in g) || (g.log is string && g.log.size() <= 40))
+        && (!('skupiny' in g) || (g.skupiny is list && g.skupiny.size() <= 6
+            && zalozkaLogu(g.skupiny, 0) && zalozkaLogu(g.skupiny, 1) && zalozkaLogu(g.skupiny, 2)
+            && zalozkaLogu(g.skupiny, 3) && zalozkaLogu(g.skupiny, 4) && zalozkaLogu(g.skupiny, 5)));
+    }
+    // A line of the Now page: text at most 200 characters, group name, start day (not in the future),
+    // order, links like in a Log. Ids r1..r30 only, so a page cannot hold more than 30 lines.
+    // zmeneno = when the words last changed (the line fades by it): only now or unchanged.
+    function platnyRadekNow(id, stary) {
+      let d = request.resource.data;
+      let p = d.od.split('-');
+      return id.matches('^r([1-9]|[12][0-9]|30)$')
+        && d.keys().hasOnly(['skupina', 'text', 'od', 'poradi', 'createdAt', 'updatedAt', 'zmeneno', 'odkazy'])
+        && d.keys().hasAll(['skupina', 'text', 'od', 'poradi', 'createdAt', 'updatedAt', 'zmeneno'])
+        && d.skupina is string && d.skupina.size() > 0 && d.skupina.size() <= 30
+        && d.text is string && d.text.size() > 0 && d.text.size() <= 200
+        && d.od is string && d.od.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && d.od >= '1900-01-01'
+        && timestamp.date(int(p[0]), int(p[1]), int(p[2])) < request.time + duration.value(1, 'd')
+        && d.poradi is number
+        && d.createdAt is timestamp && d.updatedAt == request.time
+        && d.zmeneno is timestamp && (d.zmeneno == request.time || d.zmeneno == stary.zmeneno)
+        && (!('odkazy' in d) || platneOdkazyZmeny(d.odkazy));
+    }
+
+    // me620: LOG. A page of type Log: up to 12 tabs named by the owner (each at most 30 characters)
+    // and an intro sentence (at most 160). The same numbers are in js/core.js (LOG_ZALOZEK_MAX ...).
+    function zalozkaLogu(l, i) {
+      return l.size() <= i || (l[i] is string && l[i].size() > 0 && l[i].size() <= 30);
+    }
+    function platnyLog(g) {
+      return g is map && g.keys().hasOnly(['zalozky', 'uvod'])
+        && (!('uvod' in g) || (g.uvod is string && g.uvod.size() <= 160))
+        && (!('zalozky' in g) || (g.zalozky is list && g.zalozky.size() <= 12
+            && zalozkaLogu(g.zalozky, 0) && zalozkaLogu(g.zalozky, 1) && zalozkaLogu(g.zalozky, 2)
+            && zalozkaLogu(g.zalozky, 3) && zalozkaLogu(g.zalozky, 4) && zalozkaLogu(g.zalozky, 5)
+            && zalozkaLogu(g.zalozky, 6) && zalozkaLogu(g.zalozky, 7) && zalozkaLogu(g.zalozky, 8)
+            && zalozkaLogu(g.zalozky, 9) && zalozkaLogu(g.zalozky, 10) && zalozkaLogu(g.zalozky, 11)));
+    }
+    // A note in a Log: text at most 3000 characters, an optional tab name, links like in What changed.
+    // Id like 2026-12-11-3: at most 20 notes per day and Log; the day may be in the past (me621).
+    function platnyZapisLogu(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['zalozka', 'text', 'den', 'createdAt', 'updatedAt', 'odkazy'])
+        && d.keys().hasAll(['text', 'den', 'createdAt', 'updatedAt'])
+        && (!('zalozka' in d) || (d.zalozka is string && d.zalozka.size() <= 30))
+        && d.text is string && d.text.size() > 0 && d.text.size() <= 3000
+        && d.den is string && d.den.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}-([1-9]|1[0-9]|20)$')
+        && id.matches('^' + d.den + '-[0-9]+$')
+        && d.createdAt is timestamp && d.updatedAt == request.time
+        && (!('odkazy' in d) || platneOdkazyZmeny(d.odkazy));
+    }
+    // The Log page exists (published or draft). Notes cannot be written to a page in the trash.
+    function logExistuje(jmeno, stranka) {
+      return exists(/databases/$(database)/documents/denik/$(jmeno)/stranky/$(stranka))
+        || exists(/databases/$(database)/documents/denik/$(jmeno)/stranky-koncepty/$(stranka));
     }
 
     // Service settings: registrace {otevrena}, seo {titulek, popis}, kontakt {popis, email, telefon}, paticka {odkazy, vlastnik}, blog {editori}.
@@ -849,27 +951,27 @@ service cloud.firestore {
       match /stranky/{documentId} {
         allow read: if spravce() || (!blokovany(jmeno) && existuje(jmeno));
         allow create: if smiPsat(jmeno) && platnaStranka()
-          && (presunuto(jmeno, 'stranky-koncepty', documentId)
-              || presunuto(jmeno, 'stranky-kos', documentId)
+          && ((presunuto(jmeno, 'stranky-koncepty', documentId) && typZachovan(zdroj(jmeno, 'stranky-koncepty', documentId)))
+              || (presunuto(jmeno, 'stranky-kos', documentId) && typZachovan(zdroj(jmeno, 'stranky-kos', documentId)))
               || novaStranka(jmeno, 'stranky', documentId));
-        allow update: if smiPsat(jmeno) && platnaStranka();
+        allow update: if smiPsat(jmeno) && platnaStranka() && typZachovan(resource.data);
         allow delete: if spravce() || pisatel(jmeno);
       }
       match /stranky-koncepty/{documentId} {
         allow read, delete: if spravce() || pisatel(jmeno);
         allow create: if smiPsat(jmeno) && platnaStranka()
-          && (presunuto(jmeno, 'stranky', documentId)
-              || presunuto(jmeno, 'stranky-kos', documentId)
+          && ((presunuto(jmeno, 'stranky', documentId) && typZachovan(zdroj(jmeno, 'stranky', documentId)))
+              || (presunuto(jmeno, 'stranky-kos', documentId) && typZachovan(zdroj(jmeno, 'stranky-kos', documentId)))
               || novaStranka(jmeno, 'stranky-koncepty', documentId));
-        allow update: if smiPsat(jmeno) && platnaStranka();
+        allow update: if smiPsat(jmeno) && platnaStranka() && typZachovan(resource.data);
       }
       match /stranky-kos/{documentId} {
         allow read, delete: if spravce() || pisatel(jmeno);
         allow create: if smiPsat(jmeno) && platnaStranka()
-          && (presunuto(jmeno, 'stranky', documentId)
-              || presunuto(jmeno, 'stranky-koncepty', documentId)
+          && ((presunuto(jmeno, 'stranky', documentId) && typZachovan(zdroj(jmeno, 'stranky', documentId)))
+              || (presunuto(jmeno, 'stranky-koncepty', documentId) && typZachovan(zdroj(jmeno, 'stranky-koncepty', documentId)))
               || novaStranka(jmeno, 'stranky-kos', documentId));
-        allow update: if smiPsat(jmeno) && platnaStranka();
+        allow update: if smiPsat(jmeno) && platnaStranka() && typZachovan(resource.data);
       }
 
       // me327: the journal's "What changed". Anyone may read it (if the journal is not blocked), the owner writes.
@@ -881,6 +983,33 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow update: if smiPsat(jmeno) && platnaZmena(documentId)
           && request.resource.data.den == resource.data.den
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if spravce() || pisatel(jmeno);
+      }
+
+      // me620: notes of a Log page. The public reads them only while the page is published
+      // (a draft Log stays private), the owner always. Editing does not change the day or the creation time.
+      match /logy/{stranka}/zapisy/{documentId} {
+        allow read: if spravce() || pisatel(jmeno)
+          || (!blokovany(jmeno) && existuje(jmeno)
+              && exists(/databases/$(database)/documents/denik/$(jmeno)/stranky/$(stranka)));
+        allow create: if smiPsat(jmeno) && logExistuje(jmeno, stranka) && platnyZapisLogu(documentId)
+          && denLoguVPoradku(documentId)
+          && request.resource.data.createdAt == request.time;
+        allow update: if smiPsat(jmeno) && platnyZapisLogu(documentId)
+          && request.resource.data.den == resource.data.den
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if spravce() || pisatel(jmeno);
+      }
+
+      // me627: lines of the Now page. Readable like the notes of a Log (published page or the owner).
+      match /nyni/{stranka}/radky/{documentId} {
+        allow read: if spravce() || pisatel(jmeno)
+          || (!blokovany(jmeno) && existuje(jmeno)
+              && exists(/databases/$(database)/documents/denik/$(jmeno)/stranky/$(stranka)));
+        allow create: if smiPsat(jmeno) && logExistuje(jmeno, stranka) && platnyRadekNow(documentId, {'zmeneno': request.time})
+          && request.resource.data.createdAt == request.time;
+        allow update: if smiPsat(jmeno) && platnyRadekNow(documentId, resource.data)
           && request.resource.data.createdAt == resource.data.createdAt;
         allow delete: if spravce() || pisatel(jmeno);
       }

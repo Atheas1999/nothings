@@ -135,6 +135,9 @@ function App() {
   // Když se první snímek z Firestore loudá, ukaž „Načítám…" místo „Zatím žádný záznam"
   // (jinak to vypadá, že je galerie prázdná / smazaná).
   const [jSyncErr, setJSyncErr] = useState('');
+  // me605: dorazil už seznam příspěvků ze serveru? První snímek může přijít z mezipaměti
+  // knihovny jen s tím, co už načetl jiný posluchač (meta), tedy bez příspěvků.
+  const [jZeServeru, setJZeServeru] = useState(false);
   const [jTick, setJTick] = useState(0); // po chybě zkusíme připojení znovu
   const journalRef = useRef(journal);
   journalRef.current = journal;
@@ -192,11 +195,12 @@ function App() {
     if (!user) return Promise.reject(new Error(T('Nejdřív se přihlas jako správce.')));
     return journalCol().doc(ABOUT_META_ID).set({ meta: true, page: 'about', deleted: false, profily: cisty, updatedAt: Date.now() }, { merge: true });
   };
-  const saveCredo = (text, author) => {
-    text = (text || '').trim(); author = (author || '').trim();
-    setCredo(text); setCredoAuthor(author);
-    try { localStorage.setItem('galerie-credo', text); localStorage.setItem('galerie-credo-author', author); } catch (e) {}
-    if (FIREBASE_ON && fbDb && user) journalCol().doc(CREDO_META_ID).set({ meta: true, credo: text, author: author, updatedAt: Date.now() }, { merge: true }).catch(() => {});
+  // me603: citát nemá autora. Uložený autor zůstává v databázi a v záloze, jen se už neukazuje ani nemění.
+  const saveCredo = text => {
+    text = (text || '').trim();
+    setCredo(text);
+    try { localStorage.setItem('galerie-credo', text); } catch (e) {}
+    if (FIREBASE_ON && fbDb && user) journalCol().doc(CREDO_META_ID).set({ meta: true, credo: text, updatedAt: Date.now() }, { merge: true }).catch(() => {});
   };
   const saveAbout = (title, html, nextSeoTitle, nextSeoDescription) => {
     const safeTitle = String(title || 'O nothings').replace(/\s+/g, ' ').trim().slice(0, 120) || 'O nothings';
@@ -281,72 +285,25 @@ function App() {
   const vlastniStrankaSeznamu = stranky.some(st => st.slug === SEZNAM_SLUG || (st.aliasy || []).indexOf(SEZNAM_SLUG) !== -1);
   const ukazSeznam = seznamMeta.zapnuto && !vlastniStrankaSeznamu;
   const strankaSeznamu = { id: '_seznam', slug: SEZNAM_SLUG, nazev: nazevSeznamuVMenu(seznamMeta.nazev), aliasy: [], vMenu: seznamMeta.vMenu, vPaticce: seznamMeta.vPaticce, poradi: seznamMeta.poradi, stav: 'publikovano', html: '' };
-  const verejneSeSeznamem = ukazSeznam ? verejne.concat([strankaSeznamu]) : verejne;
+  // me622: návštěvník prázdný seznam stránek v menu ani patičce nevidí (majitel ano, aby věděl, kde je)
+  const seznamNeniPrazdny = verejne.some(st => st.slug !== SEZNAM_SLUG && (st.vMenu || st.vPaticce || (seznamMeta.naSeznamu || {})[st.id] === true));
+  const verejneSeSeznamem = ukazSeznam && (!FIREBASE_ON || !!user || seznamNeniPrazdny) ? verejne.concat([strankaSeznamu]) : verejne;
   const strankyVMenu = verejneSeSeznamem.filter(s => s.vMenu).sort(podlePoradi).slice(0, NEJVIC_V_MENU);
 
-  /* ---------- me327: stránka „What changed" (jmeno.nothings.me/changes) ---------- */
-  // Zápisy čte kdokoli. Celý seznam se poslouchá jen na té stránce; jinde stačí jeden
-  // dotaz na jediný zápis, aby bylo jasné, jestli stránku ukázat v menu. Když dotaz
-  // skončí chybou (pravidla databáze ji ještě neznají), stránka se nikde neukáže.
-  const zmenyCol = () => fbDb.collection(ZMENY_COL);
-  const naZmenach = cleanPageSlug(String(cesta || '').replace(/^\/+|\/+$/g, '')) === ZMENY_SLUG;
-  const [zmeny, setZmeny] = useState([]);
-  const [zmenyNacteno, setZmenyNacteno] = useState(false);
-  const [zmenyJdou, setZmenyJdou] = useState(null);   // null = ještě nevím, true = pravidla je pustí, false = ne
-  const [maZmeny, setMaZmeny] = useState(false);
-  // me328: stránku si majitel zapíná v Nastavení (meta.zmenyStranka). Výchozí je vypnuto.
-  const [zmenyZapnute, setZmenyZapnute] = useState(false);
   const [metaNacteno, setMetaNacteno] = useState(false);
-  // me386: vlastní úvodní věta stránky What changed (meta.zmenyUvod). Prázdná = výchozí věta.
-  const [zmenyUvod, setZmenyUvod] = useState('');
-  // me391: vlastní název stránky What changed (meta.zmenyNazev). Prázdný = výchozí.
-  const [zmenyNazev, setZmenyNazev] = useState('');
-  const zmenaZDokumentu = d => { const x = d.data() || {}; return { id: d.id, druh: x.druh, text: String(x.text || ''), den: String(x.den || '') }; };
-  useEffect(() => {
-    if (!FIREBASE_ON || !fbDb) { setZmenyJdou(false); return; }
-    if (naZmenach) {
-      const unsub = zmenyCol().onSnapshot(snap => {
-        const seznam = snap.docs.map(zmenaZDokumentu).filter(z => ZMENY_DRUHY.indexOf(z.druh) !== -1 && z.text);
-        setZmeny(seznam); setMaZmeny(seznam.length > 0); setZmenyJdou(true); setZmenyNacteno(true);
-      }, err => { console.warn('changes', err); setZmenyJdou(false); setZmenyNacteno(true); });
-      return () => unsub();
-    }
-    let zruseno = false;
-    zmenyCol().limit(1).get().then(snap => { if (!zruseno) { setMaZmeny(!snap.empty); setZmenyJdou(true); } })
-      .catch(() => { if (!zruseno) setZmenyJdou(false); });
-    return () => { zruseno = true; };
-  }, [naZmenach]);
-  // Nový zápis: adresa je dnešní den a první volné pořadí (2026-11-19-3), nejvýš 20 za den.
-  const pridejZmenu = async (druh, text) => {
-    if (!FIREBASE_ON || !fbDb || !user) throw new Error(T('Nejdřív se přihlas jako správce.'));
-    const den = dnesniDen();
-    const obsazene = zmeny.filter(z => z.den === den).map(poradiZmeny);
-    const cas = firebase.firestore.FieldValue.serverTimestamp();
-    for (let n = 1; n <= ZMENY_ZA_DEN; n++) {
-      if (obsazene.indexOf(n) !== -1) continue;
-      const ref = zmenyCol().doc(den + '-' + n);
-      const uz = await ref.get();
-      if (uz.exists) continue;
-      await ref.set({ druh: druh, text: String(text).slice(0, ZMENY_MAX), den: den, createdAt: cas, updatedAt: cas });
-      return;
-    }
-    throw new Error(T('Za jeden den jde zapsat nejvýš 20 změn.'));
+  /* me621: stránka What changed v denících je zrušená, nahradil ji Log (stránka se záložkami).
+     Staré zápisy denik/<jméno>/zmeny se převedly do Logu; tady zůstaly jen cíle odkazů pro Log. */
+  const cileOdkazuZmen = () => {
+    const prispevky = (journal || []).filter(e => e && !e.deleted && !e.koncept)
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+      .map(e => ({ typ: 'prispevek', nazev: String(e.title || '').trim() || popisZeZaznamu(e, 60) || String(e.date || ''), u: e.slug ? '/' + e.slug : '#journal/' + e.id }))
+      .filter(c => platnaAdresaZmeny(c.u));
+    const str = (verejne || []).filter(st => st && st.slug && st.slug !== ZMENY_SLUG)
+      .map(st => ({ typ: 'stranka', nazev: String(st.nazev || st.slug), u: '/' + st.slug }))
+      .filter(c => platnaAdresaZmeny(c.u));
+    return str.concat(prispevky);
   };
-  const upravZmenu = (z, druh, text) => {
-    if (!FIREBASE_ON || !fbDb || !user) return Promise.reject(new Error(T('Nejdřív se přihlas jako správce.')));
-    return zmenyCol().doc(z.id).update({ druh: druh, text: String(text).slice(0, ZMENY_MAX), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
-  };
-  const smazZmenu = z => {
-    if (!FIREBASE_ON || !fbDb || !user) return Promise.reject(new Error(T('Nejdřív se přihlas jako správce.')));
-    return zmenyCol().doc(z.id).delete();
-  };
-  // V menu je stránka, když na ní něco je (majitel ji vidí vždy, ať má kam psát).
-  // Vlastní stránka deníku se stejnou adresou má přednost.
-  const vlastniStrankaZmen = verejne.some(st => st.slug === ZMENY_SLUG || (st.aliasy || []).indexOf(ZMENY_SLUG) !== -1);
-  const ukazZmeny = zmenyJdou === true && !vlastniStrankaZmen && zmenyZapnute;
-  const menuSeZmenami = ukazZmeny && (maZmeny || user)
-    ? strankyVMenu.concat([{ id: '_zmeny', slug: ZMENY_SLUG, nazev: nazevZmenVMenu(zmenyNazev) }  /* me343: výchozí v menu vždy anglicky „Changes“; me391: nebo vlastní název */])
-    : strankyVMenu;
+  const menuSeZmenami = strankyVMenu; // me621: bez What changed, jméno zůstalo kvůli mnoha místům
   const strankyVPaticce = verejneSeSeznamem.filter(s => s.vPaticce).sort(podlePoradi);
 
   // Která stránka je právě otevřená.
@@ -357,6 +314,169 @@ function App() {
       || strankyVse.find(s => s.aliasy.indexOf(hledany) !== -1)
       || null;
   })();
+
+  /* ---------- me620: Log (stránka typu Log) ---------- */
+  // Zápisy otevřeného Logu se poslouchají jen na jeho stránce (denik/<jméno>/logy/<id>/zapisy).
+  const logId = otevrenaStranka && otevrenaStranka.log ? otevrenaStranka.id : '';
+  const [logZapisy, setLogZapisy] = useState([]);
+  const [logNacteno, setLogNacteno] = useState(false);
+  useEffect(() => {
+    setLogZapisy([]); setLogNacteno(false);
+    if (!logId || !FIREBASE_ON || !fbDb) { setLogNacteno(true); return; }
+    const unsub = fbDb.collection(LOG_ZAPISY_COL(logId)).onSnapshot(snap => {
+      setLogZapisy(snap.docs.map(zapisLoguZDokumentu).filter(z => z.text)); setLogNacteno(true);
+    }, err => { console.warn('log', err); setLogNacteno(true); });
+    return () => unsub();
+  }, [logId]);
+  // me627: a note into any Log of the journal (the Now page writes finished lines there)
+  const pridejDoLoguId = async (idLogu, text, odkazy, zvolenyDen, zalozka = '', obsazene = []) => {
+    // me621: zápis může mít starší datum (ne budoucí)
+    const den = /^\d{4}-\d{2}-\d{2}$/.test(zvolenyDen || '') && zvolenyDen <= dnesniDen() ? zvolenyDen : dnesniDen();
+    const cas = firebase.firestore.FieldValue.serverTimestamp();
+    for (let n = 1; n <= ZMENY_ZA_DEN; n++) {
+      if (obsazene.indexOf(n) !== -1) continue;
+      const ref = fbDb.collection(LOG_ZAPISY_COL(idLogu)).doc(den + '-' + n);
+      const uz = await ref.get();
+      if (uz.exists) continue;
+      const t = String(text).slice(0, LOG_TEXT_MAX);
+      const o = cisteOdkazyZmeny(odkazy, t);
+      await ref.set(Object.assign({ text: t, den: den, createdAt: cas, updatedAt: cas }, zalozka ? { zalozka: cistaZalozka(zalozka) } : {}, o.length ? { odkazy: o } : {}));
+      return;
+    }
+    throw new Error(T('Za jeden den jde do jednoho logu zapsat nejvýš 20 zápisů.'));
+  };
+  const pridejDoLogu = async (zalozka, text, odkazy, zvolenyDen) => {
+    if (!FIREBASE_ON || !fbDb || !user || !logId) throw new Error(T('Nejdřív se přihlas jako správce.'));
+    const den = /^\d{4}-\d{2}-\d{2}$/.test(zvolenyDen || '') && zvolenyDen <= dnesniDen() ? zvolenyDen : dnesniDen();
+    return pridejDoLoguId(logId, text, odkazy, den, zalozka, logZapisy.filter(z => z.den === den).map(poradiZmeny));
+  };
+  const upravVLogu = (z, zalozka, text, odkazy) => {
+    if (!FIREBASE_ON || !fbDb || !user || !logId) return Promise.reject(new Error(T('Nejdřív se přihlas jako správce.')));
+    const t = String(text).slice(0, LOG_TEXT_MAX);
+    const o = cisteOdkazyZmeny(odkazy, t);
+    const del = firebase.firestore.FieldValue.delete();
+    return fbDb.collection(LOG_ZAPISY_COL(logId)).doc(z.id).update({ text: t, zalozka: zalozka ? cistaZalozka(zalozka) : del, odkazy: o.length ? o : del, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+  };
+  const smazZLogu = z => {
+    if (!FIREBASE_ON || !fbDb || !user || !logId) return Promise.reject(new Error(T('Nejdřív se přihlas jako správce.')));
+    return fbDb.collection(LOG_ZAPISY_COL(logId)).doc(z.id).delete();
+  };
+  /* ---------- me627: Now ---------- */
+  // Lines of the open Now page (denik/<name>/nyni/<id>/radky), listened to only on that page.
+  const nowId = otevrenaStranka && otevrenaStranka.now ? otevrenaStranka.id : '';
+  const [nowRadky, setNowRadky] = useState([]);
+  const [nowNacteno, setNowNacteno] = useState(false);
+  useEffect(() => {
+    setNowRadky([]); setNowNacteno(false);
+    if (!nowId || !FIREBASE_ON || !fbDb) { setNowNacteno(true); return; }
+    const unsub = fbDb.collection(NOW_RADKY_COL(nowId)).onSnapshot(snap => {
+      setNowRadky(snap.docs.map(radekNowZDokumentu)); setNowNacteno(true);
+    }, err => { console.warn('now', err); setNowNacteno(true); });
+    return () => unsub();
+  }, [nowId]);
+  const logyDeniku = strankyVse.filter(s => s.log).map(s => ({ id: s.id, nazev: s.nazev, slug: s.slug, stav: s.stav }));
+  const nowPrihlasen = () => { if (!FIREBASE_ON || !fbDb || !user || !nowId) throw new Error(T('Nejdřív se přihlas jako správce.')); };
+  const pridejRadekNow = async (skupina, v) => {
+    nowPrihlasen();
+    const vSkupine = nowRadky.filter(r => r.text && r.skupina === skupina);
+    if (vSkupine.length >= NOW_RADKU_MAX) throw new Error(T('Nejvýš 5 řádků ve skupině.'));
+    const obsazene = nowRadky.map(r => r.id);
+    let id = '';
+    for (let n = 1; n <= NOW_RADKU_CELKEM && !id; n++) if (obsazene.indexOf('r' + n) === -1) id = 'r' + n;
+    if (!id) throw new Error(T('Stránka Now je plná.'));
+    const t = String(v.text || '').replace(/\s+/g, ' ').trim().slice(0, NOW_TEXT_MAX);
+    const o = cisteOdkazyZmeny(v.odkazy, t);
+    const cas = firebase.firestore.FieldValue.serverTimestamp();
+    const poradi = vSkupine.reduce((m, r) => Math.max(m, r.poradi || 0), 0) + 10;
+    await fbDb.collection(NOW_RADKY_COL(nowId)).doc(id).set(Object.assign({ skupina: cistaSkupinaNow(skupina), text: t, od: v.od || dnesniDen(), poradi: poradi, createdAt: cas, updatedAt: cas, zmeneno: cas }, o.length ? { odkazy: o } : {}));
+  };
+  const upravRadekNow = async (r, v) => {
+    nowPrihlasen();
+    const t = String(v.text || '').replace(/\s+/g, ' ').trim().slice(0, NOW_TEXT_MAX);
+    const o = cisteOdkazyZmeny(v.odkazy, t);
+    const fv = firebase.firestore.FieldValue;
+    const zmenaTextu = t !== r.text || JSON.stringify(o) !== JSON.stringify(r.odkazy || []);
+    // the line fades by the time since its words changed; a new start date alone does not refresh it
+    await fbDb.collection(NOW_RADKY_COL(nowId)).doc(r.id).update(Object.assign({ text: t, od: v.od || r.od, odkazy: o.length ? o : fv.delete(), updatedAt: fv.serverTimestamp() }, zmenaTextu ? { zmeneno: fv.serverTimestamp() } : {}));
+  };
+  const smazRadekNow = async r => { nowPrihlasen(); await fbDb.collection(NOW_RADKY_COL(nowId)).doc(r.id).delete(); };
+  // Done: the line leaves the page; with a Log picked it is written there first (with its start).
+  const hotovoNow = async r => {
+    nowPrihlasen();
+    const cil = otevrenaStranka.now.log && logyDeniku.find(l => l.id === otevrenaStranka.now.log);
+    if (cil) {
+      const fmt = den => { try { return new Date(den + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return den; } };
+      const navic = r.od && r.od < dnesniDen() ? ' (' + fmt(r.od) + ' to ' + fmt(dnesniDen()) + ')' : '';
+      await pridejDoLoguId(cil.id, r.text + navic, r.odkazy, dnesniDen());
+    }
+    await fbDb.collection(NOW_RADKY_COL(nowId)).doc(r.id).delete();
+  };
+  const poradiNow = async ids => {
+    nowPrihlasen();
+    const d = fbDb.batch();
+    const cas = firebase.firestore.FieldValue.serverTimestamp();
+    ids.forEach((id, i) => d.update(fbDb.collection(NOW_RADKY_COL(nowId)).doc(id), { poradi: (i + 1) * 10, updatedAt: cas }));
+    await d.commit();
+  };
+  // Groups: new list, renames {old: new} (rewritten in the lines too) and removed groups (their lines go).
+  const ulozSkupinyNow = async (seznam, prejmenovat, smazane) => {
+    nowPrihlasen();
+    await ulozOtevrenou({ now: { ...otevrenaStranka.now, skupiny: seznam.slice(0, NOW_SKUPIN_MAX) } });
+    const stare = Object.keys(prejmenovat || {});
+    const pryc = smazane || [];
+    const dotcene = nowRadky.filter(r => stare.indexOf(r.skupina) !== -1 || pryc.indexOf(r.skupina) !== -1);
+    if (!dotcene.length) return;
+    const d = fbDb.batch();
+    const cas = firebase.firestore.FieldValue.serverTimestamp();
+    dotcene.forEach(r => {
+      const ref = fbDb.collection(NOW_RADKY_COL(nowId)).doc(r.id);
+      if (pryc.indexOf(r.skupina) !== -1) d.delete(ref); else d.update(ref, { skupina: prejmenovat[r.skupina], updatedAt: cas });
+    });
+    await d.commit();
+  };
+  const ulozUvodNow = v => ulozOtevrenou({ now: { ...otevrenaStranka.now, uvod: String(v || '').slice(0, NOW_UVOD_MAX) } });
+  const ulozLogNow = id => ulozOtevrenou({ now: { ...otevrenaStranka.now, log: logyDeniku.some(l => l.id === id) ? id : '' } });
+
+  // Uložení otevřené stránky (stejně jako z editoru stránky): změněná adresa jde do aliasů a do adresního řádku.
+  const ulozOtevrenou = (zmeny, novyStav) => ulozStranku({ ...otevrenaStranka, ...zmeny,
+    aliasy: zmeny.slug !== undefined && cleanPageSlug(zmeny.slug) !== otevrenaStranka.slug
+      ? [otevrenaStranka.slug].concat(otevrenaStranka.aliasy)
+      : otevrenaStranka.aliasy
+  }, novyStav).then(ulozena => {
+    if (ulozena.slug !== otevrenaStranka.slug) {
+      history.replaceState(null, '', adresaDeniku('/' + ulozena.slug));
+      setCesta('/' + ulozena.slug);
+    }
+    return ulozena;
+  });
+  // Nový název Logu. Dokud je koncept, adresa jde s názvem (Films → /films); zveřejněný adresu drží.
+  const prejmenujLog = v => {
+    const nazev = String(v || '').replace(/\s+/g, ' ').trim().slice(0, ZMENY_NAZEV_MAX) || 'Log';
+    const zmeny = { nazev: nazev };
+    if (otevrenaStranka.stav === 'koncept') {
+      const zaklad = slugZNazvu(nazev);
+      let slug = zaklad, i = 2;
+      while (!zkontrolujSlug(slug, otevrenaStranka.id).ok && i < 50) { slug = zaklad + '-' + i; i++; }
+      if (zkontrolujSlug(slug, otevrenaStranka.id).ok) { zmeny.slug = slug; zmeny.aliasy = []; }
+    }
+    return ulozStranku({ ...otevrenaStranka, ...zmeny }).then(ulozena => {
+      if (ulozena.slug !== otevrenaStranka.slug) { history.replaceState(null, '', adresaDeniku('/' + ulozena.slug)); setCesta('/' + ulozena.slug); }
+      return ulozena;
+    });
+  };
+  const ulozUvodLogu = v => ulozOtevrenou({ log: { ...otevrenaStranka.log, uvod: String(v || '').slice(0, LOG_UVOD_MAX) } });
+  // Záložky: nový seznam a přejmenování {staré: nové}. Přejmenované záložky se přepíšou i v zápisech.
+  const ulozZalozkyLogu = async (seznam, prejmenovat) => {
+    await ulozOtevrenou({ log: { ...otevrenaStranka.log, zalozky: seznam } });
+    const stare = Object.keys(prejmenovat || {});
+    if (!stare.length) return;
+    const k = logZapisy.filter(z => stare.indexOf(z.zalozka) !== -1);
+    for (let i = 0; i < k.length; i += 200) {
+      const d = fbDb.batch();
+      k.slice(i, i + 200).forEach(z => d.update(fbDb.collection(LOG_ZAPISY_COL(logId)).doc(z.id), { zalozka: prejmenovat[z.zalozka], updatedAt: firebase.firestore.FieldValue.serverTimestamp() }));
+      await d.commit();
+    }
+  };
 
   // Patičku vykresluje inline skript v index.html (visí pod všemi pohledy).
   // Odkazy na stránky do ní doplníme podle toho, co má správce zapnuté.
@@ -500,11 +620,14 @@ function App() {
     const v = volby && typeof volby === 'object' ? volby : {};
     const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const zaklad = {
-      id: id, slug: '', aliasy: [], nazev: v.nazev || T('Nová stránka'), html: '',
+      id: id, slug: '', aliasy: [], nazev: v.nazev || (v.log ? 'Log' : T('Nová stránka')), html: '',
       seoTitulek: '', seoPopis: '', vMenu: false, vPaticce: false,
       poradi: 100, systemova: '', createdAt: Date.now(), updatedAt: Date.now(), stav: 'koncept'
     };
-    const zakladSlugu = cleanPageSlug(v.slug || '') || 'nova-stranka';
+    if (v.log) zaklad.log = { zalozky: [], uvod: '' }; // me620
+    // me627: the Now page starts with one group, Focused on
+    if (v.now) { zaklad.nazev = 'Now'; zaklad.now = { uvod: '', skupiny: ['Focused on'], log: '' }; }
+    const zakladSlugu = cleanPageSlug(v.slug || '') || (v.log ? 'log' : v.now ? NOW_SLUG : 'nova-stranka');
     let slug = zakladSlugu;
     let i = 2;
     while (!zkontrolujSlug(slug, id).ok) { slug = zakladSlugu + '-' + i; i++; if (i > 50) break; }
@@ -521,12 +644,6 @@ function App() {
   /* ---------- kolekce (alba) ---------- */
   // me218: text na kartách fotek (false = schovaný uvnitř, jen fotka a značka; true = nadpis a začátek textu pod fotkou)
   const [kartyText, setKartyText] = useState(false);
-  const saveZmenyZapnute = v => {
-    const puvodni = zmenyZapnute;
-    setZmenyZapnute(v);
-    if (FIREBASE_ON && fbDb && user) journalCol().doc(CREDO_META_ID).set({ meta: true, zmenyStranka: v, updatedAt: Date.now() }, { merge: true })
-      .catch(() => { setZmenyZapnute(puvodni); alert(T('Změna se nepovedla. Zkus to prosím znovu.')); });
-  };
   // me516: seznam stránek (jmeno.nothings.me/pages). Vše v meta.strankySeznam:
   // { zapnuto, uvod, nazev, vMenu, vPaticce, poradi, skupiny: { idStranky: 'název skupiny' } }.
   // Skupiny jsou v meta, protože pravidla u stránek povolují jen dané údaje. Prázdný název = bez skupiny.
@@ -547,27 +664,28 @@ function App() {
     Object.keys(sk).forEach(id => { if (sk[id] === stary) patch[id] = cisty; });
     return Object.keys(patch).length ? saveSeznam({ skupiny: patch }) : Promise.resolve();
   };
-  const saveZmenyUvod = v => {
-    const cisty = String(v || '').replace(/\s+/g, ' ').trim().slice(0, ZMENY_UVOD_MAX);
-    const puvodni = zmenyUvod;
-    setZmenyUvod(cisty);
-    if (!(FIREBASE_ON && fbDb && user)) return Promise.resolve();
-    return journalCol().doc(CREDO_META_ID).set({ meta: true, zmenyUvod: cisty, updatedAt: Date.now() }, { merge: true })
-      .catch(() => { setZmenyUvod(puvodni); throw new Error(T('Uložení se nepodařilo.')); });
-  };
-  const saveZmenyNazev = v => {
-    const cisty = String(v || '').replace(/\s+/g, ' ').trim().slice(0, ZMENY_NAZEV_MAX);
-    const puvodni = zmenyNazev;
-    setZmenyNazev(cisty);
-    if (!(FIREBASE_ON && fbDb && user)) return Promise.resolve();
-    return journalCol().doc(CREDO_META_ID).set({ meta: true, zmenyNazev: cisty, updatedAt: Date.now() }, { merge: true })
-      .catch(() => { setZmenyNazev(puvodni); throw new Error(T('Uložení se nepodařilo.')); });
-  };
   const saveKartyText = v => {
     const puvodni = kartyText;
     setKartyText(v);
     if (FIREBASE_ON && fbDb && user) journalCol().doc(CREDO_META_ID).set({ meta: true, kartyText: v, updatedAt: Date.now() }, { merge: true })
       .catch(() => { setKartyText(puvodni); alert(T('Změna se nepovedla. Zkus to prosím znovu.')); });
+  };
+  // me599: which posts go to the shared feed (nothings.me front page and Journals).
+  // sdileno = the journal is shown there at all (document sdilene/<name>), read once for the owner.
+  // feedVyber (meta) = only posts the owner picked (entry field naNothings: true), otherwise all posts.
+  const [sdileno, setSdileno] = useState(null);
+  const [feedVyber, setFeedVyber] = useState(false);
+  useEffect(() => {
+    if (!FIREBASE_ON || !fbDb || !user || !DENIK) { setSdileno(null); return; }
+    let zije = true;
+    fbDb.doc('sdilene/' + DENIK).get().then(d => { if (zije) setSdileno(d.exists); }).catch(() => {});
+    return () => { zije = false; };
+  }, [user]);
+  const saveFeedVyber = v => {
+    const puvodni = feedVyber;
+    setFeedVyber(v);
+    if (FIREBASE_ON && fbDb && user) journalCol().doc(CREDO_META_ID).set({ meta: true, feedVyber: v, updatedAt: Date.now() }, { merge: true })
+      .catch(() => { setFeedVyber(puvodni); alert(T('Změna se nepovedla. Zkus to prosím znovu.')); });
   };
   const [collections, setCollections] = useState(() => {
     try {
@@ -616,7 +734,8 @@ function App() {
     (journal || []).forEach(e => {
       if (e.deleted || e.thumb) return;
       const div = rozeberHtml(e.notes || '');
-      const im = Array.from(div.querySelectorAll('img')).find(x => /^https?:/i.test(x.getAttribute('src') || '') && !/lc-fav|s2\/favicons/i.test(x.outerHTML));
+      // me608: ze snímku stránky (mshots) se zmenšenina nedělá, mohl by to být zástupný obrázek
+      const im = Array.from(div.querySelectorAll('img')).find(x => /^https?:/i.test(x.getAttribute('src') || '') && !/lc-fav|s2\/favicons/i.test(x.outerHTML) && !/\/mshots\//.test(x.getAttribute('src') || ''));
       if (im) work.push({ e: e, src: im.getAttribute('src') });
     });
     if (!work.length) { if (!tichy) alert(T('Náhledy jsou hotové – není co generovat.')); return; }
@@ -805,7 +924,6 @@ function App() {
         let slug = '';
         try { slug = decodeURIComponent(cesta).replace(/^\/+|\/+$/g, '').toLowerCase(); } catch (e) { return ''; }
         if (!slug) return u.hash && !hash ? '' : 'index.html';
-        if (slug === 'changes' && zalohaZmen.length) return 'pages/changes.html';
         return slugNaSoubor[slug] || '';
       };
       const slugNaSoubor = {};
@@ -814,8 +932,6 @@ function App() {
       const datum = d => { try { return d ? new Date(d + (String(d).length === 10 ? 'T12:00:00' : '')).toLocaleDateString(jazykAktualni() === 'en' ? 'en-GB' : 'cs-CZ', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; } catch (e) { return String(d || ''); } };
 
       // me327: zápisy „What changed“ (me580: načtou se před záznamy kvůli odkazům; načtou se zvlášť, na stránce deníku nemusí být otevřené)
-      let zalohaZmen = [];
-      try { zalohaZmen = seradZmeny((await zmenyCol().get()).docs.map(zmenaZDokumentu)); } catch (e) { zalohaZmen = []; }
       // záznamy: nejnovější nahoře, koš zvlášť
       const kZobrazeni = zaznamy.filter(e => !e.deleted).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.createdAt || 0) - (a.createdAt || 0));
       const vKosi = zaznamy.filter(e => e.deleted);
@@ -857,21 +973,43 @@ function App() {
       kZobrazeni.concat(vKosi).forEach(e => soubory.push({ jmeno: souborZaznamu[e.id], data: new TextEncoder().encode(htmlZaznamu(e)) }));
 
       // stránky deníku (About a další)
-      vsechnyStranky.forEach(s => {
-        const telo = '<a class="zpet" href="../index.html">← ' + _zEsc(nazevDeniku) + '</a>\n<h1>' + _zEsc(s.nazev) + '</h1>\n' +
+      // me620: u Logu jeho zápisy po dnech (jako What changed), do backup.json zvlášť pod logy
+      const zalohaLogu = {};
+      const zalohaNow = {}; // me627
+      const textOdkazu = (text, odkazy) => kusyZmeny(text, odkazy).map(k => {
+        if (!k.u) return _zEsc(k.t);
+        const mistni = jeOdkazVen(k.u) ? '' : mistniOdkaz(location.origin + (k.u.charAt(0) === '#' ? adresaDeniku('/') + k.u : adresaDeniku(k.u)));
+        const href = jeOdkazVen(k.u) ? k.u : (mistni ? '../' + mistni : '');
+        return href ? '<a href="' + _zEsc(href) + '">' + _zEsc(k.t) + '</a>' : _zEsc(k.t);
+      }).join('').replace(/\n/g, '<br>');
+      for (const s of vsechnyStranky) {
+        let telo = '<a class="zpet" href="../index.html">← ' + _zEsc(nazevDeniku) + '</a>\n<h1>' + _zEsc(s.nazev) + '</h1>\n' +
           (s.stav === 'koncept' ? '<p class="meta">' + _zEsc(T('koncept')) + '</p>\n' : '') + prepis(s.html, '../');
+        if (s.log) {
+          let zapisy = [];
+          try { zapisy = seradZmeny((await fbDb.collection(LOG_ZAPISY_COL(s.id)).get()).docs.map(zapisLoguZDokumentu)); } catch (e) { zapisy = []; }
+          zalohaLogu[s.id] = zapisy;
+          if (s.log.uvod) telo += '<p>' + _zEsc(s.log.uvod) + '</p>\n';
+          let den = '';
+          zapisy.forEach(z => {
+            if (z.den !== den) { telo += (den ? '</ul>\n' : '') + '<h2>' + _zEsc(nadpisDne(z.den)) + '</h2>\n<ul>\n'; den = z.den; }
+            telo += '<li>' + (z.zalozka ? _zEsc(z.zalozka + ': ') : '') + textOdkazu(z.text, z.odkazy) + '</li>\n';
+          });
+          if (den) telo += '</ul>\n';
+        }
+        // me627: the Now page with its groups and lines, in backup.json under nyni
+        if (s.now) {
+          let rr = [];
+          try { rr = (await fbDb.collection(NOW_RADKY_COL(s.id)).get()).docs.map(radekNowZDokumentu).filter(r => r.text); } catch (e) { rr = []; }
+          zalohaNow[s.id] = rr.map(r => ({ skupina: r.skupina, text: r.text, odkazy: r.odkazy, od: r.od, poradi: r.poradi }));
+          if (s.now.uvod) telo += '<p>' + _zEsc(s.now.uvod) + '</p>\n';
+          (s.now.skupiny || []).forEach(g => {
+            const l = rr.filter(r => r.skupina === g).sort((a, b) => a.poradi - b.poradi);
+            if (!l.length) return;
+            telo += '<h2>' + _zEsc(g) + '</h2>\n<ul>\n' + l.map(r => '<li>' + textOdkazu(r.text, r.odkazy) + ' <span class="meta">(' + _zEsc(jakDlouhoNow(dnuOd(r.od))) + ')</span></li>\n').join('') + '</ul>\n';
+          });
+        }
         soubory.push({ jmeno: souborStranky[s.id], data: new TextEncoder().encode(_zStranka(s.nazev + ' · ' + nazevDeniku, telo, '../style.css')) });
-      });
-
-      if (zalohaZmen.length) {
-        let telo = '<a class="zpet" href="../index.html">← ' + _zEsc(nazevDeniku) + '</a>\n<h1>' + _zEsc(nazevZmenNadpis(zmenyNazev)) + '</h1>\n';
-        let den = '';
-        zalohaZmen.forEach(z => {
-          if (z.den !== den) { telo += (den ? '</ul>\n' : '') + '<h2>' + _zEsc(nadpisDne(z.den)) + '</h2>\n<ul>\n'; den = z.den; }
-          telo += '<li>' + _zEsc(nazevDruhu(z.druh) + ': ' + z.text) + '</li>\n';
-        });
-        telo += '</ul>\n';
-        soubory.push({ jmeno: 'pages/changes.html', data: new TextEncoder().encode(_zStranka(nazevZmenNadpis(zmenyNazev) + ' · ' + nazevDeniku, telo, '../style.css')) });
       }
 
       // úvodní stránka zálohy
@@ -881,8 +1019,7 @@ function App() {
       };
       const uvod = ['<p class="meta">' + _zEsc(T('Záloha ze dne ')) + _zEsc(datum(new Date().toISOString().slice(0, 10))) + '</p>',
         '<h1>' + _zEsc(nazevDeniku) + '</h1>',
-        credo ? '<p class="credo">' + _zEsc(credo) + (credoAuthor ? ' · ' + _zEsc(credoAuthor) : '') + '</p>' : ''];
-      if (zalohaZmen.length) uvod.push('<p><a href="pages/changes.html">' + _zEsc(nazevZmenNadpis(zmenyNazev)) + '</a> (' + zalohaZmen.length + ')</p>');
+        credo ? '<p class="credo">' + _zEsc(credo) + '</p>' : '']; // me603: bez autora
       if (vsechnyStranky.length) uvod.push('<h2>' + _zEsc(T('Stránky')) + '</h2><ul class="seznam">' + vsechnyStranky.map(s => '<li><a href="' + _zEsc(souborStranky[s.id]) + '">' + _zEsc(s.nazev) + '</a></li>').join('') + '</ul>');
       uvod.push('<h2>' + _zEsc(T('Záznamy')) + ' (' + kZobrazeni.length + ')</h2><ul class="seznam">' + kZobrazeni.map(radek).join('') + '</ul>');
       if (vKosi.length) uvod.push('<h2>' + _zEsc(T('V koši')) + ' (' + vKosi.length + ')</h2><ul class="seznam">' + vKosi.map(radek).join('') + '</ul>');
@@ -899,7 +1036,8 @@ function App() {
         credo: { text: credo, autor: credoAuthor },
         kolekce: collectionsRef.current || [],
         stranky: vsechnyStranky,
-        zmeny: zalohaZmen,
+        logy: zalohaLogu, // me620: zápisy Logů podle id stránky
+        nyni: zalohaNow, // me627: lines of the Now page by page id
         fotky: adresy.map(u => ({ adresa: u, soubor: mistni[u] || '' })),
         zaznamy: zaznamy
       };
@@ -1085,6 +1223,7 @@ function App() {
         if (snap.metadata.hasPendingWrites) return;
         cloudReadyRef.current = true;
         setJSync('ok');
+        if (!snap.metadata.fromCache) setJZeServeru(true);
         const remote = {};
         snap.forEach(d => {
           const _dd = d.data() || {};
@@ -1195,7 +1334,8 @@ function App() {
       predemMetaRef.current = true;
       setCredo(_dd.credo || ''); setCredoAuthor(_dd.author || '');
       setKartyText(_dd.kartyText === true);
-      setZmenyZapnute(_dd.zmenyStranka === true); setZmenyUvod(typeof _dd.zmenyUvod === 'string' ? _dd.zmenyUvod.slice(0, ZMENY_UVOD_MAX) : ''); setZmenyNazev(typeof _dd.zmenyNazev === 'string' ? _dd.zmenyNazev.slice(0, ZMENY_NAZEV_MAX) : ''); setSeznamMeta(cistySeznam(_dd.strankySeznam)); setMetaNacteno(true);
+      setFeedVyber(_dd.feedVyber === true);
+      setSeznamMeta(cistySeznam(_dd.strankySeznam)); setMetaNacteno(true);
       if (Array.isArray(_dd.collections)) setCollections(_dd.collections);
       // Doplnění kolekcí do meta dokumentu — také jen jednou za relaci (zápis
       // vyvolá nový snímek, takže bez pojistky by se to opakovalo dokola).
@@ -1257,6 +1397,11 @@ function App() {
     document.body.classList.toggle('je-spravce', !FIREBASE_ON || !!user);
   }, [user]);
   const navratRef = useRef(null);
+  // me602: příspěvek otevřený z karet na stránce (blok Příspěvky). Pamatuje si stránku,
+  // výšku okna a pořadí karet v bloku: zpět vede na stránku, šipky listují jen kartami bloku.
+  const [zeStranky, setZeStranky] = useState(null);
+  const zeStrankyRef = useRef(null);
+  zeStrankyRef.current = zeStranky;
   // s87: návrat do galerie ze záznamu `id`. Když je to tentýž záznam, ze kterého se
   // odcházelo, vrátí se přesná výška okna; po listování šipkami se vystředí karta
   // záznamu, u kterého listování skončilo. Galerie si podle __galNavratId dokreslí
@@ -1267,6 +1412,7 @@ function App() {
     navratRef.current = { id: id, y: c && c.id === id && typeof c.y === 'number' ? c.y : null };
     try { window.__galNavratId = id; } catch (e) {}
   };
+  useEffect(() => { if (!journalEdit && zeStrankyRef.current) setZeStranky(null); }, [journalEdit]);
   // Detail se otevírá vždy od začátku. Dřív si okno nechalo polohu z galerie,
   // takže po odrolování mezi kartami se záznam otevřel na svém konci.
   useEffect(() => {
@@ -1319,7 +1465,9 @@ function App() {
       const h = location.hash || '';
       setCesta(cestaDeniku());
       const novy = h.indexOf('#journal') === 0 ? h.split('/')[1] || null : null;
-      if (!novy) pripravNavrat(journalEditRef.current); // tlačítko Zpět v prohlížeči
+      const zs = zeStrankyRef.current;
+      if (!novy && zs && cestaDeniku() === '/' + zs.slug) navratRef.current = { id: '', y: zs.y }; // me602: zpět na stránku s kartami
+      else if (!novy) pripravNavrat(journalEditRef.current); // tlačítko Zpět v prohlížeči
       setJournalEdit(novy);
     };
     window.addEventListener('popstate', onPop);
@@ -1331,7 +1479,6 @@ function App() {
     const pageTitle = otevrenaStranka
       ? cleanSeoText(otevrenaStranka.seoTitulek
           || (otevrenaStranka.nazev + ' · nothings'), T(DEFAULT_SEO_TITLE), 70)
-      : (naZmenach && ukazZmeny) ? cleanSeoText(nazevZmenNadpis(zmenyNazev) + ' · ' + TITULEK_UPROSTRED, T(DEFAULT_SEO_TITLE), 70)
       : (cestaJeSeznam && ukazSeznam) ? cleanSeoText(nazevSeznamuNadpis(seznamMeta.nazev) + ' · ' + TITULEK_UPROSTRED, T(DEFAULT_SEO_TITLE), 70)
       : ((!JAZYKY_NA_VYBER || jazyk === 'cs') ? seoTitle : T(DEFAULT_SEO_TITLE));
     const pageDescription = otevrenaStranka
@@ -1339,7 +1486,7 @@ function App() {
       : ((!JAZYKY_NA_VYBER || jazyk === 'cs') ? seoDescription : T(DEFAULT_SEO_DESCRIPTION));
     const canonicalUrl = otevrenaStranka
       ? location.origin + adresaDeniku('/' + otevrenaStranka.slug)
-      : location.origin + adresaDeniku((naZmenach && ukazZmeny) ? '/' + ZMENY_SLUG : (cestaJeSeznam && ukazSeznam) ? '/' + SEZNAM_SLUG : '/');
+      : location.origin + adresaDeniku((cestaJeSeznam && ukazSeznam) ? '/' + SEZNAM_SLUG : '/');
     const setContent = (selector, value) => {
       const node = document.querySelector(selector);
       if (node) node.setAttribute('content', value);
@@ -1362,7 +1509,7 @@ function App() {
       description: pageDescription,
       inLanguage: 'cs'
     });
-  }, [otevrenaStranka, seoTitle, seoDescription, jazyk, journalEdit, naZmenach, ukazZmeny, zmenyNazev, cestaJeSeznam, ukazSeznam, seznamMeta.nazev]);
+  }, [otevrenaStranka, seoTitle, seoDescription, jazyk, journalEdit, cestaJeSeznam, ukazSeznam, seznamMeta.nazev]);
   const goJournal = () => {
     if (cestaDeniku() !== '/' || location.hash !== '#journal') history.pushState(null, '', adresaDeniku('/') + '#journal');
     pripravNavrat(journalEdit);
@@ -1376,6 +1523,21 @@ function App() {
     if (cestaDeniku() !== '/' || location.hash !== '#journal/' + id) history.pushState(null, '', adresaDeniku('/') + '#journal/' + id);
     setCesta('/');
     setJournalEdit(id);
+  };
+  // me602: otevření příspěvku z karty na stránce a návrat zpět na stránku
+  const otevriZeStranky = (id, ids) => {
+    const st = otevrenaStranka;
+    if (st) setZeStranky({ slug: st.slug, nazev: String(st.nazev || '').trim(), ids: Array.isArray(ids) ? ids.slice() : [id], y: window.scrollY || 0 });
+    goJournalEntry(id);
+  };
+  const zpetNaStranku = () => {
+    const zs = zeStrankyRef.current;
+    if (!zs) { goJournal(); return; }
+    const cil = '/' + zs.slug;
+    if (cestaDeniku() !== cil || location.hash) history.pushState(null, '', adresaDeniku(cil));
+    navratRef.current = { id: '', y: zs.y };
+    setJournalEdit(null);
+    setCesta(cil);
   };
   // Otevření stránky z nabídky. Statická stránka (návod) se otevře jako běžný odkaz.
   const otevriZNabidky = st => {
@@ -1414,10 +1576,12 @@ function App() {
   };
   // vytvoří záznam s předvyplněným obsahem (obrázek / odkaz); open=false jen uloží do mřížky
   // me84: čtvrtý údaj jsou další pole záznamu (rychle přidaná fotka jde do cover, ne do textu)
+  // me613: i rychle přidaná fotka a poznámka z prvního řádku začíná jako koncept
+  // a otevře se v editoru; veřejná je až po Zveřejnit (dřív se zveřejnila hned).
   const createJournalEntry = (notes, open, title, navic) => {
-    const e = { id: uid(), date: todayKey(), title: title || '', notes: notes || '', deleted: false, createdAt: Date.now(), updatedAt: Date.now(), ...(navic || {}) };
+    const e = { id: uid(), date: todayKey(), title: title || '', notes: notes || '', deleted: false, createdAt: Date.now(), updatedAt: Date.now(), ...(navic || {}), koncept: true };
     upsertJournal(e);
-    if (open) goJournalEntry(e.id);
+    goJournalEntry(e.id);
   };
   // odkaz: ulož HNED jako kartu (favicon + doména), náhled (obrázek/název) doplň na pozadí
   const createJournalLink = rawUrl => {
@@ -1431,14 +1595,21 @@ function App() {
       tags: [], // me584: žádné automatické štítky (dřív „článek“, „video“…)
       notes: buildLinkCardEl(u, {}).outerHTML + '<div><br></div>',
       deleted: false,
+      koncept: true, // me614: i odkaz z prvního řádku začíná jako koncept
       createdAt: Date.now(),
       updatedAt: Date.now()
     };
     upsertJournal(base);
+    // me614: editor se otevře, až dorazí náhled (nejdéle za 4 s). Editor načte text jen
+    // při otevření, takže náhled doplněný potom by při uložení přepsal; po otevření se už nedoplňuje.
+    let otevreno = false;
+    const otevri = () => { if (otevreno) return; otevreno = true; goJournalEntry(base.id); };
+    setTimeout(otevri, 4000);
     // doplň náhled (obrázek/popis) i NÁZEV ZÁZNAMU; zachovej, co už uživatel napsal pod kartu
     const apply = meta => {
+      if (otevreno) return;
       const cur = (journalRef.current || []).find(x => x.id === base.id);
-      if (!cur || cur.deleted) return;
+      if (!cur || cur.deleted) { otevri(); return; }
       const tmp = document.createElement('div');
       tmp.innerHTML = sanitizeRichHtml(cur.notes || '');
       const oldCard = tmp.querySelector('.linkcard, .ytembed, .mapembed');
@@ -1446,15 +1617,16 @@ function App() {
       if (oldCard) oldCard.replaceWith(newCard); else tmp.insertBefore(newCard, tmp.firstChild);
       const title = meta && meta.title ? meta.title : '';
       upsertJournal({ ...cur, notes: tmp.innerHTML, title: cur.title || title || '' });
+      otevri();
     };
     if (ytId(u)) {
       // YouTube: oEmbed přes noembed (funguje z prohlížeče, spolehlivě vrátí název videa)
-      fetch('https://noembed.com/embed?url=' + encodeURIComponent(u)).then(r => r.json()).then(j => apply(j && j.title ? { title: j.title } : {})).catch(() => {});
+      fetch('https://noembed.com/embed?url=' + encodeURIComponent(u)).then(r => r.json()).then(j => apply(j && j.title ? { title: j.title } : {})).catch(otevri);
     } else if (isSpotifyUrl(u)) {
       // Spotify: oEmbed vrátí název i obal; při chybě záloha přes article meta
       fetchSpotifyMeta(u).then(meta => {
         if (meta && meta.title) { apply(meta); return; }
-        fetchArticleApi(u, true).then(j => apply(j && !j.error ? j : {})).catch(() => {});
+        fetchArticleApi(u, true).then(j => apply(j && !j.error ? j : {})).catch(otevri);
       });
     } else if (isMapyUrl(u)) {
       // mapa/trasa: zkus název trasy, ale nikdy nedávej do názvu „Mapy.cz/com" – radši čisté „Trasa"
@@ -1465,9 +1637,9 @@ function App() {
       }).catch(() => apply({ title: 'Trasa' }));
     } else {
       fetchArticleApi(u, true).then(j => {
-        if (!j || j.error) return;
+        if (!j || j.error) { otevri(); return; }
         apply(j);
-      }).catch(() => {});
+      }).catch(otevri);
     }
   };
 
@@ -1532,6 +1704,11 @@ function App() {
     try { if (window.nothingsZamek && window.nothingsZamek.zamceno()) { window.nothingsZamek.odemknout(); return; } } catch (e) {}
     // me560: vlastník přihlašovaný e-mailem jde na nothings.me/signin (tam má Google i e-mail)
     if (prihlasujeEmailem()) { try { location.href = UVOD_SLUZBY + 'signin'; } catch (e) {} return; }
+    // me597: this device has never had the owner signed in here (no remembered owner e-mail):
+    // sign in once on nothings.me, which opens the person's own journal. Before, a visitor signed in
+    // here first and was then sent to nothings.me/signin to sign in a second time. The blog keeps
+    // signing in here, because its editors do not own it.
+    if (DENIK !== 'blog' && /^https:\/\//.test(UVOD_SLUZBY) && !znamyVlastnik()) { try { location.href = UVOD_SLUZBY + 'signin'; } catch (e) {} return; }
     chcePrihlasitRef.current = true;
     zajistiAppCheck();
     if (fbAuth && googleProvider) { otevriPrihlaseni(fbAuth); return; }
@@ -1541,7 +1718,11 @@ function App() {
   const signOut = () => {
     oznacPrihlaseni(false);
     setShowStranky(false);
-    if (fbAuth) fbAuth.signOut();
+    // me597: signing out here also signs out on nothings.me. Otherwise "My journal" or Sign in
+    // there handed the journal straight back to whoever sat at this computer next.
+    const naSluzbe = /^https:\/\//.test(UVOD_SLUZBY);
+    const dal = () => { if (naSluzbe) { try { location.href = UVOD_SLUZBY + 'signin?odhlasit'; } catch (e) {} } };
+    if (fbAuth) fbAuth.signOut().then(dal, dal); else dal();
   };
   // me362: volitelný zámek aplikace (js/zamek.js). Zapomenutý PIN nebo pět
   // špatných pokusů vlastníka odhlásí, znovu se přihlásí přes Google.
@@ -1562,7 +1743,13 @@ function App() {
         // me367: čas posledního přihlášení z Googlu nemusí být po opakovaném přihlášení
         // na téže stránce čerstvý; kliknutí na Přihlásit a převzetí z nothings.me/signin
         // proto počítáme jako čerstvé přihlášení právě teď.
-        prihlasenOd: cerstve ? Date.now() : Math.max(Date.parse((u.metadata && u.metadata.lastSignInTime) || '') || 0, window.__nothingsPrevzatoV || 0)
+        prihlasenOd: cerstve ? Date.now() : Math.max(Date.parse((u.metadata && u.metadata.lastSignInTime) || '') || 0, window.__nothingsPrevzatoV || 0),
+        // me587: may a forgotten PIN be cleared? Not after a hand-over (custom token) from a
+        // sign-in on nothings.me that was left over from before, only after a real one.
+        skutecnePrihlaseni: () => (u.getIdTokenResult ? u.getIdTokenResult().then(r => {
+          const c = (r && r.claims) || {};
+          return ((c.firebase && c.firebase.sign_in_provider) || '') !== 'custom' || c.cerstve === true;
+        }) : Promise.resolve(true))
       }, odemceno => setUser(odemceno ? u : null)) || Promise.resolve(true);
     } catch (e) { return Promise.resolve(); }
   };
@@ -1747,6 +1934,16 @@ function App() {
     if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
     return a.date > b.date ? -1 : a.date < b.date ? 1 : (b.createdAt || 0) - (a.createdAt || 0);
   });
+  // me602: z karet na stránce se listuje jen kartami toho bloku (v jejich pořadí)
+  const poradiListovani = js => {
+    const vse = _browseOrder(js);
+    const zs = zeStrankyRef.current;
+    const id = journalEditRef.current;
+    if (!zs || !id || zs.ids.indexOf(id) === -1) return vse;
+    const podleId = {};
+    vse.forEach(e => { podleId[e.id] = e; });
+    return zs.ids.map(x => podleId[x]).filter(Boolean);
+  };
   const journalEditRef = useRef(journalEdit);
   journalEditRef.current = journalEdit;
   // s86: chvíli po otevření záznamu si prohlížeč potichu stáhne fotku předchozího
@@ -1755,7 +1952,7 @@ function App() {
   useEffect(() => {
     if (!journalEdit || canEdit) return;
     const t = setTimeout(() => {
-      const order = _browseOrder(journalRef.current);
+      const order = poradiListovani(journalRef.current);
       const i = order.findIndex(x => x.id === journalEdit);
       if (i === -1) return;
       [order[i + 1], order[i - 1]].forEach(z => {
@@ -1773,7 +1970,7 @@ function App() {
     if (!id) return;
     const u = uiRef.current;
     if (u.reader || u.dialog || u.showPrefs) return; // čtečka/dialogy mají přednost
-    const order = _browseOrder(journalRef.current);
+    const order = poradiListovani(journalRef.current);
     const i = order.findIndex(x => x.id === id);
     if (i === -1) return;
     const t = order[i + dir];
@@ -1833,22 +2030,19 @@ function App() {
   // me188: adresa míří na stránku nebo záznam, který se ještě načítá. Dřív se mezitím
   // na okamžik ukázala úvodní mřížka deníku a pak teprve stránka, takže to poskočilo.
   // Teď je do té doby prázdno; když se nic nenajde, ukáže se úvod jako dřív.
-  // me327: /changes je stránka „What changed“ (když ji pravidla pustí a deník nemá vlastní stránku s tou adresou)
-  const zobrazZmeny = naZmenach && strankyNacteno && !otevrenaStranka && ukazZmeny;
   const naSeznamu = slugCesty === SEZNAM_SLUG;
   const zobrazSeznam = naSeznamu && strankyNacteno && !otevrenaStranka && ukazSeznam && (!FIREBASE_ON || metaNacteno);
   const cekamNaSeznam = naSeznamu && !otevrenaStranka && (!strankyNacteno || (FIREBASE_ON && !metaNacteno));
-  const cekamNaZmeny = naZmenach && !otevrenaStranka && (!strankyNacteno || zmenyJdou === null || (FIREBASE_ON && !metaNacteno));
-  const cekamNaCestu = !zobrazZmeny && !zobrazSeznam && (cekamNaZmeny || cekamNaSeznam || !otevrenaStranka && !journalEntry && (
+  const cekamNaCestu = !zobrazSeznam && (cekamNaSeznam || !otevrenaStranka && !journalEntry && (
     (slugCesty && (!strankyNacteno || jSync === 'load' || journal.some(x => !x.deleted && x.slug === slugCesty)))
     || (journalEdit && jSync === 'load')));
   // 1) Někdo otevřel adresu /slug: najdi záznam a ukaž ho.
   useEffect(() => {
-    if (journalEdit || otevrenaStranka || !slugCesty || (slugCesty === ZMENY_SLUG && zmenyJdou !== false && (!metaNacteno || zmenyZapnute))) return;
+    if (journalEdit || otevrenaStranka || !slugCesty) return;
     if (slugCesty === SEZNAM_SLUG && (!metaNacteno || ukazSeznam)) return;
     const z = journal.find(x => !x.deleted && x.slug === slugCesty);
     if (z) setJournalEdit(z.id);
-  }, [journal, journalEdit, slugCesty, otevrenaStranka, zmenyJdou, metaNacteno, zmenyZapnute, ukazSeznam]);
+  }, [journal, journalEdit, slugCesty, otevrenaStranka, metaNacteno, ukazSeznam]);
   // 2) Otevřený záznam s adresou má v adresním řádku /slug místo #journal/<id>.
   //    Záznam bez adresy zůstává na #journal/<id> jako dřív.
   const _slugZaznamu = journalEntry && journalEntry.slug && obsazeneAdresy.indexOf(journalEntry.slug) === -1 ? journalEntry.slug : '';
@@ -1901,7 +2095,7 @@ function App() {
     });
   }, [_seoZaznamu, seoTitle, seoDescription, jazyk, journalEdit]);
 
-  const _ord = journalEntry ? _browseOrder(journal) : [];
+  const _ord = journalEntry ? poradiListovani(journal) : [];
   const _idx = journalEntry ? _ord.findIndex(x => x.id === journalEntry.id) : -1;
   const navPrev = _idx > 0 ? () => goJournalEntry(_ord[_idx - 1].id) : null;
   const navNext = _idx >= 0 && _idx < _ord.length - 1 ? () => goJournalEntry(_ord[_idx + 1].id) : null;
@@ -1980,14 +2174,72 @@ function App() {
   // Only on a journal with at most 3 posts, once posts, pages and meta are loaded,
   // until all four are done or the owner closes it (remembered in this browser).
   const PRVNI_KROKY_KLIC = 'nothings-prvni-kroky-skryte:' + (DENIK || 'denik');
+  /* me621: jednorázový převod What changed do Logu. Stránka What changed v denících je zrušená;
+     když majitel otevře deník a v denik/<jméno>/zmeny ještě má zápisy, založí se Log „What changed“
+     na adrese /changes (záložky = použité druhy pod jejich anglickými názvy, věta a název z meta),
+     zápisy se zkopírují se stejným dnem, pořadím a odkazy, a teprve po úspěšném zkopírování všech
+     se staré smažou (tím se převod nespustí znovu). Zveřejní se, jen když byla stránka zapnutá. */
+  const prevodZmenRef = useRef(false);
+  useEffect(() => {
+    if (!FIREBASE_ON || !fbDb || !user || !canEdit || !strankyNacteno || jSync !== 'ok' || prevodZmenRef.current) return;
+    prevodZmenRef.current = true;
+    (async () => {
+      const snap = await fbDb.collection(ZMENY_COL).get();
+      const stare = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }))
+        .filter(z => typeof z.text === 'string' && z.text && /^\d{4}-\d{2}-\d{2}-([1-9]|1[0-9]|20)$/.test(z.id));
+      if (!stare.length) return;
+      const NAZVY = { New: 'New', Fixed: 'Made it', Noticed: 'Noticed', Better: 'Joy', Safety: 'Plan', Tip: 'Tip' };
+      const zalozky = Object.keys(NAZVY).filter(k => stare.some(z => z.druh === k)).map(k => NAZVY[k]);
+      const metaDoc = await journalCol().doc(CREDO_META_ID).get();
+      const m = (metaDoc.exists && metaDoc.data()) || {};
+      const nazev = (typeof m.zmenyNazev === 'string' && m.zmenyNazev.trim()) ? m.zmenyNazev.trim().slice(0, ZMENY_NAZEV_MAX) : 'What changed';
+      const uvod = typeof m.zmenyUvod === 'string' ? m.zmenyUvod.replace(/\s+/g, ' ').trim().slice(0, LOG_UVOD_MAX) : '';
+      // Log z dřívějšího nedokončeného převodu se použije znovu (zápisy se jen přepíšou stejnými)
+      let log = strankyVse.find(x => x.log && x.slug === ZMENY_SLUG);
+      if (!log) log = await novaStranka({ log: true, nazev: nazev, slug: ZMENY_SLUG });
+      log = await ulozStranku({ ...log, nazev: log.nazev || nazev, log: { zalozky: zalozky, uvod: uvod } }, log.stav || 'koncept');
+      const cas = firebase.firestore.FieldValue.serverTimestamp();
+      for (const z of stare) {
+        const text = z.text.slice(0, LOG_TEXT_MAX);
+        const o = cisteOdkazyZmeny(z.odkazy, text);
+        const den = z.id.split('-').slice(0, 3).join('-');
+        await fbDb.collection(LOG_ZAPISY_COL(log.id)).doc(z.id).set(Object.assign({ text: text, den: den, createdAt: cas, updatedAt: cas },
+          NAZVY[z.druh] ? { zalozka: NAZVY[z.druh] } : {}, o.length ? { odkazy: o } : {}));
+      }
+      if (m.zmenyStranka === true && log.stav === 'koncept') log = await ulozStranku({ ...log, vMenu: true }, 'publikovano');
+      for (const z of stare) await fbDb.collection(ZMENY_COL).doc(z.id).delete();
+      console.info('me621: What changed převeden do Logu', log.slug, stare.length);
+    })().catch(e => { console.warn('me621 převod What changed', e); });
+  }, [user, canEdit, strankyNacteno, jSync]);
+  /* me624: nový deník nezačíná úplně prázdný. Při první návštěvě majitele, když deník nemá žádný
+     příspěvek ani stránku, se založí dva koncepty: About s krátkou osnovou a Log „What changed“
+     se záložkami New, Made it a Joy. Návštěvníci koncepty nevidí. Jednou na zařízení (localStorage),
+     a jen když v deníku opravdu nic není (smazané stránky leží v koši, ten se počítá taky). */
+  const zacatekRef = useRef(false);
+  useEffect(() => {
+    if (!FIREBASE_ON || !fbDb || !user || !canEdit || DENIK === 'blog' || !strankyNacteno || !metaNacteno || jSync !== 'ok' || !jZeServeru || zacatekRef.current) return;
+    zacatekRef.current = true;
+    const klic = 'nothings-zacatek-' + DENIK;
+    try { if (localStorage.getItem(klic) === '1') return; } catch (e) {}
+    if (journal.length > 0 || strankyVse.length > 0 || String(credo || '').trim()) return;
+    (async () => {
+      const kos = await kolekceStavu('kos').limit(1).get();
+      if (!kos.empty) return;
+      try { localStorage.setItem(klic, '1'); } catch (e) {}
+      const about = await novaStranka({ nazev: 'About', slug: 'about' });
+      await ulozStranku({ ...about, html: '<p>' + T('Ahoj, já jsem … Napiš sem pár vět o sobě.') + '</p><p>' + T('Co děláš, co máš rád a kde tě lidé najdou jinde.') + '</p>' });
+      const log = await novaStranka({ log: true, nazev: 'What changed', slug: 'changes' });
+      await ulozStranku({ ...log, log: { zalozky: ['New', 'Made it', 'Joy'], uvod: T('Malé změny v mém životě. Nejnovější nahoře.') } });
+    })().catch(e => { console.warn('me624 začátek deníku', e); });
+  }, [user, canEdit, strankyNacteno, metaNacteno, jSync, jZeServeru]);
   const [prvniKrokySkryte, setPrvniKrokySkryte] = useState(() => { try { return localStorage.getItem(PRVNI_KROKY_KLIC) === '1'; } catch (e) { return false; } });
   const zivePrispevky = journal.filter(x => !x.deleted && !x.purged);
   const krokyStav = {
     fotka: zivePrispevky.some(x => !!x.cover || /<img\b/i.test(x.notes || '')),
     text: zivePrispevky.some(x => !!String(x.title || '').trim() || !!stripHtml(x.notes || '').replace(/\s+/g, '').length),
     citat: !!String(credo || '').trim(),
-    stranka: stranky.length > 0,
-    zmeny: !!zmenyZapnute,
+    // me624: hotovo až zveřejněná About (koncept založený na začátku se nepočítá)
+    stranka: stranky.some(x => x.slug === 'about') || (stranky.length > 0 && !koncepty.some(x => x.slug === 'about')),
     // me568: home-screen step only where it can be done (a phone in the browser, see js/instalace.js)
     plochaJde: !!(typeof window !== 'undefined' && window.nothingsInstalace),
     plocha: false
@@ -1995,7 +2247,7 @@ function App() {
   const [naPlocheHotovo, setNaPlocheHotovo] = useState(false);
   useEffect(() => { const f = () => setNaPlocheHotovo(true); window.addEventListener('appinstalled', f); return () => window.removeEventListener('appinstalled', f); }, []);
   krokyStav.plocha = naPlocheHotovo || (krokyStav.plochaJde && !window.nothingsInstalace.dostupna());
-  const krokyHotovo = krokyStav.fotka && krokyStav.text && krokyStav.citat && krokyStav.stranka && krokyStav.zmeny && (!krokyStav.plochaJde || krokyStav.plocha);
+  const krokyHotovo = krokyStav.fotka && krokyStav.text && krokyStav.citat && krokyStav.stranka && (!krokyStav.plochaJde || krokyStav.plocha);
   const zalozAbout = async () => {
     const stara = strankyVse.find(x => x.slug === 'about');
     if (stara) { setZPrehledu(stara.id); goStranka(stara.slug); return; }
@@ -2009,12 +2261,12 @@ function App() {
     setTimeout(() => { try { const el = document.getElementById(id); if (el) { el.scrollIntoView({ block: 'start' }); const t = pole && el.querySelector(pole); if (t) t.focus({ preventScroll: true }); } } catch (e) {} }, 120);
   };
   const prvniKroky = (FIREBASE_ON && user && canEdit && DENIK !== 'blog' && !prvniKrokySkryte && !krokyHotovo
-    && jSync === 'ok' && strankyNacteno && metaNacteno && zivePrispevky.length <= 3) ? {
+    && jSync === 'ok' && jZeServeru && strankyNacteno && metaNacteno && zivePrispevky.length <= 3) ? {
     ...krokyStav,
     onCitat: () => doNastaveni('nastaveni-citat', 'textarea'),
-    onZmeny: () => doNastaveni('nastaveni-zmeny'),
     onPlocha: () => { try { window.nothingsInstalace && window.nothingsInstalace.spust(); } catch (e) {} },
     onStranka: zalozAbout,
+    aboutKoncept: koncepty.some(x => x.slug === 'about'),
     onZavri: () => { setPrvniKrokySkryte(true); try { localStorage.setItem(PRVNI_KROKY_KLIC, '1'); } catch (e) {} }
   } : null;
 
@@ -2063,7 +2315,7 @@ function App() {
     set: setPrefs,
     onClose: () => setShowPrefs(false),
     kartyText: canEdit ? { hodnota: kartyText, zmen: saveKartyText } : null,
-    zmenyStranka: canEdit ? { hodnota: zmenyZapnute, zmen: saveZmenyZapnute } : null,
+    feed: canEdit && FIREBASE_ON ? { naStav: setSdileno, vyber: feedVyber, zmenVyber: saveFeedVyber } : null,
     seznamStranek: canEdit && !vlastniStrankaSeznamu ? { hodnota: seznamMeta.zapnuto, zmen: v => {
       // zapnutí: do menu, když je v něm místo, jinak do patičky; na konec pořadí
       const patch = !v ? { zapnuto: false } : seznamMeta.zapnuto ? {} : {
@@ -2099,7 +2351,6 @@ function App() {
     }) : null,
     citat: canEdit ? /*#__PURE__*/React.createElement(CitatDeniku, {
       text: credo,
-      autor: credoAuthor,
       onUloz: saveCredo
     }) : null,
     seoWebu: canEdit ? /*#__PURE__*/React.createElement(SeoWebu, {
@@ -2143,19 +2394,51 @@ function App() {
     onStranka: otevriZNabidky,
     jazyk: jazyk,
     onJazyk: zmenJazyk
-  }) : zobrazZmeny ? /*#__PURE__*/React.createElement(ZmenyStranka, {
-    vlastnik: vlastnik,
-    zmeny: zmeny,
-    nacteno: zmenyNacteno,
+  }) : otevrenaStranka && otevrenaStranka.now ? /*#__PURE__*/React.createElement(NowStranka, {
+    key: 'now-' + otevrenaStranka.id,
+    stranka: otevrenaStranka,
+    radky: nowRadky,
+    nacteno: nowNacteno,
     canEdit: canEdit,
     user: user,
-    onPridej: pridejZmenu,
-    onUprav: upravZmenu,
-    onSmaz: smazZmenu,
-    uvod: zmenyUvod,
-    onUvod: saveZmenyUvod,
-    nazev: zmenyNazev,
-    onNazev: saveZmenyNazev,
+    vlastnik: vlastnik,
+    cile: canEdit ? cileOdkazuZmen() : [],
+    logy: logyDeniku,
+    onOdkaz: u => { if (u.charAt(0) === '#') goJournalEntry(decodeURIComponent(u.split('/')[1] || '')); else goStranka(u.slice(1)); },
+    onOtevriLog: goStranka,
+    onPridejRadek: pridejRadekNow,
+    onUpravRadek: upravRadekNow,
+    onSmazRadek: smazRadekNow,
+    onHotovo: hotovoNow,
+    onPoradi: poradiNow,
+    onSkupiny: ulozSkupinyNow,
+    onUvod: ulozUvodNow,
+    onLog: ulozLogNow,
+    onZverejnit: canEdit && otevrenaStranka.stav === 'koncept' ? () => ulozOtevrenou({}, 'publikovano') : null,
+    onHome: goHome,
+    onSignIn: signIn,
+    onSignOut: signOut,
+    menuStranky: menuSeZmenami,
+    onStranka: otevriZNabidky,
+    jazyk: jazyk,
+    onJazyk: zmenJazyk
+  }) : otevrenaStranka && otevrenaStranka.log ? /*#__PURE__*/React.createElement(LogStranka, {
+    key: 'log-' + otevrenaStranka.id,
+    stranka: otevrenaStranka,
+    zapisy: logZapisy,
+    nacteno: logNacteno,
+    canEdit: canEdit,
+    user: user,
+    vlastnik: vlastnik,
+    cile: canEdit ? cileOdkazuZmen() : [],
+    onOdkaz: u => { if (u.charAt(0) === '#') goJournalEntry(decodeURIComponent(u.split('/')[1] || '')); else goStranka(u.slice(1)); },
+    onPridej: pridejDoLogu,
+    onUprav: upravVLogu,
+    onSmaz: smazZLogu,
+    onNazev: prejmenujLog,
+    onUvod: ulozUvodLogu,
+    onZalozky: ulozZalozkyLogu,
+    onZverejnit: canEdit && otevrenaStranka.stav === 'koncept' ? () => ulozOtevrenou({}, 'publikovano') : null,
     onHome: goHome,
     onSignIn: signIn,
     onSignOut: signOut,
@@ -2168,7 +2451,7 @@ function App() {
     // me569: Posts blocks on the page draw cards from these
     zaznamy: journal,
     kolekce: collections || [],
-    onOtevriZaznam: goJournalEntry,
+    onOtevriZaznam: otevriZeStranky,
     key: otevrenaStranka.id,
     stranka: otevrenaStranka,
     canEdit: canEdit,
@@ -2207,12 +2490,14 @@ function App() {
       goJournal();
     },
     onKoncept: koncept => nastavKoncept(journalEntry.id, koncept),
-    onBack: goJournal,
+    onBack: zeStranky ? zpetNaStranku : goJournal,
+    zpetNa: zeStranky ? zeStranky.nazev || T('Zpět') : '',
     onHome: goHome,
     allTags: journalTags,
     allEntries: journal,
     obsazeneAdresy: obsazeneAdresy,
     kartyText: kartyText,
+    vyberDoFeedu: canEdit && sdileno === true && feedVyber, // me599
     onOpen: goJournalEntry,
     onToTask: null,
     linkedTask: null,
@@ -2226,17 +2511,18 @@ function App() {
     entry: journalEntry,
     // me287: další (starší) příspěvek ve stejném pořadí, jako listují šipky
     dalsi: (() => {
-      const o = _browseOrder(journal), i = o.findIndex(x => x.id === journalEntry.id);
+      const o = _ord, i = o.findIndex(x => x.id === journalEntry.id);
       const z = i >= 0 ? o[i + 1] : null;
       return z ? { nazev: String(z.title || '').trim(), onOpen: () => goJournalEntry(z.id) } : null;
     })(),
     // me322: předchozí (novější) příspěvek pro levou šipku na konci příspěvku (telefon)
     predchozi: (() => {
-      const o = _browseOrder(journal), i = o.findIndex(x => x.id === journalEntry.id);
+      const o = _ord, i = o.findIndex(x => x.id === journalEntry.id);
       const z = i > 0 ? o[i - 1] : null;
       return z ? { nazev: String(z.title || '').trim(), onOpen: () => goJournalEntry(z.id) } : null;
     })(),
-    onBack: goJournal,
+    onBack: zeStranky ? zpetNaStranku : goJournal,
+    zpetNa: zeStranky ? zeStranky.nazev || T('Zpět') : '',
     onHome: goHome,
     user: user,
     onSignIn: signIn,
@@ -2251,7 +2537,6 @@ function App() {
     onKosOtevren: () => setKosZJineStranky(false),
     canEdit: canEdit,
     credo: credo,
-    credoAuthor: credoAuthor,
     onSaveCredo: saveCredo,
     onOptimize: genThumbs,
     onBackup: downloadBackup,
@@ -2286,6 +2571,7 @@ function App() {
     onStranky: canEdit ? () => setShowStranky(true) : null,
     prvniKroky: prvniKroky,
     kartyText: kartyText,
+    vyberDoFeedu: canEdit && sdileno === true && feedVyber, // me599
     collections: collections,
     setCollections: saveCollections,
     escDisabled: !!dialog,

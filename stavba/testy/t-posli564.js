@@ -13,14 +13,23 @@ const idToken = o => { const hl = b64u(JSON.stringify({ alg: 'RS256', kid: 'k1' 
 process.env.FIREBASE_SA_JSON = JSON.stringify({ client_email: 'sa@x', private_key: sa.privateKey.export({ type: 'pkcs8', format: 'pem' }) });
 process.env.RESEND_API_KEY = 're_test';
 const fn = require(path.join(ME, 'netlify/functions/posli-odkaz.js'));
-let db = {}, odeslane = [], oob = [], neexistuje = false;
+let db = {}, odeslane = [], oob = [], neexistuje = false, zpozdeni = 0, verze = 0;
 const resp = (status, data) => ({ ok: status >= 200 && status < 300, status, headers: { get: () => 'max-age=3600' }, json: async () => data, text: async () => JSON.stringify(data) });
 const f = async (url, o = {}) => {
   if (/oauth2/.test(url)) return resp(200, { access_token: 'AT', expires_in: 3600 });
   if (/x509/.test(url)) return resp(200, { k1: CERT });
   if (/firestore/.test(url)) {
+    // me587: like Firestore: updateTime on every write, preconditions currentDocument.*
     const id = url.split('/limity-emailu/')[1].split('?')[0];
-    if (o.method === 'PATCH') { db[id] = JSON.parse(o.body); return resp(200, {}); }
+    await new Promise(k => setTimeout(k, zpozdeni));
+    if (o.method === 'PATCH') {
+      const q = new URL(url).searchParams;
+      const ut = q.get('currentDocument.updateTime'), ex = q.get('currentDocument.exists');
+      if (ex === 'false' && db[id]) return resp(409, { error: { status: 'ALREADY_EXISTS' } });
+      if (ut && (!db[id] || db[id].updateTime !== ut)) return resp(400, { error: { status: 'FAILED_PRECONDITION' } });
+      db[id] = Object.assign(JSON.parse(o.body), { updateTime: 't' + (++verze) });
+      return resp(200, {});
+    }
     return db[id] ? resp(200, db[id]) : resp(404, {});
   }
   if (/sendOobCode/.test(url)) { const b = JSON.parse(o.body); oob.push(b); if (neexistuje) return resp(400, { error: { message: 'EMAIL_NOT_FOUND' } }); return resp(200, { email: b.email, oobLink: 'https://nothings-me.firebaseapp.com/__/auth/action?mode=x&oobCode=KOD123&apiKey=k' }); }
@@ -48,6 +57,28 @@ const vol = (telo, h = {}) => fn.handler({ httpMethod: 'POST', headers: Object.a
   for (let i = 0; i < 15; i++) await vol({ typ: 'prihlaseni', email: 'a' + i + '@example.com' });
   r = await vol({ typ: 'prihlaseni', email: 'b@example.com' });
   ok('brzda: šestnáctý e-mail z jedné IP → 429', r.statusCode === 429 && odeslane.length === 15, r.statusCode);
+  // me587: 20 požadavků naráz na stejnou adresu: projde nejvýš 5 (dřív všech 20)
+  db = {}; odeslane = []; zpozdeni = 3;
+  const naraz = await Promise.all(Array.from({ length: 20 }, (_, i) => vol({ typ: 'prihlaseni', email: 'cil@example.com' }, { 'x-nf-client-connection-ip': '9.9.9.' + i })));
+  ok('souběžně: na jednu adresu nejvýš 5 e-mailů', odeslane.length <= 5 && odeslane.length >= 1 && naraz.every(r => r.statusCode === 200 || r.statusCode === 429), odeslane.length + ' ' + naraz.map(r => r.statusCode).join(','));
+  zpozdeni = 0;
+  // me587: jedna adresa nejvýš 10 za den
+  db = {}; odeslane = [];
+  for (let i = 0; i < 10; i++) { await vol({ typ: 'prihlaseni', email: 'den@example.com' }, { 'x-nf-client-connection-ip': '7.7.7.' + i }); delete db['e_' + crypto.createHash('sha256').update('den@example.com').digest('hex').slice(0, 32)]; }
+  r = await vol({ typ: 'prihlaseni', email: 'den@example.com' }, { 'x-nf-client-connection-ip': '7.7.8.1' });
+  ok('jedna adresa: jedenáctý e-mail za den → 429', r.statusCode === 429 && odeslane.length === 10, r.statusCode + ' ' + odeslane.length);
+  // me587: vyčerpaný denní strop → 503 (stránka pošle e-mail přes Firebase)
+  db = {}; odeslane = [];
+  const den = new Date(ted).toISOString().slice(0, 10).replace(/-/g, '');
+  db['den_' + den] = { fields: { casy: { arrayValue: { values: Array.from({ length: 90 }, () => ({ integerValue: String(ted - 1000) })) } } }, updateTime: 't0' };
+  r = await vol({ typ: 'prihlaseni', email: 'pozde@example.com' });
+  ok('denní strop vyčerpaný → 503, nic neodejde', r.statusCode === 503 && /quota/.test(r.body) && !odeslane.length, r.statusCode);
+  // me587: přes adresu deníku (Worker, X-Forwarded-Host) ne
+  db = {}; odeslane = [];
+  r = await vol({ typ: 'prihlaseni', email: 'a@b.cz' }, { 'x-forwarded-host': 'mallory.nothings.me', host: 'amazing-halva-e761bf.netlify.app' });
+  ok('volání přes subdoménu (Worker) → 403', r.statusCode === 403 && !odeslane.length, r.statusCode);
+  r = await vol({ typ: 'prihlaseni', email: 'a@b.cz' }, { host: 'nothings.me' });
+  ok('přímo na nothings.me → 200', r.statusCode === 200, r.statusCode);
   // nové heslo neprozradí neexistující účet
   db = {}; odeslane = []; neexistuje = true;
   r = await vol({ typ: 'heslo', email: 'nikdo@example.com' });

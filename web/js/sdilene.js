@@ -87,6 +87,9 @@
     // me586: adresa článku u karty odkazu (kvůli náhradě loga snímkem stránky)
     var lc = d.querySelector('a.linkcard[href]');
     var odkaz = lc && img && lc.contains(img) ? lc.getAttribute('href') : '';
+    // me610: popis článku z karty odkazu (jako v deníku pod nadpisem), než se karta níž vyhodí
+    var lcPopis = lc && lc.querySelector('.lc-desc');
+    var popis = lcPopis ? String(lcPopis.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 300) : '';
     // me409: náhled videa z YouTube. Velký (maxresdefault) u řady videí chybí a karta by zmizela.
     src = src.replace(/^(https:\/\/i\.ytimg\.com\/vi\/[^\/]+\/)maxresdefault\.jpg$/, '$1hqdefault.jpg');
     d.querySelectorAll('.linkcard, .ytembed, .rte-gallery, .mapembed, img, video, iframe, script, style')
@@ -98,7 +101,7 @@
     var kusy = kusyZ(d.body);
     // Pojistka: kdyby se kusy rozešly s čistým textem, karta zůstane u čistého textu.
     if (kusy.map(function (k) { return k.t; }).join('') !== text) kusy = [{ t: text, f: '', b: false, i: false }];
-    return { src: src, text: text, kusy: kusy, odkaz: /^https?:\/\//i.test(odkaz) ? odkaz : '' };
+    return { src: src, text: text, kusy: kusy, odkaz: /^https?:\/\//i.test(odkaz) ? odkaz : '', popis: popis };
   }
 
   // Jen prvních max znaků textu.
@@ -141,6 +144,7 @@
   }
   function nahled(u, w) {
     if (!/^https?:\/\//i.test(u || '')) return '';
+    if (/\/\/s\.wordpress\.com\/mshots\//i.test(u)) return u; // me608: snímek stránky napřímo
     return 'https://wsrv.nl/?url=' + encodeURIComponent(u) + '&w=' + (w || 640) + '&output=webp&q=72&we&maxage=1y';
   }
   // me586: náhled odkazu, který je jen logem webu (og:image hlavní stránky), nahradí snímek
@@ -163,14 +167,20 @@
     i.removeAttribute('srcset'); i.removeAttribute('sizes');
     i.src = snimek(url);
   }
-  // Dokud se snímek pořizuje, mshots vrací zástupný obrázek jiného tvaru: zkusit znovu (nejvýš 4×).
-  function hlidejSnimek(i) {
+  // Dokud se snímek pořizuje, mshots vrací zástupný obrázek jiného tvaru: zkusit znovu.
+  // me606: každý pokus s novou adresou (prohlížeč si pamatoval zástupný obrázek), 8 pokusů;
+  // potom původní náhled (puvodni), a když není, karta bez obrázku.
+  function hlidejSnimek(i, puvodni) {
     if (!/\/mshots\//.test(i.src) || !i.naturalWidth) return;
     if (Math.abs(i.naturalWidth / i.naturalHeight - 16 / 9) < 0.06) return;
     var n = +(i.getAttribute('data-pokus') || 0);
-    if (n >= 4) return;
+    if (n >= 8) {
+      if (puvodni && !/\/mshots\//.test(puvodni)) { i.setAttribute('data-pokus', '99'); i.src = puvodni; }
+      else i.style.display = 'none';
+      return;
+    }
     i.setAttribute('data-pokus', String(n + 1));
-    setTimeout(function () { if (i.isConnected) i.src = i.src.replace(/&_r=\d+$/, '') + '&_r=' + (n + 1); }, 3000 + n * 2000);
+    setTimeout(function () { if (i.isConnected) i.src = i.src.replace(/&_r=\w+$/, '') + '&_r=' + Date.now().toString(36) + n; }, n === 0 ? 1000 : 2000 + n * 2000);
   }
   function zamichej(a) {
     for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; }
@@ -205,6 +215,8 @@
     var nazev = String(e.title || '').trim();
     // me221: z paměti záložky přijde záznam bez poznámky, text si nese v _text
     var text = r.text || String(e._text || '');
+    // me610: u odkazu bez vlastního textu se pod nadpisem ukáže popis článku, jako v deníku
+    var popis = text ? '' : (r.popis || String(e._popis || ''));
     // me418: písmo textu jako v deníku (z paměti záložky přijde v _kusy)
     var kusy = r.text ? r.kusy : (platneKusy(e._kusy) && e._kusy.map(function (k) { return k.t; }).join('') === text ? e._kusy : [{ t: text, f: '', b: false, i: false }]);
     // me221: na /journals (karta s odkazem do deníku) se fotka s textem řídí volbou deníku
@@ -229,8 +241,8 @@
       i.addEventListener('load', function () {
         i.className = '';
         if (!clanek) return;
-        if (/\/mshots\//.test(i.src)) hlidejSnimek(i);
-        else if (jeLogo(zdroj, clanek, i.naturalWidth, i.naturalHeight)) naSnimek(i, clanek);
+        if (/\/mshots\//.test(i.src)) hlidejSnimek(i, foto);
+        else if (i.getAttribute('data-pokus') !== '99' && jeLogo(zdroj, clanek, i.naturalWidth, i.naturalHeight)) naSnimek(i, clanek);
       });
       i.addEventListener('error', function () { k._vadna = true; k.remove(); });
       // me246: telefon (dva úzké sloupce) a běžný monitor si vezmou menší fotku, 640 px zůstává pro ostré displeje
@@ -256,12 +268,13 @@
     }
     // me221: na /journals fotka se schovaným textem schová i nadpis (je uvnitř), jako v deníku
     var nazevDovnitr = !!(foto && !sTextem && (text || mobil));
-    if (nazevDovnitr) nazev = '';
-    if (nazev || ((!foto || sTextem) && text)) {
+    if (nazevDovnitr) { nazev = ''; popis = ''; } // me610: na telefonu jen fotka, jako u ostatních karet
+    if (nazev || ((!foto || sTextem) && text) || popis) {
       var t = document.createElement('div');
       t.className = 'k-telo';
       if (nazev) { var h = document.createElement('h2'); h.className = 'k-nazev'; h.textContent = nazev; t.appendChild(h); }
       if ((!foto || sTextem) && text) { var p = document.createElement('p'); p.className = 'k-text' + (foto ? ' k-text-pod' : ''); vyplnText(p, zkrat(kusy, 900)); t.appendChild(p); }
+      else if (popis) { var pp = document.createElement('p'); pp.className = 'k-text k-popis'; pp.textContent = popis; t.appendChild(pp); }
       k.appendChild(t);
     }
     if (odkaz && e._popisek) {
@@ -547,19 +560,35 @@
         // s víc než 40 zápisy se nejnovější fotka na zeď dostat nemusela. Řazený dotaz potřebuje složený index
         // deleted + date (kolekce galerie-v2); dokud chybí, platí starý dotaz.
         var zaznamy = db.collection('denik/' + j + '/galerie-v2').where('deleted', '==', false);
-        // me221: volba deníku „Text na kartách“ (meta.kartyText); když se nepřečte, platí výchozí Schovaný
+        // me221: volba deníku „Text na kartách“ (meta.kartyText). me599: když se meta nepřečte, deník se tentokrát vynechá
         // me463: meta se čte souběžně se záznamy, ne až po nich (o jednu cestu do databáze méně)
         var meta = db.doc('denik/' + j + '/galerie-v2/meta').get().then(function (m) {
           var d = m.exists ? (m.data() || {}) : {};
-          return { kartyText: d.kartyText === true, skryte: skryteKolekce(d.collections) };
-        }).catch(function () { return { kartyText: false, skryte: [] }; });
-        return zaznamy.orderBy('date', 'desc').limit(40).get().catch(function (err) {
+          return { kartyText: d.kartyText === true, skryte: skryteKolekce(d.collections), vyber: d.feedVyber === true };
+        // me599: unreadable meta = the journal is skipped this time (it might say "only chosen posts")
+        }).catch(function () { return null; });
+        var nejnovejsi = zaznamy.orderBy('date', 'desc').limit(40).get().catch(function (err) {
           if (err && err.code === 'failed-precondition') return zaznamy.limit(40).get();
           throw err;
-        }).then(function (z) {
-          return meta.then(function (md) {
+        });
+        // me599: the owner chose "Only chosen posts" (meta.feedVyber): only posts with naNothings == true.
+        // Without the composite index deleted + naNothings + date the query runs without ordering and
+        // the newest are picked here (the chosen ones are few). If even that fails, nothing is shown:
+        // falling back to all posts would show what the owner did not pick.
+        function vybrane() {
+          var q = zaznamy.where('naNothings', '==', true);
+          return q.orderBy('date', 'desc').limit(40).get().catch(function (err) {
+            if (err && err.code === 'failed-precondition') return q.limit(200).get();
+            throw err;
+          }).then(data).catch(function () { return []; });
+        }
+        return Promise.all([nejnovejsi, meta]).then(function (r) {
+          var md = r[1];
+          if (!md) return [];
+          var z = md.vyber ? vybrane() : Promise.resolve(data(r[0]));
+          return z.then(function (seznam) {
             var kartyText = md.kartyText;
-            return kZobrazeni(data(z)).filter(function (e) { return !jeVeSkryte(e, md.skryte); }).slice(0, zJednoho).map(function (e) {
+            return kZobrazeni(seznam).filter(function (e) { return !jeVeSkryte(e, md.skryte) && (!md.vyber || e.naNothings === true); }).slice(0, zJednoho).map(function (e) {
               e._adresa = 'https://' + hostDeniku(j) + '/'; e._popisek = hostDeniku(j);
               e._kartyText = e.kartaText === true || e.kartaText === false ? e.kartaText : kartyText;
               return e;
@@ -600,7 +629,9 @@
   // me258: v paměti jsou i jména deníků (jmena) a při každém použití se ověří, že souhlas pořád platí.
   // Dřív se deník, jehož majitel ukazování právě vypnul, ukazoval z paměti ještě až 10 minut.
   // me418: nothings-vyrez-6, paměť nese i písmo textu (_kusy). Starší paměť bez písma se nepoužije.
-  var PAMET = 'nothings-vyrez-7', PLATI = 10 * 60 * 1000;
+  // me599: nothings-vyrez-8, so selections cached before "only chosen posts" existed are not reused
+  // me610: nothings-vyrez-9, paměť nese i popis odkazu (_popis)
+  var PAMET = 'nothings-vyrez-9', PLATI = 10 * 60 * 1000;
   function zPameti(volby) {
     try {
       var p = JSON.parse(sessionStorage.getItem(PAMET) || 'null');
@@ -622,7 +653,7 @@
           var ks = rz ? zkrat(rz.kusy, 900) : (platneKusy(e._kusy) || []);
           return { id: e.id, title: e.title || '', date: e.date, createdAt: e.createdAt || 0, hl: e.hl || '',
             cover: e.cover || e.thumb || (rz ? rz.src : '') || '', _adresa: e._adresa, _popisek: e._popisek,
-            _text: txt, _kusy: ks, _kartyText: !!e._kartyText,
+            _text: txt, _kusy: ks, _kartyText: !!e._kartyText, _popis: rz ? rz.popis : String(e._popis || ''),
             _odkaz: rz ? (e.cover ? '' : rz.odkaz) : (e._odkaz || '') };
         }) }));
     } catch (e) {}

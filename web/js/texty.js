@@ -18,7 +18,7 @@ window.NOTHINGS_TEXTY = {
   terms: {
     nazev: 'Terms',
     text: [
-      'Last updated: 5 December 2026',
+      'Last updated: 11 December 2026',
       '',
       'These are the terms for using Nothings. By using Nothings you agree to them. They are short on purpose. If something here is unclear, write to us and we will explain. How to reach us is right below.',
       '',
@@ -72,6 +72,9 @@ window.NOTHINGS_TEXTY = {
       '## Leaving',
       '📦 You can stop at any time, and you do not need to ask anyone. In your journal, open Settings and choose Delete my journal. Your entries, pages, photos and account are deleted right away. Download your backup first, because it cannot be undone. If you would rather have us do it, write to us.',
       '',
+      '## Empty journals',
+      '🍂 An empty journal only holds an address that someone else might want. So if a journal still has nothing in it 30 days after it was started (no posts and no pages, published or draft), we may delete it and free its address. An About page left blank from the first steps counts as nothing too. Your account stays, so you can start a new journal whenever you like. Journals started before 11 December 2026 have until 10 January 2027.',
+      '',
       '## If Nothings ever has to stop',
       '🕰️ Nothings is run by one person, so it is only fair to say what happens if it ever has to close. You would hear about it at least 90 days before the last day, by e-mail and on the site. Until that day your journal stays readable and you can download everything you keep here. Nothing disappears overnight.',
       '',
@@ -101,7 +104,7 @@ window.NOTHINGS_TEXTY = {
   privacy: {
     nazev: 'Privacy',
     text: [
-      'Last updated: 5 December 2026',
+      'Last updated: 11 December 2026',
       '',
       'The short version: we keep as little as we can, we do not track you, and we do not sell anything about you.',
       '',
@@ -192,9 +195,10 @@ window.NOTHINGS_TEXTY = {
       '- YouTube: a video loads from YouTube only when someone clicks play. Before that, only its preview picture comes from YouTube.',
       '- Mapy.com: a map that an author placed in an entry loads from Mapy.com when the entry is shown.',
       '- noembed.com and Spotify: give the title of a video or song linked in an entry.',
+      '- WordPress.com (mshots): takes a picture of a linked web page when that page offers only its logo as a preview. It sees the address of the linked page.',
       '',
       '## How long we keep things',
-      '⏳ Until you delete them. You can delete single entries, or your whole journal with one button in Settings. When you delete your journal, three small things stay, tied to the ID of your account but not to your email: the name and start date of your journal (so that a free trial cannot be restarted over and over), the lock on your old address (so that nobody else can take it and old links never lead to a stranger), and the count of photos you have uploaded. We keep them for our legitimate interest in a fair service, for as long as Nothings runs, because that is how long their purpose lasts. When the service ends, they are deleted. If you want them gone sooner, write to us. Backups of the database are kept for up to 14 weeks and deleted photos for 30 days. After that they are gone from the backups too. Records of payments are kept for as long as Czech tax and accounting law requires, even after you delete your journal.',
+      '⏳ Until you delete them. You can delete single entries, or your whole journal with one button in Settings. When you delete your journal, three small things stay, tied to the ID of your account but not to your email: the name and start date of your journal (so that a free trial cannot be restarted over and over), the lock on your old address (so that nobody else can take it and old links never lead to a stranger), and the count of photos you have uploaded. We keep them for our legitimate interest in a fair service, for as long as Nothings runs, because that is how long their purpose lasts. When the service ends, they are deleted. If you want them gone sooner, write to us. A journal that stays empty may be deleted by us after 30 days, as the Terms explain under Empty journals. Then its address becomes free again. Backups of the database are kept for up to 14 weeks and deleted photos for 30 days. After that they are gone from the backups too. Records of payments are kept for as long as Czech tax and accounting law requires, even after you delete your journal.',
       '',
       '## Your rights',
       '✋ You can ask what we hold about you and get a copy, ask us to correct it or delete it, ask us to limit how we use it, or object to a use that rests on our legitimate interest. You can also take your journal with you at any time: the backup in Settings gives you your texts and photos in a file you can open anywhere. Write to us: the contact is at the top of this page.',
@@ -216,23 +220,56 @@ window.NOTHINGS_TEXTY = {
     text: [
       "What changed in Nothings, in plain words. Newest first.",
       "",
+      "## 11 December 2026",
+      "- New: every journal can now have a [Now page](/features/now): what you are up to these days, in groups you name yourself. Each line shows how long it has been going on and turns a little lighter as time goes by, so visitors see what is fresh. Start it in Edit pages with + Now.",
+      "- Better: links in Log and Now notes are now underlined right in the text while you write, instead of a list under it.",
+      "- New: a journal that is still completely empty 30 days after it was started may be deleted, so its address is free for someone who will use it. Journals started before today have until 10 January 2027. The details are in the [Terms](/terms).",
+      "- New: every journal can now have a [Log](/features/log), a page of short notes by day in tabs you name yourself. Keep one for films, one for books, one for little steps in your life. Write as much as you need, and date a note back if it happened earlier. Start one in Edit pages with + New log.",
+      "- New: the What changed page in journals has become a Log. Your old notes moved over with their dates and links, and the page stays at the same address.",
+      "",
+      "## 9 December 2026",
+      "- Better: What changed and the list of pages are tighter, with smaller dates, so you see more at a glance.",
+      "- Better: an empty line between paragraphs is now half as tall, so your text holds together in clear blocks instead of drifting apart. Lines next to photos stay as they were.",
+      "",
+      "## 8 December 2026",
+      "- Better: a photo, a note or a link added from the top line no longer goes public right away. It opens as a draft, so you can add words and press Publish when you are ready.",
+      "- Better: there is no daily limit on new posts any more. Your journal still has room for as many posts as your plan allows.",
+      "",
+      "## 7 December 2026",
+      "- New: a link card can show a snapshot of the page instead of its picture. Handy when a site uses the same logo on every article. Open the post and press Page snapshot above the preview.",
+      "- New: posts have a Save draft button, so you can keep writing later without publishing.",
+      "- Better: link cards on nothings.me and in Journals show a short description under the title, the same as in your journal.",
+      "- Better: when you open a post from the cards on a page, the back arrow takes you to that page, to the same place.",
+      "- Better: lists on pages are a little tighter.",
+      "- Fixed: link cards no longer get stuck on \"Generating preview\".",
+      "- New: you can choose which posts appear on nothings.me, one by one. In Settings set Which posts to Only chosen, then mark a post with nothings.me at the bottom of the editor.",
+      "- Better: on a phone, Sign in is now right in the top bar next to Start, so you do not have to look for it in the menu.",
+      "- Better: the name you type on the front page is waiting for you after you sign in, so you do not have to type it again.",
+      "- Better: in Journals, tapping a journal's name opens it. Your own journal comes first.",
+      "- Better: the shuffle button shows only when there are collections or tags next to it.",
+      "- Safety: signing out in your journal now signs you out on nothings.me too, so the next person at the same computer cannot open your journal with one click.",
+      "- Fixed: signing in on someone else's journal no longer asks you to sign in twice.",
+      "",
       "## 6 December 2026",
+      "- New: What changed can [have links](/features/changes#links). Select a few words in your note, press Link and pick one of your posts or pages, or paste an address. The words become the link, and the address does not count toward the length of the note.",
       "- Better: link previews are more reliable. Titles keep their accents and apostrophes, the site name is no longer stuck to the end of the title, and many more pages now give a picture and a short description, including older Czech sites and shops that used to show only a bare address.",
       "- Better: a link you add no longer gets a tag on its own. Tags are only the ones you choose.",
+      "- Safety: Forgot PIN now signs you out on nothings.me too, so the lock goes away only after you really sign in again, not just because the device was still signed in.",
+      "- Safety: sign-in e-mails are better protected against misuse, and if our own e-mail limit for the day is ever used up, the link still comes, just from Google.",
       "",
       "## 5 December 2026",
       "- Better: links between your posts and pages now work inside your backup too, even without internet, so a note that says \"see last summer\" still takes you there. The files inside have plain English names: posts, pages and photos.",
-      "- New: want to see a backup before you make one? On the Settings and safety page of Features you can download a sample from a made-up journal and open it in your browser, even offline.",
-      "- Better: the Features page is short now, with four parts: Posts, What changed, Pages, and Settings and safety. Each one has its own page that explains it in more detail, from how your wall is ordered to the page editor and the PIN lock.",
-      "- New: pages can show your posts as cards. In the page editor, add Posts and click the ones you want, in the order you want them. A collection can also be kept only on pages, so a few team members or services do not show up in your journal.",
+      "- New: want to see a backup before you make one? On the Settings and safety page of Features you can [download a sample](/features/settings#leaving) from a made-up journal and open it in your browser, even offline.",
+      "- Better: [the Features page](/features) is short now, with four parts: Posts, What changed, Pages, and Settings and safety. Each one has its own page that explains it in more detail, from how your wall is ordered to the page editor and the PIN lock.",
+      "- New: pages can show [your posts as cards](/features/pages#posts-on-a-page). In the page editor, add Posts and click the ones you want, in the order you want them. A collection can also be kept only on pages, so a few team members or services do not show up in your journal.",
       "- New: your journal can link to your profiles elsewhere. Add your Mastodon address in Settings, put your journal's address on your Mastodon profile, and Mastodon shows it there as verified. Every journal also has an RSS link at the bottom now.",
       "- New: a brand new journal now greets you with a few small first steps: add a photo, write a few words, add your quote, create an About page, turn on What changed and, on a phone, put your journal on your home screen. Each one ticks itself off when it is done, only you see the list, and it goes away once you are finished or close it.",
       "- Better: the e-mails for signing in now come from nothings.me and look like the rest of Nothings. The link takes you straight back here.",
       "- Better: on a phone, your journal menu now has Add to home screen, so your journal opens like an app. It works even if you closed the tip at the bottom. On an iPhone it shows the two taps that do it.",
       "- New: you can sign in without Google, with your email and a password. You confirm your email once and that is it. If you would rather not have a password, ask for a sign-in link instead. If you used Google before, the same email opens the same journal.",
       "- Better: when you are already signed in on nothings.me, opening your journal no longer asks you to click Google a second time.",
-      "- New: every journal now has an RSS feed at its own address followed by /feed.xml, for example yourname.nothings.me/feed.xml. Put it into any feed reader and new posts come to you, no account and no algorithm.",
-      "- Safety: the code that runs Nothings is now public at https://github.com/Atheas1999/nothings. Anyone can read the database rules and see for themselves what the administration can and cannot do. Ideas and fixes are welcome there too.",
+      "- New: every journal now has [an RSS feed](/features/settings#following-a-journal) at its own address followed by /feed.xml, for example yourname.nothings.me/feed.xml. Put it into any feed reader and new posts come to you, no account and no algorithm.",
+      "- Safety: the code that runs Nothings is now public [on GitHub](https://github.com/Atheas1999/nothings). Anyone can read the database rules and see for themselves what the administration can and cannot do. Ideas and fixes are welcome there too.",
       "- New: every journal can have up to 30 pages of its own. Drafts and pages in the trash count too, so to make room, delete a page you no longer need.",
       "- Safety: deleting a journal now also removes its drafts and its choice to show up on search engines, so nothing of it stays behind.",
       "",
@@ -348,7 +385,8 @@ window.NOTHINGS_TEXTY = {
 window.nothingsVykresliText = function (kam, text) {
   kam.textContent = '';
   // me234: [popisek](https://adresa) = odkaz s vlastním popiskem; jinak se odkazem stane holá adresa https:// nebo e-mail.
-  var odkazy = /\[([^\[\]\n]{1,80})\]\((https:\/\/[^\s<>()]+)\)|(https:\/\/[^\s<>()]+[^\s<>().,;:!?]|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
+  // me589: popisek může vést i na adresu na nothings.me: [popisek](/features/settings)
+  var odkazy = /\[([^\[\]\n]{1,80})\]\((https:\/\/[^\s<>()]+|\/[A-Za-z0-9._~%\-][A-Za-z0-9._~%\-\/#?=&]*)\)|(https:\/\/[^\s<>()]+[^\s<>().,;:!?]|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
   function radek(el, t) {
     var posledni = 0, m;
     odkazy.lastIndex = 0;
@@ -357,8 +395,8 @@ window.nothingsVykresliText = function (kam, text) {
       var a = document.createElement('a');
       var adresa = m[2] || m[3];
       a.textContent = m[1] || adresa;
-      a.href = adresa.indexOf('@') !== -1 && adresa.indexOf('https://') !== 0 ? 'mailto:' + adresa : adresa;
-      if (a.href.indexOf('https://') === 0) { a.rel = 'noopener'; }
+      a.setAttribute('href', adresa.indexOf('@') !== -1 && adresa.indexOf('https://') !== 0 && adresa.charAt(0) !== '/' ? 'mailto:' + adresa : adresa);
+      if (adresa.indexOf('https://') === 0) { a.rel = 'noopener'; a.className = 'je-ven'; }
       el.appendChild(a);
       posledni = m.index + m[0].length;
     }
@@ -369,7 +407,7 @@ window.nothingsVykresliText = function (kam, text) {
   var CISLA = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen'];
   // Obrazek na zacatek textu sekce podle nadpisu. Pouzije se, kdyz text sekce obrazkem sam nezacina
   // (typicky verze ulozena v administraci), aby vychozi i ulozena verze vypadaly stejne.
-  var EMOJI = {'Who runs this': '👋', 'Who can use it': '🙋', 'The law': '⚖️', 'How we keep it safe': '🛡️', 'Backups': '💾', 'What you get': '🏡', 'Your journal is yours': '🔐', 'The service itself': '🧱', 'What does not belong here': '🚫', 'Price': '🎈', 'Leaving': '📦', 'If Nothings ever has to stop': '🕰️', 'What we promise, and what we cannot': '🤝', 'Changes': '📝', 'Reporting a problem': '📣', 'Who is responsible': '👋', 'Why we are allowed to use it': '📜', 'What we store': '🗄️', 'What the operator can see': '👀', 'What we do not do': '🙅', 'Who else is involved': '🚚', 'How long we keep things': '⏳', 'Your rights': '✋', 'Children': '🧒', 'The simple rule': '💸', 'Monthly and yearly plans': '📅', 'Lifetime plan': '♾️', 'If something goes wrong on our side': '🛠️', 'How refunds are paid': '💳'};
+  var EMOJI = {'Who runs this': '👋', 'Who can use it': '🙋', 'The law': '⚖️', 'How we keep it safe': '🛡️', 'Backups': '💾', 'What you get': '🏡', 'Your journal is yours': '🔐', 'The service itself': '🧱', 'What does not belong here': '🚫', 'Price': '🎈', 'Leaving': '📦', 'Empty journals': '🍂', 'If Nothings ever has to stop': '🕰️', 'What we promise, and what we cannot': '🤝', 'Changes': '📝', 'Reporting a problem': '📣', 'Who is responsible': '👋', 'Why we are allowed to use it': '📜', 'What we store': '🗄️', 'What the operator can see': '👀', 'What we do not do': '🙅', 'Who else is involved': '🚚', 'How long we keep things': '⏳', 'Your rights': '✋', 'Children': '🧒', 'The simple rule': '💸', 'Monthly and yearly plans': '📅', 'Lifetime plan': '♾️', 'If something goes wrong on our side': '🛠️', 'How refunds are paid': '💳'};
   var maObrazek = /^(?:\p{Extended_Pictographic}|[#*0-9]\uFE0F?\u20E3)/u;
   var cekaObrazek = '';
   var cil = kam, ramec = null, poradi = 0;

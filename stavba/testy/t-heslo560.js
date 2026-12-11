@@ -13,7 +13,7 @@ const run = async ({ path = '/signin', maDenik = true, ucty = {}, overeny = fals
     sendEmailVerification: nast => { volani.push('verify|' + nast.url); return Promise.resolve(); } }; return u; };
   const stav = { overeno: false };
   const prihlas = u => { auth.currentUser = u; setTimeout(() => cb(u), 0); return Promise.resolve({ user: u }); };
-  const auth = { currentUser: null, onAuthStateChanged(f) { cb = f; }, signOut() { auth.currentUser = null; return Promise.resolve(); },
+  const auth = { currentUser: null, onAuthStateChanged(f) { volani.push('hlidac'); cb = f; }, signOut() { volani.push('signOut'); auth.currentUser = null; return Promise.resolve(); },
     isSignInWithEmailLink: () => false,
     createUserWithEmailAndPassword: (e, h) => { volani.push('create|' + e); if (ucty[e]) return Promise.reject({ code: 'auth/email-already-in-use' }); ucty[e] = h; return prihlas(mkU(e, false)); },
     signInWithEmailAndPassword: (e, h) => { volani.push('signin|' + e); if (ucty[e] !== h) return Promise.reject({ code: 'auth/invalid-credential' }); return prihlas(mkU(e, overeny)); },
@@ -86,6 +86,12 @@ const run = async ({ path = '/signin', maDenik = true, ucty = {}, overeny = fals
   ok('Use a password instead: zpět', !t.$('form-heslo').hidden && t.$('form-email').hidden);
   t.$('tl-ukaz-heslo').click();
   ok('show: heslo je vidět', t.$('h-heslo').type === 'text' && t.$('tl-ukaz-heslo').textContent === 'hide');
+  // me587: /signin?odhlasit (Zapomenutý PIN v deníku) nejdřív odhlásí, až pak hlídá přihlášení
+  t = await run({ path: '/signin?odhlasit' }); await t.cekej(40);
+  ok('?odhlasit: odhlásí dřív, než začne hlídat přihlášení', t.volani.indexOf('signOut') !== -1 && t.volani.indexOf('signOut') < t.volani.indexOf('hlidac'), t.volani.join(' '));
+  ok('?odhlasit: z adresy zmizí', t.w.location.search === '' && t.w.location.pathname === '/signin', t.w.location.href);
+  t = await run({ path: '/signin' }); await t.cekej(40);
+  ok('bez ?odhlasit: neodhlašuje', !t.volani.includes('signOut') && t.volani.includes('hlidac'), t.volani.join(' '));
   console.log(zle ? 'CHYBY: ' + zle : 'vše prošlo');
   process.exit(zle ? 1 : 0);
 })();

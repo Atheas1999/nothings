@@ -1020,6 +1020,22 @@ function useJednaRada(klic, popisek) {
 }
 // me566: first steps for the owner of a new journal. Shown above the posts until all four
 // are done or the owner closes it. Done states and actions come from app.js (prvniKroky).
+// me624: bledé ukázkové karty v prázdné zdi (jen majitel, nic se neukládá, zmizí s prvním příspěvkem)
+function UkazkyZdi() {
+  const h = React.createElement;
+  const obrazek = h("svg", { viewBox: "0 0 160 110", width: "100%", height: "100%", preserveAspectRatio: "xMidYMid slice", "aria-hidden": "true" },
+    h("rect", { width: 160, height: 110, fill: "#efe6d6" }),
+    h("circle", { cx: 118, cy: 32, r: 12, fill: "#f6efe2" }),
+    h("path", { d: "M0 92 L38 58 L64 80 L98 46 L160 98 L160 110 L0 110 Z", fill: "#e2d5bf" }),
+    h("path", { d: "M0 110 L0 98 L44 76 L86 100 L120 84 L160 104 L160 110 Z", fill: "#d8c8ad" }));
+  return h("section", { className: "uk-zed", "aria-label": T("Ukázka, jak může deník vypadat") },
+    h("p", { className: "uk-popis" }, T("Takhle to může vypadat. Ukázka, vidíš ji jen ty.")),
+    h("div", { className: "uk-karty", "aria-hidden": "true" },
+      h("div", { className: "uk-karta uk-foto" }, h("div", { className: "uk-obr" }, obrazek), h("p", null, T("Ráno nad městem."))),
+      h("div", { className: "uk-karta" }, h("p", { className: "uk-nadpis" }, T("První sníh")), h("p", null, T("Ulice úplně ztichla. Šel jsem pomalu domů a nikam nespěchal."))),
+      h("div", { className: "uk-karta uk-odkaz" }, h("p", { className: "uk-domena" }, "example.com"), h("p", { className: "uk-nadpis" }, T("Článek, který stojí za přečtení")), h("p", null, T("Odkaz s krátkou poznámkou, proč ho sem dávám.")))));
+}
+
 function PrvniKroky({ kroky, onZavri }) {
   const h = React.createElement;
   return h("section", { className: "pk", "aria-label": T("První kroky") },
@@ -1038,6 +1054,7 @@ function JournalPanel({
   otevritKos = false,
   onKosOtevren,
   kartyText = false,
+  vyberDoFeedu = false,
   canEdit,
   user,
   onSignIn,
@@ -1072,7 +1089,6 @@ function JournalPanel({
   recoveryCount,
   onRecover,
   credo,
-  credoAuthor,
   onSaveCredo,
   onMediaRatio,
   onOptimize,
@@ -1116,7 +1132,6 @@ function JournalPanel({
   useEffect(() => { if (otevritKos && canEdit) { setShowTrash(true); onKosOtevren && onKosOtevren(); } }, [otevritKos, canEdit]);
   const [editCredo, setEditCredo] = useState(false);
   const [credoBuf, setCredoBuf] = useState('');
-  const [authorBuf, setAuthorBuf] = useState('');
   const [purgeId, setPurgeId] = useState(null); // řádek čekající na potvrzení trvalého smazání
   const [emptyConfirm, setEmptyConfirm] = useState(false); // potvrzení vysypání koše
   const [tagsExpanded, setTagsExpanded] = useState(false);
@@ -1163,7 +1178,7 @@ function JournalPanel({
       const title = lines[0].trim();
       const rest = lines.slice(1).join('\n').trim();
       const notesHtml = rest ? rest.split(/\n/).map(line => '<div>' + line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>').join('') : '';
-      onCreate(notesHtml, false, title);
+      onCreate(notesHtml, true, title); // me613: koncept, otevře se v editoru
     }
     setQuick('');
   };
@@ -1182,8 +1197,8 @@ function JournalPanel({
     // me84: fotka přidaná z galerie nebo foťáku je rovnou náhledovým obrázkem záznamu.
     // (Kdyby nahrání vrátilo něco jiného než běžnou adresu, zůstane po staru v textu.)
     if (file) uploadImageGetUrl(file, url => /^https:\/\//i.test(url || '')
-      ? onCreate('', false, '', { cover: url })
-      : onCreate('<div><img src="' + url + '"></div>', false));
+      ? onCreate('', true, '', { cover: url })
+      : onCreate('<div><img src="' + url + '"></div>', true)); // me613: koncept, otevře se v editoru
   };
   const onPickCam = ev => {
     const f = ev.target.files && ev.target.files[0];
@@ -1267,8 +1282,9 @@ function JournalPanel({
   // a „+“, které nic neotevřelo (štítky byly na telefonu schované).
   const [mobilStitky, setMobilStitky] = useState(false);
   // me330: stejně i na počítači: jedna řada kolekcí s ⤨ a # na krajích, štítky až po kliknutí na #
-  const krajZamichat = list.length > 1 && !VYPIS_JEN_TEXT;
   const krajStitky = allTags.length > 0;
+  // me596: shuffle only when the row is there anyway (collections or tags). On its own it stood alone at the edge.
+  const krajZamichat = list.length > 1 && !VYPIS_JEN_TEXT && (colsVRade.length > 0 || krajStitky || (canEdit && selMode));
   const toggleTag = t => setFtags(f => f.some(x => _norm(x) === _norm(t)) ? f.filter(x => _norm(x) !== _norm(t)) : [...f, t]);
   // me308: zapnutý štítek, který v otevřené kolekci není, se vypne. Jinak filtr nenašel nic („Nothing matches“)
   // a štítek v řádku nebyl vidět, protože řádek ukazuje jen štítky z kolekce.
@@ -1756,18 +1772,19 @@ function JournalPanel({
   canEdit && /*#__PURE__*/React.createElement("button", { className: "primary jen-mobil", onClick: () => { setShowMobileMenu(false); onNew(); } }, T("+ Nový záznam")))))), /*#__PURE__*/React.createElement("div", {
     className: "mym-main",
     role: "main" // me395: hlavní část stránky pro čtečky
-  }, /*#__PURE__*/React.createElement("div", { className: "mym-credo-block" + ((canEdit && editCredo) ? " je-uprava" : "") + (credo ? " ma-citat" : "") }, (canEdit && editCredo) ? /*#__PURE__*/React.createElement("div", { className: "mym-credo-edit" },
+  }, /*#__PURE__*/React.createElement("div", { className: "mym-credo-block" + ((canEdit && editCredo) ? " je-uprava" : "") + (credo ? " ma-citat" : "") + ((!credo && canEdit && user && syncState !== 'load') ? " ma-ukazku" : "") }, (canEdit && editCredo) ? /*#__PURE__*/React.createElement("div", { className: "mym-credo-edit" },
     /*#__PURE__*/React.createElement("textarea", { value: credoBuf, onChange: e => setCredoBuf(e.target.value), rows: 2, placeholder: T("Hlavní citát nebo text"), className: "w-full max-w-[640px] mx-auto block rounded-lg border border-line bg-paper text-ink p-3 text-[20px] outline-none focus:border-accent", style: { fontFamily: "'Satoshi', 'Schibsted Grotesk', sans-serif", fontWeight: 500 } }),
-    /*#__PURE__*/React.createElement("input", { value: authorBuf, onChange: e => setAuthorBuf(e.target.value), placeholder: T("Autor (nepovinné)"), className: "w-full max-w-[640px] mx-auto block mt-2 rounded-lg border border-line bg-paper text-ink px-3 py-2 text-[13px] outline-none focus:border-accent" }),
     /*#__PURE__*/React.createElement("div", { className: "flex items-center justify-center gap-2 mt-3 mb-7" },
-      /*#__PURE__*/React.createElement("button", { onClick: () => { onSaveCredo(credoBuf, authorBuf); setEditCredo(false); }, className: "h-9 px-4 rounded-full bg-accent text-white text-[13px] font-semibold hover:opacity-90" }, T("Uložit")),
+      /*#__PURE__*/React.createElement("button", { onClick: () => { onSaveCredo(credoBuf); setEditCredo(false); }, className: "h-9 px-4 rounded-full bg-accent text-white text-[13px] font-semibold hover:opacity-90" }, T("Uložit")),
       /*#__PURE__*/React.createElement("button", { onClick: () => setEditCredo(false), className: "h-9 px-4 rounded-full border border-line text-faint text-[13px] font-semibold hover:text-ink hover:border-faint" }, T("Zrušit"))
     )
   ) : /*#__PURE__*/React.createElement(React.Fragment, null,
-    credo ? /*#__PURE__*/React.createElement("div", { className: "mym-credo" }, credo, /[.!?…]\s*$/.test(credo) ? null : /*#__PURE__*/React.createElement("span", { className: "mym-credo-dots" })) : null,
-    credoAuthor ? /*#__PURE__*/React.createElement("div", { className: "mym-credo-author" }, "— " + credoAuthor) : null,
+    credo ? /*#__PURE__*/React.createElement("div", { className: "mym-credo" }, credo, /[.!?…]\s*$/.test(credo) ? null : /*#__PURE__*/React.createElement("span", { className: "mym-credo-dots" }))
+      // me624: majitel bez citátu vidí bledou ukázku, kliknutím ji přepíše (nic se neukládá, návštěvník nevidí nic)
+      : (canEdit && user && syncState !== 'load') ? /*#__PURE__*/React.createElement("button", { type: "button", className: "mym-credo mym-credo-ukazka", onClick: () => { setCredoBuf(''); setEditCredo(true); }, title: T("Přidat citát") }, "Personal nothings", /*#__PURE__*/React.createElement("span", { className: "mym-credo-dots" }), /*#__PURE__*/React.createElement("span", { className: "mym-credo-ukazka-pozn" }, T("Ukázka, vidíš ji jen ty. Klikni a napiš svou.")))
+      : null,
     null
-  )), !(VYPIS_JEN_TEXT && !user) && /*#__PURE__*/React.createElement("div", {
+  )), !(VYPIS_JEN_TEXT && !user) && list.length > 0 /* me624: v prázdném deníku není co hledat */ && /*#__PURE__*/React.createElement("div", {
     className: "mym-search"
   }, /*#__PURE__*/React.createElement("svg", {
     width: "17",
@@ -1883,10 +1900,9 @@ function JournalPanel({
       { id: 'fotka', hotovo: prvniKroky.fotka, text: T("Přidej první fotku"), tlacitko: T("Přidat fotku"), akce: () => galRef.current && galRef.current.click() },
       { id: 'text', hotovo: prvniKroky.text, text: T("Napiš pár slov"), tlacitko: T("Napsat"), akce: onNew },
       { id: 'citat', hotovo: prvniKroky.citat, text: T("Přidej nahoru svůj citát"), tlacitko: T("Přidat citát"), akce: prvniKroky.onCitat },
-      { id: 'stranka', hotovo: prvniKroky.stranka, text: T("Založ stránku About"), tlacitko: T("Založit"), akce: prvniKroky.onStranka },
-      { id: 'zmeny', hotovo: prvniKroky.zmeny, text: T("Zapni stránku What changed"), tlacitko: T("Zapnout"), akce: prvniKroky.onZmeny }
+      { id: 'stranka', hotovo: prvniKroky.stranka, text: prvniKroky.aboutKoncept ? T("Dokonči stránku About") : T("Založ stránku About"), tlacitko: prvniKroky.aboutKoncept ? T("Otevřít") : T("Založit"), akce: prvniKroky.onStranka }
     ].concat(prvniKroky.plochaJde ? [{ id: 'plocha', hotovo: prvniKroky.plocha, text: T("Dej si deník na plochu telefonu"), tlacitko: T("Přidat"), akce: prvniKroky.onPlocha }] : [])
-  }), list.length === 0 && syncState === 'load' && /*#__PURE__*/React.createElement("div", {
+  }), prvniKroky && canEdit && list.length === 0 && syncState !== 'load' && /*#__PURE__*/React.createElement(UkazkyZdi, null), list.length === 0 && syncState === 'load' && /*#__PURE__*/React.createElement("div", {
     className: "mym-empty mym-nacitam text-faint text-[14px]"
   }, T("Nač\xEDt\xE1m z\xE1znamy…")), list.length === 0 && syncState !== 'load' && !prvniKroky && /*#__PURE__*/React.createElement("div", {
     className: "mym-empty"
@@ -2058,6 +2074,7 @@ function JournalPanel({
         key: e.id,
         "data-id": e.id,
         "data-koncept": e.koncept ? T("Koncept") : undefined,
+        "data-nanothings": vyberDoFeedu && canEdit && e.naNothings === true && !e.koncept ? T("Na nothings.me") : undefined, // me599
         onClick: () => cardClick(e),
         "aria-label": _nazevKarty,
         className: "mym-card group" + _selCls + _hlCls,
@@ -2080,11 +2097,18 @@ function JournalPanel({
           const t = ev.currentTarget;
           if (!t.naturalWidth || !t.naturalHeight) return;
           if (/\/mshots\//.test(t.src)) {
-            if (!mshotHotovy(t)) { mshotZnovu(t); return; }
+            if (!mshotHotovy(t)) {
+              if (mshotZnovu(t)) return;
+              // me606: snímek se nedočkal: původní náhled (i když je to logo), jinak karta bez obrázku
+              const puvodni = _media && _media.src && !/\/mshots\//.test(_media.src) ? (_media.kind === 'img' ? cardImg({ ...e, thumb: '' }, _media) : _media.src) : '';
+              if (puvodni && t.src !== puvodni) { t.setAttribute('data-shot-pokus', '99'); t.src = puvodni; }
+              else { const box = t.closest('.mym-media') || t.parentElement; if (box) box.style.display = 'none'; }
+              return;
+            }
             if (onMediaRatio && _type === 'link') onMediaRatio(e.id, 16 / 9, true);
             return;
           }
-          if (_type === 'link' && !e.cover && _lurl && nahledJeLogo(t.src, _lurl, t.naturalWidth, t.naturalHeight)) { t.src = mshotUrl(_lurl); return; }
+          if (_type === 'link' && !e.cover && _lurl && !t.hasAttribute('data-shot-pokus') && nahledJeLogo(t.src, _lurl, t.naturalWidth, t.naturalHeight)) { t.src = mshotUrl(_lurl); return; }
           if (onMediaRatio) onMediaRatio(e.id, t.naturalWidth / t.naturalHeight, _type === 'link');
         },
         onError: ev => {
@@ -2114,6 +2138,7 @@ function JournalPanel({
         key: e.id,
         "data-id": e.id,
         "data-koncept": e.koncept ? T("Koncept") : undefined,
+        "data-nanothings": vyberDoFeedu && canEdit && e.naNothings === true && !e.koncept ? T("Na nothings.me") : undefined, // me599
         onClick: () => cardClick(e),
         "aria-label": _nazevKarty,
         className: "mym-card mym-hero group" + (_big ? " big" : "") + _selCls + _hlCls,
@@ -2191,6 +2216,7 @@ function JournalPanel({
       key: e.id,
       "data-id": e.id,
       "data-koncept": e.koncept ? T("Koncept") : undefined,
+        "data-nanothings": vyberDoFeedu && canEdit && e.naNothings === true && !e.koncept ? T("Na nothings.me") : undefined, // me599
       onClick: () => cardClick(e),
       "aria-label": _nazevKarty,
       className: "mym-card group" + (_big ? " big" : "") + _selCls + _hlCls,
@@ -2352,6 +2378,19 @@ function NahledZaznamu({ entry, onUpdate }) {
       /*#__PURE__*/React.createElement("button", { type: "button", onClick: () => onUpdate({ cover: '', ar: 0 }) }, T("Odebrat"))),
     pole);
 }
+/* me599: per-post choice for the shared feed (nothings.me front page and Journals). Shown only when
+   the journal is shown on nothings.me and Settings say "Only chosen". Field naNothings: true/false. */
+function NaNothingsZaznamu({ entry, onUpdate, zapnuto }) {
+  if (!zapnuto || entry.page) return null;
+  const ano = entry.naNothings === true;
+  return /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "jrn-feedchip" + (ano ? " on" : ""),
+    "aria-pressed": ano ? "true" : "false",
+    title: ano ? T("Je na nothings.me. Kliknutím ho odebereš.") : T("Ukázat tenhle příspěvek na nothings.me"),
+    onClick: () => onUpdate({ naNothings: !ano })
+  }, ano ? "\u2713 nothings.me" : "+ nothings.me");
+}
 /* me219: jak vypadá tenhle příspěvek na kartě. Ve výchozím stavu platí volba deníku
    (Nastavení → Text na kartách); zaškrtnutím se nastaví výjimka jen pro tenhle příspěvek.
    Když se volba vrátí na stejnou hodnotu jako deník, výjimka se smaže (kartaText: null). */
@@ -2461,10 +2500,12 @@ function SeoZaznamu({ entry, onUpdate, allEntries, obsazeneAdresy }) {
 }
 function JournalDetail({
   kartyText = false,
+  vyberDoFeedu = false,
   entry,
   onUpdate,
   onDelete,
   onBack,
+  zpetNa = '',
   onHome,
   allTags,
   allEntries,
@@ -2776,6 +2817,13 @@ function JournalDetail({
     setHotovo(zverejnuje ? 'zverejneno' : 'ulozeno');
     setTimeout(() => { if (zverejnuje) { onKoncept(false); } onBack(); }, 700);
   };
+  // me602: koncept jde uložit i tlačítkem (průběžně se ukládá sám, tlačítko to jen ukáže a zavře editor)
+  const ulozKoncept = () => {
+    if (hotovo) return;
+    flush();
+    setHotovo('koncept');
+    setTimeout(() => { onBack(); }, 700);
+  };
   const doKonceptu = () => {
     flush();
     setTimeout(() => { onKoncept && onKoncept(true); }, 60);
@@ -2821,6 +2869,7 @@ function JournalDetail({
       fixCardEntities(mediaRef.current);
       ensureTail();
       fillYtTitles();
+      setSnimekTik(t => t + 1); // me607: tlačítko Snímek stránky se řídí obsahem náhledu
     }
     const onKey = e => {
       if (e.key === 'Escape') back();
@@ -3106,6 +3155,34 @@ function JournalDetail({
     }
   };
   // Vlastní náhled lze doplnit i dodatečně, když vzdálený obrázek blokuje web.
+  // me607: karta odkazu ukáže snímek stránky místo obrázku článku (třeba když web dává všude
+  // stejné logo nebo maskota). Druhý klik vrátí původní obrázek. Původní adresa se drží
+  // v data-fallback-src, takže když snímek nejde stáhnout, karta se k ní sama vrátí.
+  const [, setSnimekTik] = useState(0);
+  const snimekKarty = () => {
+    const card = mediaRef.current && mediaRef.current.querySelector('.linkcard');
+    const img = card && card.querySelector('.lc-img img');
+    return { card, img, zapnuto: !!(img && /\/mshots\//.test(img.getAttribute('src') || '')) };
+  };
+  const prepniSnimekStranky = () => {
+    const { card, img, zapnuto } = snimekKarty();
+    const url = card && card.getAttribute('href') || '';
+    if (!img || !/^https?:\/\//i.test(url)) return;
+    if (zapnuto) {
+      const puvodni = img.getAttribute('data-fallback-src');
+      if (!puvodni) return;
+      img.removeAttribute('data-fallback-src');
+      img.removeAttribute('data-shot-pokus');
+      img.src = puvodni;
+    } else {
+      img.setAttribute('data-fallback-src', img.getAttribute('src') || '');
+      img.removeAttribute('data-shot-pokus');
+      img.src = mshotUrl(url);
+      const box = img.closest('.lc-img'); if (box) box.style.display = '';
+    }
+    onUpdate({ notes: collectNotes(), thumb: '' });
+    setSnimekTik(t => t + 1);
+  };
   const setCustomLinkThumbnail = () => {
     const card = mediaRef.current && mediaRef.current.querySelector('.linkcard, .ytembed');
     if (!card) return;
@@ -3233,10 +3310,10 @@ function JournalDetail({
     className: "jrn-lista"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: back,
-    title: T("Zpět (Esc)"),
-    "aria-label": T("Zpět (Esc)"),
-    className: "jrn-zpet jrn-zpet-ikona"
-  }, /*#__PURE__*/React.createElement("svg", { width: 17, height: 17, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("path", { d: "M19 12H5" }), /*#__PURE__*/React.createElement("path", { d: "M12 19l-7-7 7-7" }))), /*#__PURE__*/React.createElement(TahaciNastroje, null, React.createElement(JBtn, {
+    title: zpetNa ? T("Zpět na") + " " + zpetNa + " (Esc)" : T("Zpět (Esc)"),
+    "aria-label": zpetNa ? T("Zpět na") + " " + zpetNa : T("Zpět (Esc)"),
+    className: "jrn-zpet" + (zpetNa ? " jrn-zpet-stranka" : " jrn-zpet-ikona")
+  }, /*#__PURE__*/React.createElement("svg", { width: 17, height: 17, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("path", { d: "M19 12H5" }), /*#__PURE__*/React.createElement("path", { d: "M12 19l-7-7 7-7" })), zpetNa ? /*#__PURE__*/React.createElement("span", { className: "jrn-zpet-text" }, zpetNa) : null), /*#__PURE__*/React.createElement(TahaciNastroje, null, React.createElement(JBtn, {
     onClick: () => exec('bold'),
     title: T("Tučn\xE9")
   }, /*#__PURE__*/React.createElement("span", {
@@ -3423,12 +3500,18 @@ function JournalDetail({
     strokeLinejoin: "round"
   }, /*#__PURE__*/React.createElement("path", {
     d: "M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"
-  }))), React.createElement("button", {
+  }))), entry.koncept && onKoncept && React.createElement("button", {
+    type: "button",
+    onClick: ulozKoncept,
+    disabled: !!hotovo,
+    title: T("Uložit jako koncept"),
+    className: "jrn-koncept-tl" + (hotovo === 'koncept' ? " je-hotovo" : "")
+  }, hotovo === 'koncept' ? "\u2713 " + T("Uloženo") : T("Uložit koncept")), React.createElement("button", {
     onClick: ulozAZavri,
     disabled: !!hotovo,
     "aria-live": "polite",
     title: entry.koncept && onKoncept ? T("Zveřejnit a zavřít") : T("Uložit a zavř\xEDt"),
-    className: "jrn-ulozit" + (hotovo ? " je-hotovo" : "")
+    className: "jrn-ulozit" + (hotovo === 'ulozeno' || hotovo === 'zverejneno' ? " je-hotovo" : "")
   }, /*#__PURE__*/React.createElement("svg", {
     width: "14",
     height: "14",
@@ -3514,6 +3597,8 @@ function JournalDetail({
     className: "jrn-media-lbl"
   }, T("N\xE1hled")), /*#__PURE__*/React.createElement("div", { className: "flex items-center gap-2" },
   /*#__PURE__*/React.createElement("button", { type: "button", className: "jrn-media-custom", onClick: editLinkPreview }, "Upravit náhled"),
+  (() => { const sk = snimekKarty(); if (!sk.img) return null; const lzeZpet = !sk.zapnuto || !!sk.img.getAttribute('data-fallback-src');
+    return lzeZpet && /*#__PURE__*/React.createElement("button", { type: "button", className: "jrn-media-custom" + (sk.zapnuto ? " je-zap" : ""), "aria-pressed": sk.zapnuto ? "true" : "false", onClick: prepniSnimekStranky, title: sk.zapnuto ? T("Vrátit obrázek článku") : T("Ukázat na kartě snímek stránky") }, sk.zapnuto ? T("Obrázek článku") : T("Snímek stránky")); })(),
   /*#__PURE__*/React.createElement("button", {
     type: "button",
     className: "jrn-media-custom",
@@ -3710,7 +3795,7 @@ function JournalDetail({
       onClick: () => pridejKolekci(kolVal),
       className: "w-full text-left px-3 py-1.5 text-[13px] text-ink hover:bg-hover jrn-kolnova"
     }, "＋ " + T("Nová kolekce") + ': ' + kolVal.replace(/\s+/g, ' ').trim()));
-  })())), /*#__PURE__*/React.createElement("div", {
+  })()), /*#__PURE__*/React.createElement(NaNothingsZaznamu, { entry: entry, onUpdate: onUpdate, zapnuto: vyberDoFeedu })), /*#__PURE__*/React.createElement("div", {
     className: "jrn-foot-barvy flex items-center gap-2"
   }, HL_LIST.map(([k, label]) => /*#__PURE__*/React.createElement("button", {
     key: k || 'none',
@@ -4292,7 +4377,7 @@ function vykresliKarty(koren, zaznamy, kolekce, onOtevri, vlastnik, vEditoru) {
       a.addEventListener('click', ev => {
         if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return;
         ev.preventDefault();
-        if (onOtevri) onOtevri(e.id);
+        if (onOtevri) onOtevri(e.id, vse.map(x => x.id)); // me602: pořadí karet bloku pro listování
       });
       const src = cardImg(e, journalMedia(e.notes));
       if (/^https:\/\//i.test(src)) {
@@ -4685,7 +4770,7 @@ const journalMedia = html => {
   const imgs = s.match(/<img[^>]+>/ig) || [];
   for (let i = 0; i < imgs.length; i++) {
     if (/lc-fav|s2\/favicons/i.test(imgs[i])) continue;
-    const mm = imgs[i].match(/src=["']([^"']+)["']/i);
+    const mm = imgs[i].match(/\ssrc=["']([^"']+)["']/i); // me608: ne data-fallback-src
     if (mm) return { kind: 'img', src: mm[1] };
   }
   const m = s.match(/<video[^>]+src=["']([^"']+)["']/i);
@@ -4714,6 +4799,9 @@ const sirkaNahledu = () => {
 const cardImg = (e, m) => {
   const base = (e && e.cover) || (e && e.thumb) || (m && m.src) || '';
   if (!/^https?:\/\//i.test(base)) return base;
+  // me608: snímek stránky (mshots) jde napřímo: přes wsrv by se uložil rozpracovaný zástupný
+  // obrázek na rok a karta by snímek nepoznala (zkoušení znovu hledá /mshots/ v adrese)
+  if (/\/\/s\.wordpress\.com\/mshots\//i.test(base)) return base.replace(/&amp;/g, '&');
   return 'https://wsrv.nl/?url=' + encodeURIComponent(base)
     + '&w=' + sirkaNahledu() + '&output=webp&q=72&we&maxage=1y';
 };
@@ -4776,9 +4864,22 @@ const datumDlouze = (dk, jazyk) => {
   try { return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(jazyk === 'cs' ? 'cs-CZ' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); }
   catch (e) { return fmtJournalDate(dk); }
 };
-function PublicDetail({ entry, onBack, onHome, user, onSignIn, onSignInPriprav, onAbout, menuStranky = [], onStranka, jazyk = 'cs', onJazyk, dalsi = null, predchozi = null }) {
+function PublicDetail({ entry, onBack, zpetNa = '', onHome, user, onSignIn, onSignInPriprav, onAbout, menuStranky = [], onStranka, jazyk = 'cs', onJazyk, dalsi = null, predchozi = null }) {
   const tags = entry.tags || [];
   const [lightbox, setLightbox] = useState(null);
+  // me602: Esc vrátí na stránku, ze které se příspěvek otevřel (zvětšená fotka má přednost)
+  const lbRef = useRef(null); lbRef.current = lightbox;
+  useEffect(() => {
+    if (!zpetNa) return;
+    const k = e => {
+      if (e.key !== 'Escape' || lbRef.current || e.defaultPrevented) return;
+      const a = document.activeElement;
+      if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+      onBack();
+    };
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  }, [zpetNa, onBack]);
   // me297: příspěvek, který je jen úvodní fotka (.pd-nahled.cely): fotka je omezená výškou okna (82vh),
   // na výšku je tedy užší než sloupec. Řádek s datem a konec příspěvku dostanou stejnou šířku jako fotka.
   const jenNahled = !entry.title && !String(entry.notes || '').replace(/<[^>]*>/g, '').replace(/&nbsp;|\s/g, '');
@@ -4907,6 +5008,11 @@ function PublicDetail({ entry, onBack, onHome, user, onSignIn, onSignInPriprav, 
         )
       )
     ),
+    // me602: příspěvek otevřený z karet na stránce má nahoře tichý odkaz zpět na tu stránku
+    zpetNa ? /*#__PURE__*/React.createElement("div", { className: "pd-zpet-radek" },
+      /*#__PURE__*/React.createElement("button", { type: "button", className: "pd-zpet", onClick: onBack, title: T("Zpět na") + " " + zpetNa + " (Esc)" },
+        /*#__PURE__*/React.createElement("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("path", { d: "M19 12H5" }), /*#__PURE__*/React.createElement("path", { d: "M12 19l-7-7 7-7" })),
+        /*#__PURE__*/React.createElement("span", null, zpetNa))) : null,
     /*#__PURE__*/React.createElement("div", { className: "pd-wrap" + (fotoRezim ? " pd-foto" : ""), style: { "--pd-ar": fotoRezim ? Math.round(pomer * 1000) / 1000 : undefined, "--pd-off": fotoRezim ? fotoOdecist + "px" : undefined, margin: "0 auto", padding: "1.5rem 1.25rem 2rem", minHeight: "calc(100svh - 58px)", display: "flex", flexDirection: "column", justifyContent: "center", boxSizing: "border-box" } },
       // me83: vybraný náhledový obrázek je úvodním obrázkem záznamu
       entry.cover && /^https:\/\//i.test(entry.cover) ? /*#__PURE__*/React.createElement("img", {
@@ -4916,7 +5022,7 @@ function PublicDetail({ entry, onBack, onHome, user, onSignIn, onSignInPriprav, 
         onError: e => { const t = e.currentTarget; if (t.src !== entry.cover) t.src = entry.cover; }
       }) : null,
       entry.title ? /*#__PURE__*/React.createElement("h1", { style: { fontFamily: "'Satoshi', 'Schibsted Grotesk', sans-serif", fontSize: "30px", fontWeight: 500, lineHeight: 1.2, color: "var(--ink)", margin: "0 0 .75rem" } },
-        entry.titleUrl && /^https?:\/\//i.test(entry.titleUrl) ? /*#__PURE__*/React.createElement("a", { href: entry.titleUrl, target: "_blank", rel: "noopener noreferrer", style: { color: "inherit", textDecoration: "none" }, title: "Otevřít odkaz nadpisu" }, entry.title, " ↗") : entry.title) : null,
+        entry.titleUrl && /^https?:\/\//i.test(entry.titleUrl) ? /*#__PURE__*/React.createElement("a", { href: entry.titleUrl, target: "_blank", rel: "noopener noreferrer", style: { color: "inherit", textDecoration: "none" }, title: "Otevřít odkaz nadpisu" }, entry.title) : entry.title) : null,
       // běžný záznam: datum nad textem, štítky pod ním. Jen fotka: datum a štítky jako popisek pod fotkou.
       fotoRezim ? null : metaEl,
       /*#__PURE__*/React.createElement("div", { className: "rte pd-body" + (!/<(img|video|iframe)\b/i.test(htmlTela || "") && !String(htmlTela || "").replace(/<[^>]*>/g, "").replace(/&nbsp;|\s/g, "") ? " je-prazdne" : ""), ref: teloRef, style: { fontSize: "17px", lineHeight: 1.7, color: "var(--ink)" }, onClick: onBodyClick, dangerouslySetInnerHTML: { __html: htmlTela } }),

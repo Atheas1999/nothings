@@ -37,10 +37,15 @@ exports.handler = async event => {
   if (!/^https?:\/\//i.test(url) || url.length > 2048) {
     return { statusCode: 400, headers, body: JSON.stringify({ error: 'bad url' }) };
   }
+  let kdo;
   try {
-    await requireAllowedUser(event.headers || {});
+    kdo = await requireAllowedUser(event.headers || {});
   } catch (e) {
     return { statusCode: 401, headers, body: JSON.stringify({ error: 'unauthorized' }) };
+  }
+  // me587: daily cap per account, so nobody can use up the site's function quota on purpose
+  if (!(await vejdeSeDoLimitu(String(kdo.sub)))) {
+    return { statusCode: 429, headers, body: JSON.stringify({ error: 'limit' }) };
   }
   try {
     // me579: nejdřív jako prohlížeč; když web vrátí ověřovací stránku nebo 403/429/503,
@@ -136,6 +141,38 @@ async function requireJournal(idToken, uid) {
   if (denikCache.size > 5000) denikCache.clear();
   denikCache.set(uid, ted + 10 * 60 * 1000);
 }
+
+// me587: DAILY CAP. One account may ask for at most LIMIT_NAHLEDU previews and articles a day.
+// Counted in Firestore (limity-nahledu/<uid>-<day>) with an atomic increment, written by the
+// service account (rules keep clients out). If counting fails, the preview still goes through:
+// the cap is a safety net, a broken counter must not break link previews.
+const LIMIT_NAHLEDU = 300;
+let _token = null;
+async function vejdeSeDoLimitu(uid, f = globalThis.fetch, ted = Date.now()) {
+  if (!process.env.FIREBASE_SA_JSON || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return true;
+  try {
+    if (!_token) _token = require('./posli-odkaz.js')._token;
+    const den = new Date(ted).toISOString().slice(0, 10).replace(/-/g, '');
+    const koren = 'projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents';
+    const r = await f('https://firestore.googleapis.com/v1/' + koren + ':commit', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + await _token(f), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ writes: [{
+        update: { name: koren + '/limity-nahledu/' + uid + '-' + den, fields: { vyprsi: { timestampValue: new Date(ted + 2 * 86400000).toISOString() } } },
+        updateMask: { fieldPaths: ['vyprsi'] },
+        updateTransforms: [{ fieldPath: 'pocet', increment: { integerValue: '1' } }]
+      }] })
+    });
+    if (!r.ok) return true;
+    const j = await r.json();
+    const n = Number((((j.writeResults || [])[0] || {}).transformResults || [])[0] && j.writeResults[0].transformResults[0].integerValue);
+    return !(n > LIMIT_NAHLEDU);
+  } catch (e) {
+    console.warn('article limit:', e && e.message || e);
+    return true;
+  }
+}
+exports._vejdeSeDoLimitu = vejdeSeDoLimitu;
 
 // me579: stáhne stránku a vrátí { html, finalUrl } nebo { error }.
 // U náhledu (metaOnly) se čte jen do konce <head>, pokud v něm už je název i obrázek.

@@ -10,12 +10,12 @@
 <meta property="og:url" content="https://nothings.me/journals">
 <meta property="og:title" content="Journals: nothings.me">
 <meta property="og:description" content="Posts from nothings.me journals whose authors chose to show them here: photos, notes, links and videos.">
-<meta property="og:image" content="https://nothings.me/og-nothings-me.jpg">
+<meta property="og:image" content="https://nothings.me/og-nothings-me.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="nothings.me: Personal nothings, a quiet place for the small things, next to a journal wall with photos.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://nothings.me/og-nothings-me.jpg">
+<meta name="twitter:image" content="https://nothings.me/og-nothings-me.jpg?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="/fav-m-32.png?7">
 <link rel="icon" type="image/svg+xml" href="/fav-m.svg?7">
 <link rel="apple-touch-icon" href="/apple-m-180.png?6">
@@ -50,6 +50,7 @@ html{scroll-behavior:smooth}
 .k-bez-fotky .k-telo{padding-top:34px}
 .k-nazev{margin:0;font-size:18px;font-weight:500;line-height:1.3;text-wrap:balance;overflow-wrap:break-word}
 .k-text{margin:8px 0 0;font-size:13.5px;line-height:1.62;color:#7b6d5a;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}
+.k-text.k-popis{-webkit-line-clamp:3}/* me610: popis článku u karty odkazu, nejvýš 3 řádky */
 .k-text:first-child{margin-top:0;font-size:15px;color:#3a2f24}
 /* me221: text pod fotkou (deník má „Text na kartách: Vidět“), na telefonu čitelné písmo */
 .k-text.k-text-pod{-webkit-line-clamp:5;white-space:pre-line}/* me487: odstavce pod fotkou na vlastních řádcích jako v deníku */
@@ -82,6 +83,7 @@ html{scroll-behavior:smooth}
 .menu-tl{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-8px;padding:0;border:0;background:none;color:#3a2f24;border-radius:10px;cursor:pointer}
 .menu-tl:focus-visible,.menu a:focus-visible{outline:2px solid #7a5230;outline-offset:2px}
 .menu-tl .zavrit{display:none}
+.tl-prihlasit{display:inline-flex;align-items:center;min-height:40px;padding:0 6px;box-sizing:border-box;color:#3a2f24;text-decoration:none;font-size:15px;font-weight:500;transition:color .15s ease}.lista .tl-prihlasit{color:#3a2f24}.tl-prihlasit:hover,.lista .tl-prihlasit:hover{color:#7a5230}@media (max-width:639px){.lista .menu a.jen-pc{display:none}}.tl-prihlasit,.lista-pravo .tl-start,.znacka{white-space:nowrap}@media (max-width:639px){.lista-pravo{gap:2px}.lista-pravo .tl-prihlasit,.lista-pravo .tl-start{padding:0 5px}}@media (max-width:369px){.znacka>span{display:none}}.muj-sipka{display:inline-block;margin-left:5px;font-size:10px;vertical-align:1px}.muj-nab{position:absolute;right:clamp(12px,3vw,36px);top:calc(100% - 6px);z-index:30;display:flex;flex-direction:column;min-width:200px;padding:6px;box-sizing:border-box;background:#fffdf9;border:1px solid #ede6d8;border-radius:12px;box-shadow:0 12px 32px rgba(58,47,36,.12)}.muj-nab[hidden]{display:none}.lista .muj-nab a{display:block;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;color:#3a2f24;text-decoration:none}.lista .muj-nab a:hover,.lista .muj-nab a:focus-visible{background:#f6f0e3;color:#7a5230}@media (min-width:640px){.lista .menu a.jen-mobil{display:none}}@media (max-width:639px){.lista .muj-nab{display:none}.muj-sipka{display:none}}
 .menu-tl[aria-expanded="true"] .otevrit{display:none}
 .menu-tl[aria-expanded="true"] .zavrit{display:block}
 @media (max-width:639px){
@@ -103,19 +105,20 @@ html{scroll-behavior:smooth}
 .cena-hlavni{border-color:#7a5230;background:#fffdf9}
 
 
-/* me112: deníky jako řada nad zdí, stejně jako kolekce v deníku. Klik vyfiltruje zeď na jeden deník.
-   Na telefonu se řada posouvá prstem do stran; když se vejde, je na středu (pružné okraje ::before/::after). */
+/* me112: deníky jako řada nad zdí, stejně jako kolekce v deníku. me619: klik zase vyfiltruje zeď (me595 to změnil na otevření),
+   deník otevře odkaz „Open … →“ pod řadou. Na telefonu se řada posouvá prstem do stran; když se vejde, je na středu. */
 .j-rada-obal{max-width:1320px;margin:0 auto clamp(14px,1.8vw,22px);padding:0 clamp(12px,3vw,36px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px}
 .j-rada{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 2px;max-width:100%;min-height:36px}
 @media (prefers-reduced-motion:no-preference){.j-kol{animation:kNabeh .4s ease both}}
 .j-kol{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#7b6d5a;font:inherit;font-size:14.5px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
 .j-kol:hover{color:#3a2f24}
 .j-kol:focus-visible{outline:2px solid #7a5230;outline-offset:2px}
-.j-kol .e{font-size:16px;line-height:1}
-/* me311: stejně jako kolekce v deníku (me310): vybraný deník hnědý s tečkou pod jménem, bez podkladu a tučného písma */
-.j-kol.on{color:#7a5230}
-.j-kol.on .j{position:relative}
-.j-kol.on .j::after{content:'';position:absolute;left:50%;top:calc(100% + 5px);width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#7a5230}
+/* me618/me619: tlumená tečka z boku u každého jména; hnědá tečka = co právě vidíš (jako v menu). Vlastní deník má hnědé jméno. */
+.j-kol::before{content:'';width:4px;height:4px;flex:0 0 4px;border-radius:50%;background:#c9bba5;transition:background .15s}
+.j-kol:hover::before{background:#7b6d5a}
+.j-kol.je-moje{color:#7a5230}
+.j-kol.on{color:#3a2f24}
+.j-kol.on::before{background:#7a5230}
 .j-otevrit{font-family:'Courier Prime','Courier New',monospace;font-size:13.5px;color:#7a5230;text-decoration:none;padding:6px 4px}
 .j-otevrit:hover{color:#3a2f24}
 .j-otevrit::after{content:' \2192'}
@@ -261,6 +264,7 @@ html{scrollbar-gutter:stable}
 <div class="lista">
 <a class="znacka" href="/"><svg class="znacka-znak" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 64 64"><path d="M32 0C58 0 64 6 64 32S58 64 32 64 0 58 0 32 6 0 32 0Z" fill="#f1e9dc"/><path d="M14 52V30a18 18 0 0 1 36 0V42.5L40.5 52H39.5V30a7.5 7.5 0 0 0-15 0V52Z" fill="#3a2f24"/><path d="M50 42.5H40.5V52Z" fill="#b8a68c"/></svg>nothings.me<span style="margin-left:7px;padding:1px 7px;border:1px solid #d9cdb8;border-radius:999px;font-family:'Courier Prime','Courier New',monospace;font-size:11px;font-weight:400;letter-spacing:.06em;color:#8a7a63;vertical-align:middle">beta</span></a>
 <div class="lista-pravo">
+<a class="tl-prihlasit" href="/signin">Sign in</a>
 <a class="tl-start" href="/start">Start<span class="jen-ctecka"> your journal</span></a>
 <button class="menu-tl" id="menu-tl" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu">
 <svg class="otevrit" aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h14"></path><path d="M4 11h14"></path><path d="M4 15h14"></path></svg>
@@ -272,9 +276,9 @@ html{scrollbar-gutter:stable}
 <a href="/journals" class="je-tu" aria-current="page">Journals</a>
 <a href="/pricing">Pricing</a>
 <a href="https://blog.nothings.me/">Blog</a>
-<a href="/signin">Sign in</a>
+<a class="jen-pc" href="/signin">Sign in</a>
 <!-- me180: stejně jako na úvodu, v liště obyčejný odkaz „Start“ -->
-<a href="/start">Start<span class="jen-ctecka"> your journal</span></a>
+<a class="jen-pc" href="/start">Start<span class="jen-ctecka"> your journal</span></a>
 </nav>
 </div>
 </header>
@@ -309,8 +313,10 @@ html{scrollbar-gutter:stable}
   // aby starý text neproblikl (po přepsání už jejich odkaz nevede na /start a pravidlo přestane platit).
   try { var st = document.createElement('style'); st.textContent = 'a[href="/start"]{visibility:hidden}'; document.head.appendChild(st); } catch (e) {}
   function uprav() {
-    // „Sign in" v menu už není potřeba
-    Array.prototype.slice.call(document.querySelectorAll('.menu a[href="/signin"]')).forEach(function (a) { a.style.display = 'none'; });
+    // me594: the quiet Sign in in the bar is not needed
+    Array.prototype.slice.call(document.querySelectorAll('.tl-prihlasit')).forEach(function (a) { a.style.display = 'none'; });
+    // me594: instead of hiding Sign in, the menu offers another account (also on a phone)
+    Array.prototype.slice.call(document.querySelectorAll('.menu a[href="/signin"]')).forEach(function (a) { a.setAttribute('href', '/signin?odhlasit'); a.textContent = 'Another account'; a.classList.remove('jen-pc'); a.classList.add('jen-mobil'); });
     // všechna tlačítka „Start…" vedou do deníku
     Array.prototype.slice.call(document.querySelectorAll('a[href="/start"]')).forEach(function (a) {
       a.setAttribute('href', adresa);
@@ -318,6 +324,26 @@ html{scrollbar-gutter:stable}
       a.textContent = (a.classList.contains('tl-start') || (a.closest && a.closest('.menu'))) ? 'My journal' : 'Open my journal';
       a.setAttribute('title', hostDeniku);
     });
+    // me598: on a computer, My journal in the bar opens a small menu: Open my journal, Another account
+    var vMenu = document.querySelector('.menu a[href="' + adresa + '"]');
+    if (vMenu && !document.getElementById('muj-nab')) {
+      var sip = document.createElement('span'); sip.className = 'muj-sipka'; sip.setAttribute('aria-hidden', 'true'); sip.textContent = '\u25BE';
+      vMenu.appendChild(sip);
+      vMenu.classList.add('muj-tl');
+      vMenu.setAttribute('aria-haspopup', 'true'); vMenu.setAttribute('aria-expanded', 'false'); vMenu.setAttribute('aria-controls', 'muj-nab');
+      var nab = document.createElement('div'); nab.id = 'muj-nab'; nab.className = 'muj-nab'; nab.hidden = true;
+      var o1 = document.createElement('a'); o1.href = adresa; o1.textContent = 'Open my journal';
+      var o2 = document.createElement('a'); o2.href = '/signin?odhlasit'; o2.textContent = 'Another account';
+      nab.appendChild(o1); nab.appendChild(o2);
+      vMenu.parentNode.insertBefore(nab, vMenu.nextSibling);
+      var nastavNab = function (ot) { nab.hidden = !ot; vMenu.setAttribute('aria-expanded', ot ? 'true' : 'false'); };
+      vMenu.addEventListener('click', function (e) {
+        if (window.matchMedia && !window.matchMedia('(min-width:640px)').matches) return; // phone: plain link
+        e.preventDefault(); e.stopPropagation(); nastavNab(nab.hidden);
+      });
+      document.addEventListener('click', function (e) { if (!nab.hidden && !(e.target.closest && e.target.closest('.muj-nab'))) nastavNab(false); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !nab.hidden) { nastavNab(false); vMenu.focus(); } });
+    }
     // me278: blog (jiná doména) se o deníku dozví z odkazu, ať má v menu taky „My journal“ a menu neposkakuje
     Array.prototype.slice.call(document.querySelectorAll('a[href="https://blog.nothings.me/"]')).forEach(function (a) {
       a.setAttribute('href', 'https://blog.nothings.me/#muj=' + jmeno);
@@ -337,8 +363,8 @@ html{scrollbar-gutter:stable}
 </div>
 
 <div class="j-rada-obal" id="j-rada-obal">
-<div class="j-rada" id="j-rada" role="group" aria-label="Journals on this page"></div>
-<a class="j-otevrit" id="j-otevrit" hidden>Open this journal</a>
+<div class="j-rada" id="j-rada" role="group" aria-label="Show posts from"></div>
+<a class="j-otevrit" id="j-otevrit" hidden></a>
 </div>
 
 <div class="j-obal">
@@ -407,7 +433,7 @@ html{scrollbar-gutter:stable}
 <script src="/js/config.js?v=20261120me403"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
-<script src="/js/sdilene.js?v=20261206me586"></script>
+<script src="/js/sdilene.js?v=20261207me610"></script>
 <script>
 /* Stránka /journals: fotky z deníků, které to dovolily, a z nothings.cz.
    Nejnovější napřed, nejvýš NEJVIC karet, žádné donačítání. */
@@ -476,12 +502,14 @@ html{scrollbar-gutter:stable}
     window.addEventListener('scroll', dalsiKdyzTreba, { passive: true }); window.addEventListener('resize', dalsiKdyzTreba);
     dalsiKdyzTreba();
 
-    // Deníky z téhle stránky jako řada nad zdí (emoji a jméno, bez počtů), stejně jako kolekce v deníku.
-    // Emoji se přidělí samo podle jména, takže stejný deník má pořád stejné.
-    var EMOJI = ['📚', '🌿', '☕', '🎞️', '🌙', '🍂', '🪴', '📷', '🕯️', '🌊', '🍋', '🧭', '🪶', '🎈', '🍄', '⛰️', '🌻', '🐚', '🧵', '🪁', '🍵', '🌾', '🦉', '🎐', '🍎', '🚲', '🗝️', '🪺'];
-    function emojiPro(jmeno) { var h = 7; for (var i = 0; i < jmeno.length; i++) h = (h * 31 + jmeno.charCodeAt(i)) >>> 0; return EMOJI[h % EMOJI.length]; }
+    // Journals on this page as a row above the wall: All first, then names (me617: no emoji).
+    // me619: a name filters the wall again (me595 made it open the journal, then the row switched nothing);
+    // the journal opens from the "Open … →" link under the row. The side dot marks what you see, like in the menu.
+    // The owner's own journal (this browser remembers it) comes first, in brown, and opens with #moje, like My journal.
     var obal = document.getElementById('j-rada-obal'), rada = document.getElementById('j-rada'), otevrit = document.getElementById('j-otevrit');
     var tlacitka = [];
+    var muj = '';
+    try { var mj = localStorage.getItem('nothings-muj-denik') || ''; if (/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(mj)) muj = typeof window.nothingsHostDeniku === 'function' ? window.nothingsHostDeniku(mj) : mj + '.nothings.me'; } catch (e) {}
     function okraje() {
       if (!rada) return;
       var sirsi = rada.scrollWidth > rada.clientWidth + 4;
@@ -490,7 +518,7 @@ html{scrollbar-gutter:stable}
       if (kde) rada.classList.add('posuv-' + kde);
     }
     function vyber(d) {
-      vybrany = (d && vybrany !== d.popisek) ? d.popisek : '';
+      vybrany = d ? d.popisek : '';
       tlacitka.forEach(function (t) { var on = t._popisek === vybrany; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on ? 'true' : 'false'); });
       // zeď: jen karty vybraného deníku, v původním pořadí
       Array.prototype.slice.call(kam.querySelectorAll('.k')).forEach(function (k) { k.remove(); });
@@ -498,22 +526,30 @@ html{scrollbar-gutter:stable}
       if (preskladej) preskladej();
       // fotky vybraného deníku, které ještě nepřišly na řadu, se stáhnou hned
       if (vybrany) nahraj(vse.filter(function (p) { return !p.zacato && p.e._popisek === vybrany; })); else dalsiKdyzTreba();
-      if (otevrit) { otevrit.hidden = !vybrany; if (vybrany && d) { otevrit.href = d.adresa; otevrit.textContent = 'Open ' + d.popisek; } }
+      if (otevrit) {
+        otevrit.hidden = !vybrany;
+        if (d) { otevrit.href = d.popisek === muj ? d.adresa + '#moje' : d.adresa; otevrit.textContent = 'Open ' + d.popisek.replace(/\.nothings\.me$/, ''); }
+      }
+    }
+    function tlacitko(text, popisek, d) {
+      var t = document.createElement('button'), j = document.createElement('span');
+      t.type = 'button'; t.className = 'j-kol'; t._popisek = popisek; t.setAttribute('aria-pressed', 'false');
+      j.className = 'j'; j.textContent = text;
+      t.appendChild(j);
+      t.addEventListener('click', function () { vyber(d); });
+      rada.appendChild(t); tlacitka.push(t);
+      return t;
     }
     if (obal && rada) {
+      var vsechny = tlacitko('All', '', null);
       r.deniky.filter(function (d) { return pocty[d.popisek]; })
-        .sort(function (a, b) { return a.popisek < b.popisek ? -1 : 1; })
+        .sort(function (a, b) { return (a.popisek === muj ? -1 : b.popisek === muj ? 1 : 0) || (a.popisek < b.popisek ? -1 : 1); })
         .forEach(function (d) {
-          var kratke = d.popisek.replace(/\.nothings\.me$/, '');
-          var t = document.createElement('button'), e = document.createElement('span'), j = document.createElement('span');
-          t.type = 'button'; t.className = 'j-kol'; t._popisek = d.popisek; t.title = d.popisek; t.setAttribute('aria-pressed', 'false');
-          e.className = 'e'; e.setAttribute('aria-hidden', 'true'); e.textContent = emojiPro(kratke);
-          j.className = 'j'; j.textContent = kratke;
-          t.appendChild(e); t.appendChild(j);
-          t.addEventListener('click', function () { vyber(d); });
-          rada.appendChild(t); tlacitka.push(t);
+          var t = tlacitko(d.popisek.replace(/\.nothings\.me$/, ''), d.popisek, d);
+          if (d.popisek === muj) { t.classList.add('je-moje'); t.title = 'Your journal: ' + d.popisek; } else t.title = d.popisek;
         });
-      if (tlacitka.length > 1) { obal.hidden = false; okraje(); rada.addEventListener('scroll', okraje, { passive: true }); window.addEventListener('resize', okraje); }
+      vsechny.classList.add('on'); vsechny.setAttribute('aria-pressed', 'true');
+      if (tlacitka.length > 2) { obal.hidden = false; okraje(); rada.addEventListener('scroll', okraje, { passive: true }); window.addEventListener('resize', okraje); }
     }
     });
   }).catch(function (err) { console.warn(err); uklid(); kam.classList.add('je-prazdny'); rekni('The journals could not be loaded.'); });

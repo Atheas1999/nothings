@@ -9,18 +9,18 @@
 <meta property="og:site_name" content="nothings.me">
 <meta property="og:url" content="https://nothings.me/pricing">
 <meta property="og:title" content="Pricing: nothings.me">
-<meta property="og:description" content="nothings.me is free to start, with 50 posts. For more room there is a small yearly or monthly plan. No ads, no feed.">
-<meta property="og:image" content="https://nothings.me/og-nothings-me.jpg">
+<meta property="og:description" content="nothings.me is free to start, with 50 posts. For more room there is a small yearly or monthly plan. No ads, no followers.">
+<meta property="og:image" content="https://nothings.me/og-nothings-me.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="nothings.me: Personal nothings, a quiet place for the small things, next to a journal wall with photos.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://nothings.me/og-nothings-me.jpg">
+<meta name="twitter:image" content="https://nothings.me/og-nothings-me.jpg?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="/fav-m-32.png?7">
 <link rel="icon" type="image/svg+xml" href="/fav-m.svg?7">
 <link rel="apple-touch-icon" href="/apple-m-180.png?6">
 <title>Pricing: nothings.me</title>
-<meta name="description" content="nothings.me is free to start, with 50 posts. For more room there is a small yearly or monthly plan. No ads, no feed.">
+<meta name="description" content="nothings.me is free to start, with 50 posts. For more room there is a small yearly or monthly plan. No ads, no followers.">
 <link rel="preload" href="/fonts/spectral-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-500-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-400-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
@@ -72,6 +72,7 @@ html{scroll-behavior:smooth}
 .menu-tl{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-8px;padding:0;border:0;background:none;color:#3a2f24;border-radius:10px;cursor:pointer}
 .menu-tl:focus-visible,.menu a:focus-visible{outline:2px solid #7a5230;outline-offset:2px}
 .menu-tl .zavrit{display:none}
+.tl-prihlasit{display:inline-flex;align-items:center;min-height:40px;padding:0 6px;box-sizing:border-box;color:#3a2f24;text-decoration:none;font-size:15px;font-weight:500;transition:color .15s ease}.lista .tl-prihlasit{color:#3a2f24}.tl-prihlasit:hover,.lista .tl-prihlasit:hover{color:#7a5230}@media (max-width:639px){.lista .menu a.jen-pc{display:none}}.tl-prihlasit,.lista-pravo .tl-start,.znacka{white-space:nowrap}@media (max-width:639px){.lista-pravo{gap:2px}.lista-pravo .tl-prihlasit,.lista-pravo .tl-start{padding:0 5px}}@media (max-width:369px){.znacka>span{display:none}}.muj-sipka{display:inline-block;margin-left:5px;font-size:10px;vertical-align:1px}.muj-nab{position:absolute;right:clamp(12px,3vw,36px);top:calc(100% - 6px);z-index:30;display:flex;flex-direction:column;min-width:200px;padding:6px;box-sizing:border-box;background:#fffdf9;border:1px solid #ede6d8;border-radius:12px;box-shadow:0 12px 32px rgba(58,47,36,.12)}.muj-nab[hidden]{display:none}.lista .muj-nab a{display:block;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;color:#3a2f24;text-decoration:none}.lista .muj-nab a:hover,.lista .muj-nab a:focus-visible{background:#f6f0e3;color:#7a5230}@media (min-width:640px){.lista .menu a.jen-mobil{display:none}}@media (max-width:639px){.lista .muj-nab{display:none}.muj-sipka{display:none}}
 .menu-tl[aria-expanded="true"] .otevrit{display:none}
 .menu-tl[aria-expanded="true"] .zavrit{display:block}
 @media (max-width:639px){
@@ -205,6 +206,7 @@ html{scrollbar-gutter:stable}
 <div class="lista">
 <a class="znacka" href="/"><svg class="znacka-znak" aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 64 64"><path d="M32 0C58 0 64 6 64 32S58 64 32 64 0 58 0 32 6 0 32 0Z" fill="#f1e9dc"/><path d="M14 52V30a18 18 0 0 1 36 0V42.5L40.5 52H39.5V30a7.5 7.5 0 0 0-15 0V52Z" fill="#3a2f24"/><path d="M50 42.5H40.5V52Z" fill="#b8a68c"/></svg>nothings.me<span style="margin-left:7px;padding:1px 7px;border:1px solid #d9cdb8;border-radius:999px;font-family:'Courier Prime','Courier New',monospace;font-size:11px;font-weight:400;letter-spacing:.06em;color:#8a7a63;vertical-align:middle">beta</span></a>
 <div class="lista-pravo">
+<a class="tl-prihlasit" href="/signin">Sign in</a>
 <a class="tl-start" href="/start">Start<span class="jen-ctecka"> your journal</span></a>
 <button class="menu-tl" id="menu-tl" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu">
 <svg class="otevrit" aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h14"></path><path d="M4 11h14"></path><path d="M4 15h14"></path></svg>
@@ -216,9 +218,9 @@ html{scrollbar-gutter:stable}
 <a href="/journals">Journals</a>
 <a href="/pricing" class="je-tu" aria-current="page">Pricing</a>
 <a href="https://blog.nothings.me/">Blog</a>
-<a href="/signin">Sign in</a>
+<a class="jen-pc" href="/signin">Sign in</a>
 <!-- me180: stejně jako na úvodu, v liště obyčejný odkaz „Start“ -->
-<a href="/start">Start<span class="jen-ctecka"> your journal</span></a>
+<a class="jen-pc" href="/start">Start<span class="jen-ctecka"> your journal</span></a>
 </nav>
 </div>
 </header>
@@ -253,8 +255,10 @@ html{scrollbar-gutter:stable}
   // aby starý text neproblikl (po přepsání už jejich odkaz nevede na /start a pravidlo přestane platit).
   try { var st = document.createElement('style'); st.textContent = 'a[href="/start"]{visibility:hidden}'; document.head.appendChild(st); } catch (e) {}
   function uprav() {
-    // „Sign in" v menu už není potřeba
-    Array.prototype.slice.call(document.querySelectorAll('.menu a[href="/signin"]')).forEach(function (a) { a.style.display = 'none'; });
+    // me594: the quiet Sign in in the bar is not needed
+    Array.prototype.slice.call(document.querySelectorAll('.tl-prihlasit')).forEach(function (a) { a.style.display = 'none'; });
+    // me594: instead of hiding Sign in, the menu offers another account (also on a phone)
+    Array.prototype.slice.call(document.querySelectorAll('.menu a[href="/signin"]')).forEach(function (a) { a.setAttribute('href', '/signin?odhlasit'); a.textContent = 'Another account'; a.classList.remove('jen-pc'); a.classList.add('jen-mobil'); });
     // všechna tlačítka „Start…" vedou do deníku
     Array.prototype.slice.call(document.querySelectorAll('a[href="/start"]')).forEach(function (a) {
       a.setAttribute('href', adresa);
@@ -262,6 +266,26 @@ html{scrollbar-gutter:stable}
       a.textContent = (a.classList.contains('tl-start') || (a.closest && a.closest('.menu'))) ? 'My journal' : 'Open my journal';
       a.setAttribute('title', hostDeniku);
     });
+    // me598: on a computer, My journal in the bar opens a small menu: Open my journal, Another account
+    var vMenu = document.querySelector('.menu a[href="' + adresa + '"]');
+    if (vMenu && !document.getElementById('muj-nab')) {
+      var sip = document.createElement('span'); sip.className = 'muj-sipka'; sip.setAttribute('aria-hidden', 'true'); sip.textContent = '\u25BE';
+      vMenu.appendChild(sip);
+      vMenu.classList.add('muj-tl');
+      vMenu.setAttribute('aria-haspopup', 'true'); vMenu.setAttribute('aria-expanded', 'false'); vMenu.setAttribute('aria-controls', 'muj-nab');
+      var nab = document.createElement('div'); nab.id = 'muj-nab'; nab.className = 'muj-nab'; nab.hidden = true;
+      var o1 = document.createElement('a'); o1.href = adresa; o1.textContent = 'Open my journal';
+      var o2 = document.createElement('a'); o2.href = '/signin?odhlasit'; o2.textContent = 'Another account';
+      nab.appendChild(o1); nab.appendChild(o2);
+      vMenu.parentNode.insertBefore(nab, vMenu.nextSibling);
+      var nastavNab = function (ot) { nab.hidden = !ot; vMenu.setAttribute('aria-expanded', ot ? 'true' : 'false'); };
+      vMenu.addEventListener('click', function (e) {
+        if (window.matchMedia && !window.matchMedia('(min-width:640px)').matches) return; // phone: plain link
+        e.preventDefault(); e.stopPropagation(); nastavNab(nab.hidden);
+      });
+      document.addEventListener('click', function (e) { if (!nab.hidden && !(e.target.closest && e.target.closest('.muj-nab'))) nastavNab(false); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !nab.hidden) { nastavNab(false); vMenu.focus(); } });
+    }
     // me278: blog (jiná doména) se o deníku dozví z odkazu, ať má v menu taky „My journal“ a menu neposkakuje
     Array.prototype.slice.call(document.querySelectorAll('a[href="https://blog.nothings.me/"]')).forEach(function (a) {
       a.setAttribute('href', 'https://blog.nothings.me/#muj=' + jmeno);
@@ -324,7 +348,7 @@ html{scrollbar-gutter:stable}
 </div>
 </div>
 
-<p class="c-pozn">A post is anything you add: a photo, a note, a link or a video. Your first week is for moving in, with no daily limit. After that, up to 20 new posts a day. Every journal can have up to 30 pages of its own, drafts and trash included. Journals started during the beta keep 100 free posts. Prices in US dollars.</p>
+<p class="c-pozn">A post is anything you add: a photo, a note, a link or a video. Every journal can have up to 30 pages of its own, drafts and trash included. Journals started during the beta keep 100 free posts. Prices in US dollars.</p>
 
 <div class="c-otazky">
 <section>

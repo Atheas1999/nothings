@@ -217,10 +217,23 @@
     // 2) zapomenutý PIN: po čerstvém přihlášení přes Google se zámek zruší
     var reset = ctiLS(RESET);
     if (reset && reset.uid === u.uid && Date.now() - reset.cas < 60 * 60 * 1000 && (u.prihlasenOd || 0) > reset.cas) {
-      pisLS(RESET, null);
-      return sCasem(u.smaz(), 8000).then(function () { if (ucet === u) nastavData(null); })
-        .catch(function () {}).then(function () { if (ucet === u) srovnej(); return !zamcenoTed(); });
+      // me587: only a real sign-in clears the lock. A hand-over from nothings.me counts only
+      // when the person really signed in there just now (claim "cerstve" from the predani function),
+      // not when they were still signed in from before.
+      var skutecne = typeof u.skutecnePrihlaseni === 'function'
+        ? sCasem(u.skutecnePrihlaseni(), 6000).then(function (a) { return a === true; }, function () { return false; })
+        : Promise.resolve(true);
+      return skutecne.then(function (ano) {
+        if (ucet !== u) return !zamcenoTed();
+        if (!ano) return pokracujZamek(u);
+        pisLS(RESET, null);
+        return sCasem(u.smaz(), 8000).then(function () { if (ucet === u) nastavData(null); })
+          .catch(function () {}).then(function () { if (ucet === u) srovnej(); return !zamcenoTed(); });
+      });
     }
+    return pokracujZamek(u);
+  };
+  var pokracujZamek = function (u) {
     if (zamcenoTed()) {
       // Kopie v zařízení říká „zamčeno“: hned návštěvník, databáze to jen upřesní.
       ukazTlacitko();
@@ -404,11 +417,17 @@
     // pojistka, kdyby se odhlášení neozvalo
     setTimeout(function () { if (!vlastnikJe) skryj(); }, 1500);
   };
-  // Zapomenutý PIN: odhlásit a zapamatovat si, že po příštím přihlášení přes
-  // Google se má zámek účtu zrušit (vlastnik() to pozná podle času přihlášení).
+  // Zapomenutý PIN: odhlásit a zapamatovat si, že po příštím skutečném přihlášení
+  // se má zámek účtu zrušit (vlastnik() to pozná podle času a způsobu přihlášení).
   var zapomenuty = function () {
     if (ucet) pisLS(RESET, { uid: ucet.uid, cas: Date.now() });
     odhlasTed();
+    // me587: sign out on nothings.me too, so a new sign-in is really needed
+    // (otherwise the sign-in there from before would hand itself over without asking anything)
+    try {
+      var uvod = typeof UVOD_SLUZBY === 'string' ? UVOD_SLUZBY : '/';
+      setTimeout(function () { location.href = uvod + 'signin?odhlasit'; }, 400);
+    } catch (e) {}
   };
 
   var naKlavesu = function (e) {
