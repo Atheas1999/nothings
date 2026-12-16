@@ -24,6 +24,10 @@
 <link rel="preload" href="/fonts/spectral-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-500-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-400-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<!-- me697: the other fonts of the first screen come ahead too, so the text is not drawn twice when a page opens -->
+<link rel="preload" href="/fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/courier-prime-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/satoshi-700-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css?v=20261130me505">
 <style>
 body{margin:0}
@@ -197,7 +201,91 @@ button.c-tl{border:0;width:100%;font-family:inherit;cursor:pointer}
   /* me384: místo pro posuvník vždy, ať se stránky služby při přechodu mezi sebou nehýbou do strany */
 html{scrollbar-gutter:stable}
 </style>
-<script src="/js/domeny.js?v=20261130me495"></script>
+<script data-vlozeno="domeny.js">
+/* ============================================================
+   nothings.me – deníky s vlastní doménou (me86)
+
+   Deník běží na adrese jmeno.nothings.me. Vybraný deník může mít navíc
+   vlastní doménu: návštěvník pak vidí jen ji (nothings.cz), ale pod kapotou
+   je to pořád tentýž deník ve stejném systému.
+
+   Tabulka je schválně tady na jednom místě a je krátká. Načítá se jako první
+   skript na každé stránce, která skládá adresu deníku.
+   STEJNÁ TABULKA je ve Workeru (stavba/cloudflare/worker.js) – držet v souladu.
+   Úvodní stránka (index.html) má tenhle soubor vložený přímo v sobě: po změně spusť
+   node stavba/nastroje/vlozit-uvod.js web --zapis (hlídá to pust-testy.sh).
+
+   Pole:
+     domena       vlastní doména deníku (bez www, malými písmeny)
+     jazyk        jazyk rozhraní deníku ('cs' nebo 'en'); bez něj platí js/config.js
+     presmerovat  true  = doména je ostrá: jmeno.nothings.me se přesměruje na ni
+                          a odkazy na deník vedou na ni
+                  false = doména se teprve chystá (nebo je odpojená): deník se dá
+                          prohlížet na jmeno.nothings.me a nikam se nepřesměrovává
+     odpojena     true  = me494: bývalá vlastní doména, deník už neukazuje. Worker
+                          pošle její úvod na nothings.me a ostatní adresy na stejnou
+                          cestu v jmeno.nothings.me. Staré odkazy tvaru
+                          doména/#journal/<id> (mřížku Worker nevidí) skončí na
+                          nothings.me/#journal/<id> a odtud je níž pošle tenhle soubor.
+   ============================================================ */
+(function () {
+  var DENIKY = {
+    zoli: { domena: 'nothings.cz', jazyk: 'en', presmerovat: false, odpojena: true }
+  };
+
+  var ma = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  var podleDomeny = {};
+  Object.keys(DENIKY).forEach(function (j) { podleDomeny[DENIKY[j].domena] = j; });
+  var bezWww = function (host) { return String(host || '').toLowerCase().replace(/^www\./, ''); };
+
+  window.NOTHINGS_VLASTNI_DOMENY = DENIKY;
+
+  // me494: starý odkaz na záznam z odpojené domény (nothings.cz/#journal/<id>) přijde
+  // přes Worker na úvod nothings.me i s mřížkou. Pošli ho do deníku, kam záznam patří.
+  try {
+    var h0 = String(location.hostname || '').toLowerCase();
+    if ((h0 === 'nothings.me' || h0 === 'www.nothings.me') && location.pathname === '/' &&
+        /^#journal\/[A-Za-z0-9_-]+$/.test(location.hash || '')) {
+      var odp = Object.keys(DENIKY).filter(function (j) { return DENIKY[j].odpojena; });
+      // Pojistka proti kolečku: prohlížeč, který si pamatuje staré trvalé přesměrování
+      // jmeno.nothings.me -> doména, by se sem vracel pořád dokola. Pošli ho jen jednou za minutu.
+      var KLIC = 'nothings-odpojena-skok', ted = Date.now(), byl = 0;
+      try { byl = Number(sessionStorage.getItem(KLIC)) || 0; } catch (e) {}
+      if (odp.length === 1 && !(ted - byl < 60000)) {
+        try { sessionStorage.setItem(KLIC, String(ted)); } catch (e) {}
+        location.replace('https://' + odp[0] + '.nothings.me/' + location.hash);
+      }
+    }
+  } catch (e) {}
+
+  // Jméno deníku, který bydlí na téhle doméně (s www i bez), nebo ''.
+  window.nothingsDenikNaDomene = function (host) {
+    var h = bezWww(host);
+    return ma(podleDomeny, h) ? podleDomeny[h] : '';
+  };
+  // Nastavení deníku z tabulky, nebo null.
+  window.nothingsVlastniDomena = function (jmeno) {
+    return ma(DENIKY, jmeno) ? DENIKY[jmeno] : null;
+  };
+  // Hostitel, na kterém se má deník otevírat a odkazovat: ostrá vlastní
+  // doména, jinak jmeno.nothings.me.
+  window.nothingsHostDeniku = function (jmeno) {
+    var d = ma(DENIKY, jmeno) ? DENIKY[jmeno] : null;
+    return d && d.presmerovat ? d.domena : jmeno + '.nothings.me';
+  };
+  // Jméno deníku podle adresy, ze které návštěvník přišel (referrer): pozná
+  // jmeno.nothings.me i vlastní doménu. Jinak ''.
+  window.nothingsDenikZAdresy = function (adresa) {
+    var m = /^https:\/\/([a-z0-9.-]+)\//i.exec(String(adresa || ''));
+    if (!m) return '';
+    var h = m[1].toLowerCase();
+    var vlastni = window.nothingsDenikNaDomene(h);
+    if (vlastni) return vlastni;
+    var s = /^([a-z0-9-]+)\.nothings\.me$/.exec(h);
+    return s && s[1] !== 'www' ? s[1] : '';
+  };
+})();
+</script>
 </head>
 <body>
 <div id="top" style="background: #fdfbf6; color: #3a2f24; font-family: 'Satoshi', system-ui, sans-serif; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.7">
@@ -300,8 +388,8 @@ html{scrollbar-gutter:stable}
 
 <div class="c-uvod">
 <p class="stitek">pricing</p>
-<h1>For the small things that matter.</h1>
-<p>A journal is not a camera roll. Choose what you keep, and keep it well.</p>
+<h1>Free to start. $4 a month when you need more room.</h1>
+<p>Free has room for 50 posts. Journal has room for 3,000.</p>
 </div>
 
 <div class="c-beta" role="note">
@@ -361,7 +449,7 @@ html{scrollbar-gutter:stable}
 </section>
 <section>
 <h3>Why pay at all?</h3>
-<p>Because then you are the customer, not the product. Your money pays for storage, backups and the time to keep nothings quiet.</p>
+<p>Your money pays for storage, backups and the time to run nothings. No ads, and nothing is sold.</p>
 </section>
 <section>
 <h3>Who runs nothings?</h3>

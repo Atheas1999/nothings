@@ -21,8 +21,11 @@ k = s({ ...zaklad, notes: '', _text: 'Text z paměti', _adresa: 'https://a.nothi
 ok(k.querySelector('.k-text') && /Text z paměti/.test(k.textContent), 'Z paměti záložky: text zůstane');
 k = s({ ...zaklad, _kartyText: true });
 ok(!!k.querySelector('.k-text') && !k.querySelector('.k-znacka'), 'Úvodní zeď (bez odkazu) se od me226 řídí volbou také');
+// me645: fotka jen s nadpisem se řídí volbou deníku a výjimkou příspěvku, na počítači i na telefonu
 k = s({ ...zaklad, notes: '<p><img src="https://x.test/a.jpg"></p>', _adresa: 'https://a.nothings.me/', _kartyText: false });
-ok(k.querySelector('.k-nazev'), 'Fotka bez textu: nadpis zůstává');
+ok(!k.querySelector('.k-nazev') && !!k.querySelector('.k-znacka'), 'me645 Schovaný: fotka jen s nadpisem má nadpis uvnitř a značku');
+k = s({ ...zaklad, notes: '<p><img src="https://x.test/a.jpg"></p>', _adresa: 'https://a.nothings.me/', _kartyText: true });
+ok(k.querySelector('.k-nazev') && !k.querySelector('.k-znacka') && k.classList.contains('k-foto-nazev'), 'me645 Vidět: fotka jen s nadpisem ukáže nadpis');
 // me435: telefon. Viditelný text platí i tam a karta dostane k-s-textem (rozloz ji dá přes oba sloupce).
 dom.window.matchMedia = q => ({ matches: /max-width/.test(String(q)) });
 k = s({ ...zaklad, _adresa: 'https://a.nothings.me/', _kartyText: true });
@@ -30,7 +33,9 @@ ok(k.classList.contains('k-s-textem') && k.querySelector('.k-text') && k.querySe
 k = s({ ...zaklad, _adresa: 'https://a.nothings.me/', _kartyText: false });
 ok(!k.classList.contains('k-s-textem') && !k.querySelector('.k-telo') && !!k.querySelector('.k-znacka'), 'Telefon, Schovaný: jen fotka a značka');
 k = s({ ...zaklad, notes: '<p><img src="https://x.test/a.jpg"></p>', _adresa: 'https://a.nothings.me/', _kartyText: true });
-ok(!k.classList.contains('k-s-textem') && !k.querySelector('.k-nazev') && !!k.querySelector('.k-znacka'), 'Telefon: fotka jen s nadpisem má nadpis uvnitř');
+ok(!k.classList.contains('k-s-textem') && k.querySelector('.k-nazev') && !k.querySelector('.k-znacka'), 'me645 telefon, Vidět: fotka jen s nadpisem ukáže nadpis, úzká');
+k = s({ ...zaklad, notes: '<p><img src="https://x.test/a.jpg"></p>', _adresa: 'https://a.nothings.me/', _kartyText: false });
+ok(!k.querySelector('.k-nazev') && !!k.querySelector('.k-znacka'), 'me645 telefon, Schovaný: nadpis uvnitř a značka');
 const css = fs.readFileSync(path.join(ME, 'journals.html'), 'utf8');
 ok(/max-width:639px\)\{[^}]*\.k-telo[^@]*\.k-text\{font-size:14\.5px/.test(css), 'Telefon: text na kartě 14,5 px');
 console.log('špatně: ' + spatne);

@@ -9,7 +9,7 @@
 <meta property="og:site_name" content="nothings.me">
 <meta property="og:url" content="https://nothings.me/features">
 <meta property="og:title" content="Features: nothings.me">
-<meta property="og:description" content="Everything a nothings.me journal can do: posts, logs, a now page, pages of your own, and settings that keep you safe.">
+<meta property="og:description" content="Everything a nothings.me journal can do: posts, collections and tags, a log, a now page, a page of links, pages of your own, and settings that keep you safe.">
 <meta property="og:image" content="https://nothings.me/og-nothings-me.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,10 +20,15 @@
 <link rel="icon" type="image/svg+xml" href="/fav-m.svg?7">
 <link rel="apple-touch-icon" href="/apple-m-180.png?6">
 <title>Features: nothings.me</title>
-<meta name="description" content="Everything a nothings.me journal can do: posts, logs, a now page, pages of your own, and settings that keep you safe.">
+<meta name="description" content="Everything a nothings.me journal can do: posts, collections and tags, a log, a now page, a page of links, pages of your own, and settings that keep you safe.">
 <link rel="preload" href="/fonts/spectral-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-500-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-400-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<!-- me697: the other fonts of the first screen come ahead too, so the text is not drawn twice when a page opens -->
+<link rel="preload" href="/fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/courier-prime-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/satoshi-700-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/spectral-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css?v=20261130me505">
 <style>
 body{margin:0}
@@ -272,7 +277,91 @@ html{scrollbar-gutter:stable}
 .r-dalsi .r-zpet{margin:0;font-size:15px}
 @media (max-width:719px){.r-oddil{grid-template-columns:1fr}}
 </style>
-<script src="/js/domeny.js?v=20261130me495"></script>
+<script data-vlozeno="domeny.js">
+/* ============================================================
+   nothings.me – deníky s vlastní doménou (me86)
+
+   Deník běží na adrese jmeno.nothings.me. Vybraný deník může mít navíc
+   vlastní doménu: návštěvník pak vidí jen ji (nothings.cz), ale pod kapotou
+   je to pořád tentýž deník ve stejném systému.
+
+   Tabulka je schválně tady na jednom místě a je krátká. Načítá se jako první
+   skript na každé stránce, která skládá adresu deníku.
+   STEJNÁ TABULKA je ve Workeru (stavba/cloudflare/worker.js) – držet v souladu.
+   Úvodní stránka (index.html) má tenhle soubor vložený přímo v sobě: po změně spusť
+   node stavba/nastroje/vlozit-uvod.js web --zapis (hlídá to pust-testy.sh).
+
+   Pole:
+     domena       vlastní doména deníku (bez www, malými písmeny)
+     jazyk        jazyk rozhraní deníku ('cs' nebo 'en'); bez něj platí js/config.js
+     presmerovat  true  = doména je ostrá: jmeno.nothings.me se přesměruje na ni
+                          a odkazy na deník vedou na ni
+                  false = doména se teprve chystá (nebo je odpojená): deník se dá
+                          prohlížet na jmeno.nothings.me a nikam se nepřesměrovává
+     odpojena     true  = me494: bývalá vlastní doména, deník už neukazuje. Worker
+                          pošle její úvod na nothings.me a ostatní adresy na stejnou
+                          cestu v jmeno.nothings.me. Staré odkazy tvaru
+                          doména/#journal/<id> (mřížku Worker nevidí) skončí na
+                          nothings.me/#journal/<id> a odtud je níž pošle tenhle soubor.
+   ============================================================ */
+(function () {
+  var DENIKY = {
+    zoli: { domena: 'nothings.cz', jazyk: 'en', presmerovat: false, odpojena: true }
+  };
+
+  var ma = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  var podleDomeny = {};
+  Object.keys(DENIKY).forEach(function (j) { podleDomeny[DENIKY[j].domena] = j; });
+  var bezWww = function (host) { return String(host || '').toLowerCase().replace(/^www\./, ''); };
+
+  window.NOTHINGS_VLASTNI_DOMENY = DENIKY;
+
+  // me494: starý odkaz na záznam z odpojené domény (nothings.cz/#journal/<id>) přijde
+  // přes Worker na úvod nothings.me i s mřížkou. Pošli ho do deníku, kam záznam patří.
+  try {
+    var h0 = String(location.hostname || '').toLowerCase();
+    if ((h0 === 'nothings.me' || h0 === 'www.nothings.me') && location.pathname === '/' &&
+        /^#journal\/[A-Za-z0-9_-]+$/.test(location.hash || '')) {
+      var odp = Object.keys(DENIKY).filter(function (j) { return DENIKY[j].odpojena; });
+      // Pojistka proti kolečku: prohlížeč, který si pamatuje staré trvalé přesměrování
+      // jmeno.nothings.me -> doména, by se sem vracel pořád dokola. Pošli ho jen jednou za minutu.
+      var KLIC = 'nothings-odpojena-skok', ted = Date.now(), byl = 0;
+      try { byl = Number(sessionStorage.getItem(KLIC)) || 0; } catch (e) {}
+      if (odp.length === 1 && !(ted - byl < 60000)) {
+        try { sessionStorage.setItem(KLIC, String(ted)); } catch (e) {}
+        location.replace('https://' + odp[0] + '.nothings.me/' + location.hash);
+      }
+    }
+  } catch (e) {}
+
+  // Jméno deníku, který bydlí na téhle doméně (s www i bez), nebo ''.
+  window.nothingsDenikNaDomene = function (host) {
+    var h = bezWww(host);
+    return ma(podleDomeny, h) ? podleDomeny[h] : '';
+  };
+  // Nastavení deníku z tabulky, nebo null.
+  window.nothingsVlastniDomena = function (jmeno) {
+    return ma(DENIKY, jmeno) ? DENIKY[jmeno] : null;
+  };
+  // Hostitel, na kterém se má deník otevírat a odkazovat: ostrá vlastní
+  // doména, jinak jmeno.nothings.me.
+  window.nothingsHostDeniku = function (jmeno) {
+    var d = ma(DENIKY, jmeno) ? DENIKY[jmeno] : null;
+    return d && d.presmerovat ? d.domena : jmeno + '.nothings.me';
+  };
+  // Jméno deníku podle adresy, ze které návštěvník přišel (referrer): pozná
+  // jmeno.nothings.me i vlastní doménu. Jinak ''.
+  window.nothingsDenikZAdresy = function (adresa) {
+    var m = /^https:\/\/([a-z0-9.-]+)\//i.exec(String(adresa || ''));
+    if (!m) return '';
+    var h = m[1].toLowerCase();
+    var vlastni = window.nothingsDenikNaDomene(h);
+    if (vlastni) return vlastni;
+    var s = /^([a-z0-9-]+)\.nothings\.me$/.exec(h);
+    return s && s[1] !== 'www' ? s[1] : '';
+  };
+})();
+</script>
 </head>
 <body>
 <div id="top" style="background: #fdfbf6; color: #3a2f24; font-family: 'Satoshi', system-ui, sans-serif; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.7">
@@ -375,30 +464,34 @@ html{scrollbar-gutter:stable}
 
 <div class="f-uvod">
 <p class="stitek">features</p>
-<h1>Everything it does.</h1>
-<p>Five things, each with its own page.</p>
+<h1>All the little things.</h1>
+<p>Seven ways to keep a little of your life.</p>
 </div>
 
 <section class="r-zed">
-<h2>The shared wall? Only if you want.</h2>
-<p>Journals meet on the nothings.me front page and in <a href="/journals">Journals</a>. Your posts show up there only after you say <b>yes</b> in Settings, and you can pick which ones. Nobody is ranked, nothing is counted. <a href="/features/settings#who-sees-what">Read who sees what</a></p>
+<h2>Yours to keep. Yours to share.</h2>
+<p>Not everything needs an audience. Nothing appears on the nothings.me front page or in <a href="/journals">Journals</a> unless you say <b>yes</b> in Settings. You choose which posts to share. No rankings. No numbers. Just people and their little things. <a href="/features/settings#who-sees-what">More about sharing</a></p>
 </section>
 
-<a class="r-tema" href="/features/posts"><div><h2><span class="f-e" aria-hidden="true">📷</span> Posts</h2><p>A photo, a few words, a link or a video. One small thing at a time, on a wall that is yours.</p><span class="f-tl">More about posts</span></div>
-<figure class="r-nahled"><img src="/img/f-zed-489.webp" width="1600" height="1078" loading="lazy" decoding="async" alt="A real journal wall: a bar with a glass of beer, two cats asleep on a sofa, a film on the TV and a long note in a typewriter font, with collections above."></figure></a>
-<a class="r-tema" href="/features/log"><div><h2><span class="f-e" aria-hidden="true">📝</span> Log</h2><p>Short notes by day, in tabs you name yourself. Films you watched, books you read, little steps in your life.</p><span class="f-tl">More about logs</span></div>
-<figure class="r-nahled"><img src="/img/f-log-621.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="A Log page called Films on the journal anna: tabs All, Watched, Rewatch, Want to see and Loved, and short notes by day, like Watched: Perfect Days."></figure></a>
-<a class="r-tema" href="/features/now"><div><h2><span class="f-e" aria-hidden="true">🌱</span> Now</h2><p>What you’re up to these days, on one page. Every line shows how long it has been going on, and fades a little as time goes by.</p><span class="f-tl">More about now</span></div>
-<figure class="r-nahled"><img src="/img/f-now-634.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The Now page of the journal anna: groups Focused on, Reading and Listening, each line with how long it has been going on, like for 2 months, and one older line a little lighter than the rest."></figure></a>
-<a class="r-tema" href="/features/pages"><div><h2><span class="f-e" aria-hidden="true">📄</span> Pages</h2><p>About you, your opening hours, a list of books. In the menu, in the footer or on a list.</p><span class="f-tl">More about pages</span></div>
-<figure class="r-nahled"><img src="/img/f-stranky-635.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The list of pages on a journal called anna: tabs All, Me, Reading and Home, and under the label Me the pages About me, Now and Contact, each name in a serif with a short description under it."></figure></a>
-<a class="r-tema" href="/features/settings"><div><h2><span class="f-e" aria-hidden="true">⚙️</span> Settings and safety</h2><p>Every switch in one calm place. Nothing is on unless you turn it on, and you can take it all with you.</p><span class="f-tl">More about settings</span></div>
-<figure class="r-nahled"><img src="/img/f-nastaveni-575.webp" width="1359" height="849" loading="lazy" decoding="async" alt="The journal zoli with the Settings panel open on the right: Main quote, Show on nothings.me and Show in search engines, each with a short explanation and a No or Yes switch."></figure></a>
+<a class="r-tema" href="/features/posts"><div><h2><span class="f-e" aria-hidden="true">📷</span> Posts</h2><p>A moment worth keeping. A photo, a few words, a link or a video.</p><span class="f-tl">More about posts</span></div>
+<figure class="r-nahled"><img src="/img/f-zed-699.webp" width="1600" height="1078" loading="lazy" decoding="async" alt="The wall of the journal anna: the line Books, films, the cats. at the top, collections Books, Cats, Evenings and Films, then photos of a cat asleep on a sofa, an old book, a corner bar and a film on the TV, between short notes on colored cards."></figure></a>
+<a class="r-tema" href="/features/collections"><div><h2><span class="f-e" aria-hidden="true">🏷️</span> Collections and tags</h2><p>A shelf and a sticker. Two simple ways to keep things together and find them again.</p><span class="f-tl">More about collections and tags</span></div>
+<figure class="r-nahled"><img src="/img/f-stitky-699.webp" width="1600" height="1078" loading="lazy" decoding="async" alt="The same wall as its owner sees it: the line for a quick note, collections Books, Cats, Evenings and Films, and under them a row of tags like #books, #cats, #winter and #walks."></figure></a>
+<a class="r-tema" href="/features/log"><div><h2><span class="f-e" aria-hidden="true">📝</span> Log</h2><p>Books read, films watched, days lived. Keep short notes by date, organized in tabs of your own.</p><span class="f-tl">More about logs</span></div>
+<figure class="r-nahled"><img src="/img/f-log-699.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="A Log called Films on the journal anna: tabs All, Watched, Rewatch, Want to see and Loved, and short notes by day, like Watched: Perfect Days, with the title as a link."></figure></a>
+<a class="r-tema" href="/features/now"><div><h2><span class="f-e" aria-hidden="true">🌱</span> Now</h2><p>A little about your life right now. Each line shows how long it has been going on, slowly fading as time passes.</p><span class="f-tl">More about now</span></div>
+<figure class="r-nahled"><img src="/img/f-now-699.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The Now page of the journal anna: groups Focused on, Reading and Listening, each line with how long it has been going on, like for 3 weeks or since yesterday."></figure></a>
+<a class="r-tema" href="/features/links"><div><h2><span class="f-e" aria-hidden="true">🔗</span> Links</h2><p>Corners of the internet worth returning to. Group them and add a few words of your own.</p><span class="f-tl">More about links</span></div>
+<figure class="r-nahled"><img src="/img/f-links-673.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The Links page of the journal anna: tabs All, Blogs, Small web and Music. Under Blogs three links, each a name with a note of one or two lines under it, the last one with a small dot because it is new. Under Small web one link shows the address of the site instead of a note."></figure></a>
+<a class="r-tema" href="/features/pages"><div><h2><span class="f-e" aria-hidden="true">📄</span> Pages</h2><p>Some things deserve a page of their own. About you, your favorite books, something useful.</p><span class="f-tl">More about pages</span></div>
+<figure class="r-nahled"><img src="/img/f-stranky-699.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The list of pages on the journal anna: tabs All, Me, Reading and Home, and under the label Me the pages About me, Now and Contact, each with a line under its name."></figure></a>
+<a class="r-tema" href="/features/settings"><div><h2><span class="f-e" aria-hidden="true">⚙️</span> Settings and safety</h2><p>You decide what appears on the shared wall. And you can always take your journal with you.</p><span class="f-tl">More about settings</span></div>
+<figure class="r-nahled"><img src="/img/f-nastaveni-699.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The journal anna with Settings open on the right: Main quote with Books, films, the cats., Show on nothings.me set to Yes and Which posts set to Only chosen."></figure></a>
 
 <section class="r-bez">
 <h2>Left out, on purpose.</h2>
-<p class="n-skrtnute" aria-hidden="true"><s>likes</s> <s>comments</s> <s>numbers</s> <s>adverts</s> <s>trackers</s> <s>followers</s></p>
-<p><span class="jen-ctecka">No likes, no comments, no numbers, no adverts, no trackers, no followers. </span>After the beta, a small journal stays free forever. <a href="/pricing">See pricing</a></p>
+<p class="n-skrtnute" aria-hidden="true"><s>likes</s> <s>comments</s> <s>numbers</s> <s>ads</s> <s>trackers</s> <s>followers</s></p>
+<p><span class="jen-ctecka">No likes, no comments, no numbers, no ads, no trackers, no followers. </span>After the beta, a small journal stays free forever. <a href="/pricing">See pricing</a></p>
 </section>
 
 <div class="f-konec">

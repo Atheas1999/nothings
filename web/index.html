@@ -27,6 +27,10 @@
 <link rel="preload" href="/fonts/spectral-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-500-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-400-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<!-- me697: the other fonts of the first screen come ahead too, so the text is not drawn twice when a page opens -->
+<link rel="preload" href="/fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/courier-prime-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/spectral-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style data-vlozeno="fonts.css">
 @font-face { font-family: 'Spectral'; font-style: normal; font-display: swap; font-weight: 400; src: url(/fonts/spectral-cyrillic-ext-400-normal.woff2) format('woff2'); unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F; }
 @font-face { font-family: 'Spectral'; font-style: normal; font-display: swap; font-weight: 400; src: url(/fonts/spectral-cyrillic-400-normal.woff2) format('woff2'); unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
@@ -76,8 +80,8 @@ html{scroll-behavior:smooth}
 @media (max-width:639px){.vyrez{column-gap:13px}}
 .vyrez.je-prazdny{min-height:0}
 /* me493: delší náhled zdi na úvodu (dřív nejvýš 1180 px) */
-.vyrez-obal{max-height:1760px !important}
-@media (max-width:639px){.vyrez-obal{max-height:1500px !important}}
+.vyrez-obal{max-height:1100px !important}
+@media (max-width:639px){.vyrez-obal{max-height:1000px !important}}
 .k{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;break-inside:avoid;margin:0 0 20px;background:#fffdf9;border:1px solid #ede6d8;border-radius:10px;overflow:hidden;box-shadow:0 1px 2px rgba(58,47,36,.035);position:relative}
 @media (max-width:639px){.k{margin-bottom:13px;border-radius:16px}}
 .k img{display:block;width:100%;height:auto;max-height:460px;object-fit:cover;background:#f5f0e5}
@@ -85,6 +89,8 @@ html{scroll-behavior:smooth}
 .k img.k-ceka{aspect-ratio:4/3;opacity:0}
 .k-znacka{position:absolute;top:8px;left:8px;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.94);border:1px solid #ede6d8;color:#7a5230;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.12);pointer-events:none}
 @media (prefers-reduced-motion:no-preference){.k img{transition:opacity .45s ease}.vyrez.je-hotovy .k{animation:kNabeh .5s ease both}}
+/* me695: a wall that comes from this tab's memory is simply there, without lighting up again */
+.bez-nabehu .vyrez.je-hotovy .k,.bez-nabehu .j-kol{animation:none}
 @keyframes kNabeh{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* me120: klidnější náběh zdi. Karty mají pevná místa (žádné přelévání mezi sloupci), výška oddílu se plynule
    dotáhne z kostry na skutečnou a karty nabíhají jedna po druhé. Fotka, která se nestihne, se přidá až na konec. */
@@ -104,6 +110,7 @@ html{scroll-behavior:smooth}
 .k-bez-fotky .k-telo{padding-top:34px}
 @media (max-width:639px){.k-telo{padding-left:11px;padding-right:11px}} /* me427 */
 .k-nazev{margin:0;font-size:18px;font-weight:500;line-height:1.3;text-wrap:balance;overflow-wrap:break-word}
+@media (max-width:639px){.k-foto-nazev .k-nazev{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:14.5px}}/* me671: mensi nadpis, nejvys tri radky */
 .k-text{margin:8px 0 0;font-size:13.5px;line-height:1.62;color:#7b6d5a;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}
 .k-text.k-popis{-webkit-line-clamp:3}/* me610: popis článku u karty odkazu, nejvýš 3 řádky */
 .k-text:first-child{margin-top:0;font-size:15px;color:#3a2f24}
@@ -279,6 +286,49 @@ html{background:#fdfbf6}
 html{scrollbar-gutter:stable}
 /* me558: on phones the footer links sit in a grid of four columns, so no link is left alone on the last row; me559: rows closer together. */
 @media (max-width: 480px) { [data-pata-odkazy] { display: grid !important; grid-template-columns: repeat(4, auto); justify-content: start; gap: 0 22px !important; } [data-pata-odkazy] a { padding: 5px 0 !important; } }
+/* me682: the front page laid out like the Pages list: one 684 px column, hero on the left,
+   the list "In every journal", the heading above the wall and Start at the end. */
+.hero{max-width:684px;padding:clamp(48px,7vw,104px) clamp(16px,3vw,24px) clamp(32px,4vw,56px);align-items:flex-start;text-align:left}
+@media (min-width:640px){.credo{font-size:clamp(44px,6vw,68px);white-space:nowrap}}
+.hero-volba{align-items:flex-start;margin-top:clamp(14px,1.8vw,22px)}
+.hero-volba .hero-pole{justify-content:flex-start;padding-left:0;padding-right:0}
+.hero-rada{justify-content:flex-start}
+.hero-moje{padding-left:0;padding-right:0}
+.us{max-width:684px;margin:0 auto;padding:0 clamp(16px,3vw,24px);box-sizing:border-box}
+.us-nadpis{margin:0;font-family:'Spectral',Georgia,serif;font-weight:400;font-size:clamp(36px,4vw,52px);line-height:1.1;letter-spacing:-.02em}
+/* me683: a quiet label with a line above each part, like "a log" above a Log */
+.us-linka{display:flex;align-items:center;gap:12px;margin:0 0 22px;font-family:'Courier Prime','Courier New',monospace;font-size:13px;color:#857762}
+/* me684: no arrow after Start, like every other link in nothings */
+.hero-rada .hero-tl::after{display:none}
+.us-linka::after{content:'';flex:1;height:1px;background:#ede6d8}
+.us-uvod{margin:14px 0 0;font-size:16px;line-height:1.6;color:#6b5d4b}
+.us a,.us-uvod a{color:#7a5230;font-weight:500;text-decoration:underline;text-decoration-color:#c9b79b;text-underline-offset:3px}
+.us a:hover{color:#5c3d22}
+.us-zalozky{display:flex;gap:24px;margin:26px 0 4px;overflow-x:auto;scrollbar-width:none}
+.us-zalozky[hidden]{display:none}
+.us-zalozky::-webkit-scrollbar{display:none}
+.us-zalozky button{display:inline-flex;flex-direction:column;align-items:center;gap:4px;min-height:40px;padding:8px 0;border:0;background:none;font:inherit;font-size:15px;font-weight:500;color:#6b5d4b;cursor:pointer}
+.us-zalozky button::after{content:'';width:4px;height:4px;border-radius:50%;background:#7a5230;opacity:0}
+.us-zalozky button.on{color:#7a5230}
+.us-zalozky button.on::after{opacity:1}
+.us-zalozky button:focus-visible{outline:2px solid #7a5230;outline-offset:3px}
+.us-skupina{margin-top:30px}
+.us-skupina[hidden]{display:none}
+.us-stitek{margin:0 0 6px;font-family:'Courier Prime','Courier New',monospace;font-size:13px;color:#857762}
+.us-radek{padding:18px 0 22px}
+.us-radek+.us-radek{border-top:1px solid #ede6d8}
+.us-radek h3{margin:0 0 8px;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:clamp(22px,2vw,25px);line-height:1.2;letter-spacing:-.01em}
+.us-radek p{margin:0;font-size:clamp(16px,1.35vw,17.5px);line-height:1.75;color:#5e5242}
+.us-radek p a{white-space:nowrap}
+.us-radek p.us-vic{margin-top:6px;font-size:clamp(15px,1.2vw,16px)}
+.us-hlava{width:100%;padding-top:clamp(36px,4.5vw,64px);margin-bottom:8px}
+.us-konec{padding-top:clamp(56px,7vw,104px);padding-bottom:clamp(64px,8vw,112px)}
+.us-konec .hero-neg{justify-content:flex-start;margin:0 0 clamp(26px,3.2vw,40px)}
+.us-adresa{margin:0;font-family:'Spectral',Georgia,serif;font-size:clamp(22px,2.3vw,28px);letter-spacing:-.01em;line-height:1.3}
+.us .us-adresa a{color:#3a2f24;font-weight:400;text-decoration:none}
+.us .us-adresa a span{color:#a8977c}
+.us .us-adresa a:hover{color:#7a5230}
+.us-konec .us-uvod{margin-top:6px}
 </style>
 <script data-vlozeno="domeny.js">
 /* ============================================================
@@ -471,11 +521,40 @@ html{scrollbar-gutter:stable}
 <form class="hero-volba" id="hero-volba" action="/start" novalidate>
 <label class="hero-pole" for="hero-jmeno"><span class="hero-sr">Choose your address</span><input id="hero-jmeno" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" placeholder="yourname" aria-describedby="hero-volne"><span class="hero-pripona" aria-hidden="true">.nothings.me</span></label>
 <a class="hero-moje" id="hero-moje"></a>
-<div class="hero-rada"><p class="hero-volne" id="hero-volne" aria-live="polite">A quiet place for the small things.</p><a class="hero-tl" id="hero-tl" href="/start"><span class="hero-tl-text">Start</span><span class="hero-sr"> your journal</span></a></div>
+<div class="hero-rada"><p class="hero-volne" id="hero-volne" aria-live="polite">Your own journal, at your own address.</p><a class="hero-tl" id="hero-tl" href="/start"><span class="hero-tl-text">Start</span><span class="hero-sr"> your journal</span></a></div>
 </form>
 </section>
 
-<section id="ukazka" aria-label="From the journals" style="max-width: 1320px; margin: 0 auto; padding: 0 clamp(10px, 3vw, 36px) 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<!-- me682: what every journal holds, laid out like the Pages list of a journal. The rows come from features.html. -->
+<section class="us" aria-labelledby="us-nadpis">
+<p class="us-linka">inside</p>
+<!-- me688: a heading people remember; the list below is still what every journal holds -->
+<h2 id="us-nadpis" class="us-nadpis">Nothings. All yours.</h2>
+<!-- uvod-seznam: from features.html, do not edit by hand (stavba/nastroje/uvod-seznam.js) -->
+<p class="us-uvod">Seven things. Use what you like, leave the rest.</p>
+<nav class="us-zalozky" aria-label="Show" hidden><button type="button" class="on" aria-pressed="true" data-skupina="">All</button><button type="button" aria-pressed="false" data-skupina="write">Write</button><button type="button" aria-pressed="false" data-skupina="keep">Keep</button><button type="button" aria-pressed="false" data-skupina="yours">Yours</button></nav>
+<div class="us-skupina" data-skupina="write"><p class="us-stitek">Write</p>
+<div class="us-radek"><h3>Posts</h3><p>A moment worth keeping. A photo, a few words, a link or a video.</p><p class="us-vic"><a href="/features/posts">More about posts</a></p></div>
+<div class="us-radek"><h3>Log</h3><p>Books read, films watched, days lived. Keep short notes by date, organized in tabs of your own.</p><p class="us-vic"><a href="/features/log">More about logs</a></p></div>
+<div class="us-radek"><h3>Now</h3><p>A little about your life right now. Each line shows how long it has been going on, slowly fading as time passes.</p><p class="us-vic"><a href="/features/now">More about now</a></p></div>
+<div class="us-radek"><h3>Links</h3><p>Corners of the internet worth returning to. Group them and add a few words of your own.</p><p class="us-vic"><a href="/features/links">More about links</a></p></div>
+</div>
+<div class="us-skupina" data-skupina="keep"><p class="us-stitek">Keep</p>
+<div class="us-radek"><h3>Collections and tags</h3><p>A shelf and a sticker. Two simple ways to keep things together and find them again.</p><p class="us-vic"><a href="/features/collections">More about collections and tags</a></p></div>
+<div class="us-radek"><h3>Pages</h3><p>Some things deserve a page of their own. About you, your favorite books, something useful.</p><p class="us-vic"><a href="/features/pages">More about pages</a></p></div>
+</div>
+<div class="us-skupina" data-skupina="yours"><p class="us-stitek">Yours</p>
+<div class="us-radek"><h3>Settings and safety</h3><p>You decide what appears on the shared wall. And you can always take your journal with you.</p><p class="us-vic"><a href="/features/settings">More about settings</a></p></div>
+</div>
+<!-- uvod-seznam: end -->
+</section>
+
+<section id="ukazka" aria-labelledby="ukazka-nadpis" style="max-width: 1320px; margin: 0 auto; padding: 0 clamp(10px, 3vw, 36px) 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<div class="us us-hlava">
+<p class="us-linka">shared</p>
+<h2 id="ukazka-nadpis" class="us-nadpis">From the journals</h2>
+<p class="us-uvod">Posts people chose to show here. <a id="ukazka-odkaz" href="/journals">More journals</a></p>
+</div>
 <div class="vyrez-obal" style="position: relative; max-height: 1180px; overflow: hidden">
 <div id="vyrez" class="vyrez" aria-live="polite" aria-busy="true">
 <div class="k-kostra" style="height:340px;background:#f6f0e1"></div>
@@ -487,10 +566,16 @@ html{scrollbar-gutter:stable}
 </div>
 <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 160px; background: linear-gradient(to bottom, rgba(253,251,246,0), #fdfbf6 90%); pointer-events: none"></div>
 </div>
-<div class="vic">
-<a id="ukazka-odkaz" class="vic-odkaz" href="/journals"><span>More journals</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
-</div>
-<p class="hero-neg" id="hero-neg"><span>Nobody can follow you.</span><span>Nobody counts anything.</span></p>
+</section>
+
+<section class="us us-konec" aria-label="Start your journal">
+<p class="hero-neg" id="hero-neg"><span>Nobody can follow you here.</span><span>No likes.</span><span>No view counts.</span></p>
+<!-- me684: the same address field as in the hero, so you can type your name here too -->
+<form class="hero-volba hero-volba-dole" id="hero-volba-dole" action="/start" novalidate>
+<label class="hero-pole" for="hero-jmeno-dole"><span class="hero-sr">Choose your address</span><input id="hero-jmeno-dole" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" placeholder="yourname" aria-describedby="hero-volne-dole"><span class="hero-pripona" aria-hidden="true">.nothings.me</span></label>
+<a class="hero-moje" id="hero-moje-dole"></a>
+<div class="hero-rada"><p class="hero-volne" id="hero-volne-dole" aria-live="polite">It's free. Type a name to start.</p><a class="hero-tl" id="hero-tl-dole" href="/start"><span class="hero-tl-text">Start</span><span class="hero-sr"> your journal</span></a></div>
+</form>
 </section>
 
 
@@ -517,8 +602,11 @@ html{scrollbar-gutter:stable}
 <script>
 // me106: volba adresy v hero. Napsane jmeno se preda strance /start (#name=...), kde se predvyplni.
 // Kdo uz denik ma (tlacitko prepsane na „Open my journal"), volbu adresy nevidi.
-(function () {
-  var form = document.getElementById('hero-volba'), pole = document.getElementById('hero-jmeno'), tl = document.getElementById('hero-tl');
+// me684: the same field is at the bottom of the page too; each form gets its own copy of the logic.
+// The two fields are one address: what you type in one shows in the other, and the name is checked once.
+var POLE_ADRES = [], kontrolaAdresy = 0;
+function nothingsPoleAdresy(idForm, idPole, idTl, idVolne, idMoje, animace) {
+  var form = document.getElementById(idForm), pole = document.getElementById(idPole), tl = document.getElementById(idTl);
   if (!form || !pole || !tl) return;
   function cisti(v) { return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]/g, '').slice(0, 30); }
   // me201: písmo už není strojové, šířka jména se proto měří podle skutečného písma
@@ -551,7 +639,7 @@ html{scrollbar-gutter:stable}
   (function () {
     var slovo = 'yourname', obal = pole.parentNode;
     var klid = false; try { klid = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-    if (klid || pole.value || !obal) return;
+    if (!animace || klid || pole.value || !obal) return;
     var psani = document.createElement('span');
     psani.className = 'hero-psani'; psani.setAttribute('aria-hidden', 'true');
     obal.insertBefore(psani, pole.nextSibling);
@@ -578,7 +666,7 @@ html{scrollbar-gutter:stable}
   function stav() {
     if (tl.getAttribute('href') === '/start') return;
     form.classList.add('ma-denik');
-    var moje = document.getElementById('hero-moje'), host = tl.getAttribute('title') || '';
+    var moje = document.getElementById(idMoje), host = tl.getAttribute('title') || '';
     if (!moje || !host || moje.getAttribute('href')) return;
     moje.setAttribute('href', tl.getAttribute('href'));
     var kon = '.nothings.me';
@@ -589,11 +677,14 @@ html{scrollbar-gutter:stable}
   }
   // me441: jakmile je v poli jméno, ukáže se pod adresou odkaz „Start“
   function maJmeno() { form.classList.toggle('ma-jmeno', !!pole.value); }
-  pole.addEventListener('input', function () { var c = cisti(pole.value); if (c !== pole.value) pole.value = c; sirka(); maJmeno(); });
+  pole.addEventListener('input', function () {
+    var c = cisti(pole.value); if (c !== pole.value) pole.value = c; sirka(); maJmeno();
+    POLE_ADRES.forEach(function (o) { if (o.pole !== pole && o.pole.value !== c) { o.pole.value = c; o.sirka(); o.maJmeno(); } });
+  });
   maJmeno(); window.addEventListener('pageshow', function () { sirka(); maJmeno(); if (pole.value) { try { pole.dispatchEvent(new Event('input')); } catch (e) {} } });
   // me208: hned při psaní se ukáže, jestli je jméno volné (čtení denik/<jméno> a stara-jmena/<jméno> povolují pravidla komukoli)
   var VYHRAZENA = ['js', 'netlify', 'start', 'app', 'index', 'admin', 'api', 'journals', 'pricing', 'terms', 'privacy', 'about', 'help', 'support', 'signin', 'login', 'signup', 'account', 'settings', 'blog', 'www', 'nothings', 'static', 'assets', 'u', 'denik', 'navod', 'robots', 'sitemap', 'favicon', 'manifest', 'root', 'administrator', 'moderator', 'refunds', 'mail', 'imap', 'pop3', 'smtp', 'webmail', 'autoconfig', 'autodiscover', 'dbadmin', 'send', 'rsend', 'resend', 'ftp', 'ns1', 'ns2', 'cdn', 'email', 'status', 'dev', 'features', 'billing', 'payment', 'payments', 'pay', 'checkout', 'subscribe', 'subscription', 'security', 'secure', 'abuse', 'postmaster', 'hostmaster', 'webmaster', 'noreply', 'no-reply', 'contact', 'info', 'team', 'staff', 'official', 'auth', 'oauth', 'sso', 'password', 'verify', 'verification', 'news', 'press', 'legal', 'dmca', 'docs', 'download', 'downloads', 'shop', 'store', 'sign-in', 'log-in', 'sign-up', 'register', 'registration', 'premium', 'upgrade', 'invoice', 'invoices', 'paypal', 'stripe', 'paddle', 'google', 'firebase', 'cloudflare', 'nothingsme', 'owner', 'system', 'service', 'server', 'pop', 'mx', 'ns', 'ns3', 'ns4', 'vpn', 'img', 'images', 'media', 'files', 'upload', 'uploads', 'storage', 'backup', 'beta', 'staging', 'preview', 'localhost', 'well-known', 'report', 'changes'];
-  var volne = document.getElementById('hero-volne'), kontrola = 0;
+  var volne = document.getElementById(idVolne), kontrola = 0;
   // me443: věta o nothings stojí pod adresou; při psaní ji na stejném místě vystřídá zpráva o jménu
   var VETA = volne ? volne.textContent : '';
   function zprava(t, trida) { if (!volne) return; volne.textContent = t || (pole.value ? '' : VETA); volne.className = 'hero-volne' + (trida ? ' ' + trida : ''); }
@@ -605,19 +696,24 @@ html{scrollbar-gutter:stable}
     var t = tl.querySelector('.hero-tl-text'); if (t && text) t.textContent = text;
     form.classList.toggle('jde-start', !!text);
   }
+  POLE_ADRES.push({ pole: pole, sirka: sirka, maJmeno: maJmeno, zprava: zprava, start: start });
+  var vsem = {
+    zprava: function (t, c) { POLE_ADRES.forEach(function (o) { o.zprava(t, c); }); },
+    start: function (t) { POLE_ADRES.forEach(function (o) { o.start(t); }); }
+  };
   pole.addEventListener('input', function () {
-    clearTimeout(kontrola); start('');
+    clearTimeout(kontrolaAdresy); vsem.start('');
     var j = cisti(pole.value);
-    if (j.length < 3) { zprava(j ? 'At least 3 characters.' : '', ''); return; }
-    if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(j)) { zprava('Letters, numbers and hyphens. Not at the start or end.', ''); return; }
-    if (VYHRAZENA.indexOf(j) !== -1) { zprava(j + '.nothings.me is reserved. Try another.', 'je-obsazene'); return; }
-    zprava('', '');
-    kontrola = setTimeout(function () {
+    if (j.length < 3) { vsem.zprava(j ? 'At least 3 characters.' : '', ''); return; }
+    if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(j)) { vsem.zprava('Letters, numbers and hyphens. Not at the start or end.', ''); return; }
+    if (VYHRAZENA.indexOf(j) !== -1) { vsem.zprava(j + '.nothings.me is reserved. Try another.', 'je-obsazene'); return; }
+    vsem.zprava('', '');
+    kontrolaAdresy = setTimeout(function () {
       Promise.all([existuje('denik/' + j), existuje('stara-jmena/' + j)]).then(function (r) {
         if (cisti(pole.value) !== j) return;
-        if (r[0] || r[1]) zprava(j + '.nothings.me is taken. Try another.', 'je-obsazene');
-        else { zprava('', ''); start("Yours, free. Start"); }
-      }).catch(function () { if (cisti(pole.value) === j) start('Start'); });
+        if (r[0] || r[1]) vsem.zprava(j + '.nothings.me is taken. Try another.', 'je-obsazene');
+        else { vsem.zprava('', ''); vsem.start("Yours, free. Start"); }
+      }).catch(function () { if (cisti(pole.value) === j) vsem.start('Start'); });
     }, 450);
   });
   function jdi(e) {
@@ -629,7 +725,9 @@ html{scrollbar-gutter:stable}
   form.addEventListener('submit', jdi);
   tl.addEventListener('click', jdi);
   stav(); document.addEventListener('DOMContentLoaded', stav);
-})();
+}
+nothingsPoleAdresy('hero-volba', 'hero-jmeno', 'hero-tl', 'hero-volne', 'hero-moje', true);
+nothingsPoleAdresy('hero-volba-dole', 'hero-jmeno-dole', 'hero-tl-dole', 'hero-volne-dole', 'hero-moje-dole', false);
 </script>
 <script>
 // Nabidka na telefonu: tlacitko ji otevre a zavre; zavre ji i klepnuti na odkaz, vedle nebo Esc.
@@ -661,7 +759,7 @@ html{scrollbar-gutter:stable}
   } catch (e) {}
 })();
 </script>
-<script src="/js/sdilene.js?v=20261207me610" defer></script>
+<script src="/js/sdilene.js?v=20261216me695" defer></script>
 <script>
 /* Výřez na úvodní stránce: pár karet z deníků, které to dovolily, a z nothings.cz.
    Náhodný výběr, žádné pořadí podle oblíbenosti. Víc je na stránce /journals. */
@@ -707,6 +805,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }).catch(function (err) { console.warn('nothings.me: výřez se nepodařilo načíst.', err); vzdej(); });
 });
 </script>
+<script src="/js/uvod.js?v=20261216me682" defer></script>
 <script src="/js/kontakt.js?v=20261120me403" defer></script>
 <!-- me82: počítání návštěv stránek služby (Cloudflare Web Analytics, bez cookies). Jen tyhle stránky,
      deníky uživatelů se neměří: aplikace deníku (app.html) tenhle kód nemá. -->

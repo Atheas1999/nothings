@@ -15,7 +15,7 @@ function run(url,{exists=true,docs=[],authUid=null,predtim=null}={}){
   const snapOf=(arr)=>({metadata:{hasPendingWrites:false,fromCache:false},size:arr.length,empty:!arr.length,docs:arr.map(d=>({id:d.id,exists:true,data:()=>({...d})})),forEach(f){this.docs.forEach(f)},docChanges(){return []}});
   const mkQuery=(p,desc)=>{const q={_p:p,where(...a){paths.push(p+' where '+a.join(''));return q},orderBy(){return q},limit(){return q},
     onSnapshot(a,b){const cb=typeof a==='function'?a:b;paths.push(p+' onSnapshot');setTimeout(()=>{try{cb(snapOf(/galerie-v2$/.test(p)?docs:(/\/stranky$/.test(p)?(global.STRANKY||[]):[])))}catch(e){errs.push('snapcb '+e.message)}},5);return ()=>{}},
-    get(){paths.push(p+' get');return Promise.resolve(snapOf([]))},
+    get(){paths.push(p+' get');return Promise.resolve(snapOf((global.PLNE||[]).some(r=>r.test(p))?[{id:'r1',text:'x'}]:[]))},
     doc(id){return mkDoc(p+'/'+id)},add(){return Promise.resolve({id:'x'})}};return q};
   const mkDoc=p=>({path:p,_p:p,get(){paths.push(p+' docget');return Promise.resolve(p==='denik/'+w.NOTHINGS_DENIK?{exists,data:()=>({uid:'U1',createdAt:Date.now()-(process.env.STARY?40:1)*86400000})}:{exists:false,data:()=>undefined})},
     onSnapshot(cb){paths.push(p+' doc.onSnapshot');setTimeout(()=>{try{const M=/galerie-v2\/meta$/.test(p)&&global.META;cb({exists:!!M,id:p.split('/').pop(),data:()=>M||undefined,metadata:{hasPendingWrites:false}})}catch(e){errs.push('docsnap '+e.message)}},5);return ()=>{}},
@@ -49,20 +49,20 @@ const zaznam=(id,o)=>({id,title:'',notes:'',tags:[],createdAt:Date.now()-1000,up
   ok('nový deník: majitel vidí první kroky',!!pk);
   ok('nadpis Welcome, mercatino.',pk&&d.querySelector('.pk-nadpis').textContent==='Welcome, mercatino.');
   const texty=pk?[...pk.querySelectorAll('.pk-text')].map(x=>x.textContent):[];
-  ok('čtyři kroky ve správném pořadí (na počítači bez plochy, me621 bez What changed)',texty.join('|')==='Add your first photo|Write a few words|Add your quote at the top|Create an About page');
+  ok('čtyři kroky ve správném pořadí (me640: příspěvek, citát, Log, Now; bez About)',texty.join('|')==='Add your first post|Add your quote at the top|Write the first line in your Log|Say what you are into now');
   ok('žádný krok není hotový a každý má tlačítko',pk&&pk.querySelectorAll('li.je-hotovo').length===0&&pk.querySelectorAll('.pk-akce').length===4);
   ok('místo prázdného „No entries yet“ jen kroky',!d.querySelector('.mym-empty'));
   // quote step opens Settings at the quote section
   [...d.querySelectorAll('.pk-akce')].find(b=>b.textContent==='Add quote').click();await w8(250);
   ok('Add quote otevře Nastavení s citátem',!!d.querySelector('.mym-prefs')&&!!d.getElementById('nastaveni-citat'));
   d.body.dispatchEvent(new d.defaultView.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await w8(120);
-  ok('krok What changed není (me621)',![...d.querySelectorAll('.pk-akce')].some(b=>b.textContent==='Turn on'));
-  // About step creates a draft page "About" at /about and opens it in the editor
+  ok('krok About už není (me640)',![...d.querySelectorAll('.pk-text')].some(b=>/About/.test(b.textContent)));
+  // Now step creates a draft Now page and opens it
   global.ZAPSANO=[];
-  [...d.querySelectorAll('.pk-akce')].find(b=>b.textContent==='Create').click();await w8(400);
-  const zap=(global.ZAPSANO||[]).find(z=>/koncepty\//.test(z.p));
-  ok('Create založí koncept stránky About s adresou about',!!zap&&zap.d.nazev==='About'&&zap.d.slug==='about');
-  ok('a otevře ji na adrese /about',/\/about$/.test(global.OKNO.location.pathname));
+  [...d.querySelectorAll('.pk-akce')].find(b=>b.textContent==='Start').click();await w8(400);
+  const zap=(global.ZAPSANO||[]).find(z=>/koncepty\//.test(z.p)&&z.d.now);
+  ok('Start založí koncept stránky Now',!!zap&&zap.d.nazev==='Now');
+  ok('a otevře ji na adrese /now',/\/now$/.test(global.OKNO.location.pathname));
   ok('bez chyb skriptu (1)',r.errs.length===0||(console.log(r.errs),false));
 
   // 2) Write opens the entry editor
@@ -75,9 +75,22 @@ const zaznam=(id,o)=>({id,title:'',notes:'',tags:[],createdAt:Date.now()-1000,up
   r=await run('https://mercatino.nothings.me/',{docs:[zaznam('a1',{notes:'<img src="https://x/y.jpg">'})],authUid:'U1'});d=global.OKNO.document;
   pk=d.querySelector('.pk');
   const hotove=pk?[...pk.querySelectorAll('li.je-hotovo .pk-text')].map(x=>x.textContent.replace(' (done)','')):[];
-  ok('fotka a citát jsou odškrtnuté',hotove.join('|')==='Add your first photo|Add your quote at the top');
+  ok('příspěvek a citát jsou odškrtnuté',hotove.join('|')==='Add your first post|Add your quote at the top');
   ok('hotový krok nemá tlačítko',pk&&pk.querySelectorAll('.pk-akce').length===2);
   ok('kroky jsou nad příspěvky a příspěvek se ukazuje',!!pk&&r.cards===1);
+  // me640: Log with one line counts as done, Log button opens the existing Log
+  global.PLNE=[/logy\/s7\/zapisy$/];
+  global.STRANKY=[{id:'s7',nazev:'What changed',slug:'changes',html:'',log:{zalozky:['New'],uvod:''},vMenu:true,poradi:20,stav:'publikovano'}];
+  r=await run('https://mercatino.nothings.me/',{docs:[zaznam('a1',{notes:'<img src="https://x/y.jpg">'})],authUid:'U1'});d=global.OKNO.document;await w8(200);
+  const hot2=[...d.querySelectorAll('li.je-hotovo .pk-text')].map(x=>x.textContent.replace(' (done)',''));
+  ok('Log s jedním zápisem je odškrtnutý',hot2.indexOf('Write the first line in your Log')!==-1);
+  global.PLNE=[];
+  r=await run('https://mercatino.nothings.me/',{docs:[zaznam('a1',{notes:'<img src="https://x/y.jpg">'})],authUid:'U1'});d=global.OKNO.document;await w8(200);
+  ok('prázdný Log hotový není',![...d.querySelectorAll('li.je-hotovo .pk-text')].some(x=>/Log/.test(x.textContent)));
+  [...d.querySelectorAll('.pk-akce')].find(b=>b.textContent==='Open').click();await w8(300);
+  ok('Open otevře existující Log /changes',/\/changes$/.test(global.OKNO.location.pathname));
+  global.STRANKY=[];
+  r=await run('https://mercatino.nothings.me/',{docs:[zaznam('a1',{notes:'<img src="https://x/y.jpg">'})],authUid:'U1'});d=global.OKNO.document;pk=d.querySelector('.pk');
   // close: hidden and remembered
   d.querySelector('.pk-zavri').click();await w8(80);
   ok('× kroky schová',!d.querySelector('.pk'));
@@ -87,9 +100,12 @@ const zaznam=(id,o)=>({id,title:'',notes:'',tags:[],createdAt:Date.now()-1000,up
 
   // 4) everything done: nothing shown
   global.META={meta:true,credo:'Small things.',author:''};
-  global.STRANKY=[{id:'s1',nazev:'About',slug:'about',html:'<p>x</p>',vMenu:true,poradi:20,stav:'publikovano'}];
+  global.STRANKY=[{id:'s7',nazev:'Log',slug:'log',html:'',log:{zalozky:[],uvod:''},poradi:20,stav:'publikovano'},{id:'s8',nazev:'Now',slug:'now',html:'',now:{uvod:'',skupiny:['Reading'],log:''},poradi:21,stav:'koncept'}];
+  global.PLNE=[/logy\/s7\/zapisy$/,/nyni\/s8\/radky$/];
   r=await run('https://mercatino.nothings.me/',{docs:[zaznam('a1',{notes:'<img src="https://x/y.jpg">'}),zaznam('a2',{title:'Hello'})],authUid:'U1'});d=global.OKNO.document;
+  await w8(200);
   ok('vše hotové: kroky zmizí',!d.querySelector('.pk')&&r.cards===2);
+  global.PLNE=[];
 
   // 4b) phone in the browser: sixth step, Add starts the home-screen install
   global.META=null;global.STRANKY=[];

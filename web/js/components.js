@@ -204,6 +204,17 @@ function TextNaKartach({ hodnota, zmen }) {
     options: [{ v: 'schovany', label: T("Schovaný") }, { v: 'videt', label: T("Vidět") }]
   }));
 }
+// me640: průvodce nothings v menu majitele (stránky Features uvnitř deníku). Jen pro majitele.
+function PruvodceVMenu({ hodnota, zmen }) {
+  return /*#__PURE__*/React.createElement(PRow, {
+    label: T("Průvodce nothings"),
+    hint: T("V menu je položka Guide: jak fungují příspěvky, stránky, nastavení, Log a Now. Vidíš ji jen ty.")
+  }, /*#__PURE__*/React.createElement(Seg, {
+    value: hodnota ? 'ano' : 'ne',
+    onChange: v => zmen(v === 'ano'),
+    options: [{ v: 'ne', label: T("Ne") }, { v: 'ano', label: T("Ano") }]
+  }));
+}
 function StrankaSeznamu({ hodnota, zmen }) {
   return /*#__PURE__*/React.createElement(PRow, {
     label: T("Seznam stránek"),
@@ -362,6 +373,7 @@ function Prefs({
   onClose,
   kartyText = null,
   seznamStranek = null,
+  pruvodce = null,
   spravaStranek = null,
   spravaStitku = null,
   spravaKolekci = null,
@@ -389,7 +401,7 @@ function Prefs({
     onClick: onClose,
     className: "mym-prefs-close",
     title: T("Zav\u0159\xEDt")
-  }, "\xD7")), citat, spravaStranek ? /*#__PURE__*/React.createElement(SdileniNaUvodu, { feed: feed }) : null, spravaStranek ? /*#__PURE__*/React.createElement(VeVyhledavacich, null) : null, kartyText ? /*#__PURE__*/React.createElement(TextNaKartach, kartyText) : null, seznamStranek ? /*#__PURE__*/React.createElement(StrankaSeznamu, seznamStranek) : null, /* me513: stránky mají vlastní přehled (menu → Stránky) */ spravaKolekci, spravaStitku, seoWebu, profily, spravaStranek ? /*#__PURE__*/React.createElement(ZamekAplikace, null) : null, spravaStranek ? /*#__PURE__*/React.createElement(SmazaniDeniku, null) : null, /*#__PURE__*/React.createElement("div", {
+  }, "\xD7")), citat, spravaStranek ? /*#__PURE__*/React.createElement(SdileniNaUvodu, { feed: feed }) : null, spravaStranek ? /*#__PURE__*/React.createElement(VeVyhledavacich, null) : null, kartyText ? /*#__PURE__*/React.createElement(TextNaKartach, kartyText) : null, seznamStranek ? /*#__PURE__*/React.createElement(StrankaSeznamu, seznamStranek) : null, pruvodce ? /*#__PURE__*/React.createElement(PruvodceVMenu, pruvodce) : null, /* me513: stránky mají vlastní přehled (menu → Stránky) */ spravaKolekci, spravaStitku, seoWebu, profily, spravaStranek ? /*#__PURE__*/React.createElement(ZamekAplikace, null) : null, spravaStranek ? /*#__PURE__*/React.createElement(SmazaniDeniku, null) : null, /*#__PURE__*/React.createElement("div", {
     className: "mym-prefs-foot"
   }, "nothings \u2022 ", APP_VERSION)));
 }
@@ -446,7 +458,7 @@ function RadekStranky({ stranka, onUloz, onDoKose, onOtevri, jinychVMenu = 0 }) 
         /*#__PURE__*/React.createElement("label", { className: "str-prepinac" },
           /*#__PURE__*/React.createElement("input", { type: "checkbox", checked: vMenu, onChange: e => {
             // strop: v menu nejvýš NEJVIC_V_MENU stránek
-            if (e.target.checked && jinychVMenu >= NEJVIC_V_MENU) { setChyba(T("V menu mohou být nejvýš tři stránky. Nejdřív jednu z menu vyřaď.")); return; }
+            if (e.target.checked && jinychVMenu >= NEJVIC_V_MENU) { setChyba(T("V menu může být nejvýš pět stránek. Nejdřív jednu z menu vyřaď.")); return; }
             setChyba(''); setVMenu(e.target.checked);
           } }),
           /*#__PURE__*/React.createElement("span", null, T("V horním menu")),
@@ -500,7 +512,7 @@ function SpravaStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSmaz
       /*#__PURE__*/React.createElement("button", { type: "button", className: "str-hlavni", onClick: zaloz, disabled: zaklada }, zaklada ? "Zakládám…" : T("+ Nová stránka"))
     ),
     /*#__PURE__*/React.createElement("p", { className: "str-uvod" }, T("Vlastní podstránky webu. Obsah se píše stejným editorem jako u příspěvků, stačí kliknout na „Otevřít a upravit obsah“.")),
-    /*#__PURE__*/React.createElement("p", { className: "str-uvod str-uvod-pozn" }, T("V menu nahoře mohou být nejvýš tři stránky, další dej do patičky.")),
+    /*#__PURE__*/React.createElement("p", { className: "str-uvod str-uvod-pozn" }, T("V menu nahoře může být nejvýš pět stránek, další dej do patičky.")),
     chyba && /*#__PURE__*/React.createElement("p", { className: "str-chyba" }, chyba),
     serazene.map(s => /*#__PURE__*/React.createElement(RadekStranky, { key: s.id, stranka: s, onUloz: onUloz, onDoKose: onDoKose, onOtevri: onOtevri, jinychVMenu: serazene.filter(x => x.id !== s.id && x.vMenu).length })),
     !serazene.length && /*#__PURE__*/React.createElement("p", { className: "str-uvod" }, T("Zatím tu žádná stránka není.")),
@@ -640,7 +652,7 @@ function PrehledStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSma
   const menuPlne = s => !s.vMenu && seznamRadku.filter(x => x.id !== s.id && x.vMenu).length >= NEJVIC_V_MENU;
   const nastavDruh = (s, cil) => {
     if (druh(s) === cil && !(s.vMenu && s.vPaticce)) return;
-    if (cil === 'menu' && menuPlne(s)) { setChyba(T('V menu mohou být nejvýš tři stránky. Nejdřív jednu z menu vyřaď.')); return; }
+    if (cil === 'menu' && menuPlne(s)) { setChyba(T('V menu může být nejvýš pět stránek. Nejdřív jednu z menu vyřaď.')); return; }
     if (cil === 'seznam' && !smiNaSeznam(s)) return;
     setChyba('');
     const dalsi = { vMenu: cil === 'menu', vPaticce: cil === 'paticka' };
@@ -655,7 +667,7 @@ function PrehledStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSma
   // me620: druhé tlačítko zakládá Log (zápisník se záložkami, jako What changed)
   const zaloz = async (volby) => {
     setZaklada(true); setChyba('');
-    try { const nova = await onNova(volby && volby.log ? { log: true } : volby && volby.now ? { now: true } : undefined); if (nova && nova.slug) onOtevri(nova.slug); }
+    try { const nova = await onNova(volby && volby.log ? { log: true } : volby && volby.now ? { now: true } : volby && volby.links ? { links: true } : undefined); if (nova && nova.slug) onOtevri(nova.slug); }
     catch (e) { setChyba((e && e.message) || T('Stránku se nepodařilo založit.')); }
     finally { setZaklada(false); }
   };
@@ -707,7 +719,7 @@ function PrehledStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSma
   const nazevSeznamu = seznamZapnuty ? nazevSeznamuVMenu(sz.nazev) : '';
   // volby nabídky „Kde se ukazuje“; List only jen se zapnutým seznamem stránek (me615: dřív se volba jmenovala podle seznamu, „Pages“)
   const volbyPro = s => [
-    { k: 'menu', popis: T('Menu'), vysvetleni: T('nahoře na každé stránce, nejvýš tři') + ' (' + vMenu + ' / ' + NEJVIC_V_MENU + ')' },
+    { k: 'menu', popis: T('Menu'), vysvetleni: T('nahoře na každé stránce, nejvýš pět') + ' (' + vMenu + ' / ' + NEJVIC_V_MENU + ')' },
     { k: 'paticka', popis: T('Patička'), vysvetleni: T('dole na každé stránce') }
   ].concat(seznamZapnuty ? [{ k: 'seznam', popis: T('Jen na seznamu'), vysvetleni: T('jen na seznamu stránek') + ' (/' + SEZNAM_SLUG + ')' }] : [])
    .concat([{ k: 'skryte', popis: T('Skryté'), vysvetleni: T('jen přes přímou adresu') }])
@@ -735,11 +747,14 @@ function PrehledStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSma
       h("div", { className: "pgs-hlava" },
         h("div", { className: "pgs-hlava-text" },
           h("h1", null, T("Stránky"), seznamRadku.length > 0 && h("span", { className: "pgs-pocet" }, seznamRadku.length)),
-          h("p", { className: "pgs-uvod" }, seznamRadku.length > 1 ? T("Klikni na stránku a uprav ji. Přetažením změníš pořadí.") : T("Klikni na stránku a uprav ji."))),
+          h("p", { className: "pgs-uvod" }, seznamRadku.length > 1 ? T("Stránky, tvůj Log, Now a Links. Kliknutím otevřeš, přetažením změníš pořadí.") : T("Stránky, tvůj Log, Now a Links. Kliknutím otevřeš."))),
         h("div", { className: "pgs-nove" },
+          // me672: one Links page per journal, the button goes away once there is one (a draft or in the trash too)
+          !stranky.concat(kos || []).some(s => s.links) && h("button", { type: "button", className: "pgs-nova pgs-nova-log", onClick: () => zaloz({ links: true }), disabled: zaklada, title: T("Seznam odkazů ve skupinách") }, T("+ Links")),
           // me627: one Now page per journal, the button goes away once there is one (in the trash too)
           !stranky.concat(kos || []).some(s => s.now) && h("button", { type: "button", className: "pgs-nova pgs-nova-log", onClick: () => zaloz({ now: true }), disabled: zaklada, title: T("Co teď děláš, ve skupinách") }, T("+ Now")),
-          logJdeZalozit() && h("button", { type: "button", className: "pgs-nova pgs-nova-log", onClick: () => zaloz({ log: true }), disabled: zaklada, title: T("Zápisník se záložkami, jako What changed") }, T("+ Nový log")),
+          // me663: one Log per journal, sorted with tabs. The button goes away once there is one (a draft or in the trash too)
+          logJdeZalozit() && !stranky.concat(kos || []).some(s => s.log) && h("button", { type: "button", className: "pgs-nova pgs-nova-log", onClick: () => zaloz({ log: true }), disabled: zaklada, title: T("Zápisník se záložkami, jako What changed") }, T("+ Nový log")),
           h("button", { type: "button", className: "pgs-nova", onClick: () => zaloz(), disabled: zaklada }, zaklada ? T("Zakládám…") : T("+ Nová stránka")))),
       chyba && h("p", { className: "pgs-chyba", role: "alert" }, chyba),
       seznamRadku.length ? h("div", { className: "pgs-tabulka" + (sloupecSkupin ? "" : " bez-skupin") },
@@ -756,7 +771,8 @@ function PrehledStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSma
                 s.stav === 'koncept' && h("span", { className: "pgs-znak je-koncept" }, T("Koncept")),
                 s.jeSeznam && h("span", { className: "pgs-znak" }, T("seznam stránek")),
                 s.log && h("span", { className: "pgs-znak" }, "log"),
-                s.now && h("span", { className: "pgs-znak" }, "now")),
+                s.now && h("span", { className: "pgs-znak" }, "now"),
+                s.links && h("span", { className: "pgs-znak" }, "links")),
               h("span", { className: "pgs-adresa" }, location.host + "/" + s.slug)),
             sloupecSkupin && h("span", { className: "pgs-skupina-bunka" + (smiNaSeznam(s) ? "" : " je-bez"), onClick: e => e.stopPropagation() },
               smiNaSeznam(s)

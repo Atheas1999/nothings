@@ -24,6 +24,11 @@
 <link rel="preload" href="/fonts/spectral-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-500-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-400-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<!-- me697: the other fonts of the first screen come ahead too, so the text is not drawn twice when a page opens -->
+<link rel="preload" href="/fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/courier-prime-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/satoshi-700-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/spectral-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css?v=20261130me505">
 <style>
 body{margin:0}
@@ -272,7 +277,91 @@ html{scrollbar-gutter:stable}
 .r-dalsi .r-zpet{margin:0;font-size:15px}
 @media (max-width:719px){.r-oddil{grid-template-columns:1fr}}
 </style>
-<script src="/js/domeny.js?v=20261130me495"></script>
+<script data-vlozeno="domeny.js">
+/* ============================================================
+   nothings.me – deníky s vlastní doménou (me86)
+
+   Deník běží na adrese jmeno.nothings.me. Vybraný deník může mít navíc
+   vlastní doménu: návštěvník pak vidí jen ji (nothings.cz), ale pod kapotou
+   je to pořád tentýž deník ve stejném systému.
+
+   Tabulka je schválně tady na jednom místě a je krátká. Načítá se jako první
+   skript na každé stránce, která skládá adresu deníku.
+   STEJNÁ TABULKA je ve Workeru (stavba/cloudflare/worker.js) – držet v souladu.
+   Úvodní stránka (index.html) má tenhle soubor vložený přímo v sobě: po změně spusť
+   node stavba/nastroje/vlozit-uvod.js web --zapis (hlídá to pust-testy.sh).
+
+   Pole:
+     domena       vlastní doména deníku (bez www, malými písmeny)
+     jazyk        jazyk rozhraní deníku ('cs' nebo 'en'); bez něj platí js/config.js
+     presmerovat  true  = doména je ostrá: jmeno.nothings.me se přesměruje na ni
+                          a odkazy na deník vedou na ni
+                  false = doména se teprve chystá (nebo je odpojená): deník se dá
+                          prohlížet na jmeno.nothings.me a nikam se nepřesměrovává
+     odpojena     true  = me494: bývalá vlastní doména, deník už neukazuje. Worker
+                          pošle její úvod na nothings.me a ostatní adresy na stejnou
+                          cestu v jmeno.nothings.me. Staré odkazy tvaru
+                          doména/#journal/<id> (mřížku Worker nevidí) skončí na
+                          nothings.me/#journal/<id> a odtud je níž pošle tenhle soubor.
+   ============================================================ */
+(function () {
+  var DENIKY = {
+    zoli: { domena: 'nothings.cz', jazyk: 'en', presmerovat: false, odpojena: true }
+  };
+
+  var ma = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  var podleDomeny = {};
+  Object.keys(DENIKY).forEach(function (j) { podleDomeny[DENIKY[j].domena] = j; });
+  var bezWww = function (host) { return String(host || '').toLowerCase().replace(/^www\./, ''); };
+
+  window.NOTHINGS_VLASTNI_DOMENY = DENIKY;
+
+  // me494: starý odkaz na záznam z odpojené domény (nothings.cz/#journal/<id>) přijde
+  // přes Worker na úvod nothings.me i s mřížkou. Pošli ho do deníku, kam záznam patří.
+  try {
+    var h0 = String(location.hostname || '').toLowerCase();
+    if ((h0 === 'nothings.me' || h0 === 'www.nothings.me') && location.pathname === '/' &&
+        /^#journal\/[A-Za-z0-9_-]+$/.test(location.hash || '')) {
+      var odp = Object.keys(DENIKY).filter(function (j) { return DENIKY[j].odpojena; });
+      // Pojistka proti kolečku: prohlížeč, který si pamatuje staré trvalé přesměrování
+      // jmeno.nothings.me -> doména, by se sem vracel pořád dokola. Pošli ho jen jednou za minutu.
+      var KLIC = 'nothings-odpojena-skok', ted = Date.now(), byl = 0;
+      try { byl = Number(sessionStorage.getItem(KLIC)) || 0; } catch (e) {}
+      if (odp.length === 1 && !(ted - byl < 60000)) {
+        try { sessionStorage.setItem(KLIC, String(ted)); } catch (e) {}
+        location.replace('https://' + odp[0] + '.nothings.me/' + location.hash);
+      }
+    }
+  } catch (e) {}
+
+  // Jméno deníku, který bydlí na téhle doméně (s www i bez), nebo ''.
+  window.nothingsDenikNaDomene = function (host) {
+    var h = bezWww(host);
+    return ma(podleDomeny, h) ? podleDomeny[h] : '';
+  };
+  // Nastavení deníku z tabulky, nebo null.
+  window.nothingsVlastniDomena = function (jmeno) {
+    return ma(DENIKY, jmeno) ? DENIKY[jmeno] : null;
+  };
+  // Hostitel, na kterém se má deník otevírat a odkazovat: ostrá vlastní
+  // doména, jinak jmeno.nothings.me.
+  window.nothingsHostDeniku = function (jmeno) {
+    var d = ma(DENIKY, jmeno) ? DENIKY[jmeno] : null;
+    return d && d.presmerovat ? d.domena : jmeno + '.nothings.me';
+  };
+  // Jméno deníku podle adresy, ze které návštěvník přišel (referrer): pozná
+  // jmeno.nothings.me i vlastní doménu. Jinak ''.
+  window.nothingsDenikZAdresy = function (adresa) {
+    var m = /^https:\/\/([a-z0-9.-]+)\//i.exec(String(adresa || ''));
+    if (!m) return '';
+    var h = m[1].toLowerCase();
+    var vlastni = window.nothingsDenikNaDomene(h);
+    if (vlastni) return vlastni;
+    var s = /^([a-z0-9-]+)\.nothings\.me$/.exec(h);
+    return s && s[1] !== 'www' ? s[1] : '';
+  };
+})();
+</script>
 </head>
 <body>
 <div id="top" style="background: #fdfbf6; color: #3a2f24; font-family: 'Satoshi', system-ui, sans-serif; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.7">
@@ -375,17 +464,17 @@ html{scrollbar-gutter:stable}
 <a class="r-zpet" href="/features">&larr; all features</a>
 <div class="f-uvod">
 <p class="stitek">settings and safety</p>
-<h1>Every switch in one calm place.</h1>
+<h1>All your settings in one place.</h1>
 <p>Nothing is on unless you turn it on. Each switch says in plain words what it does.</p>
 </div>
-<figure class="r-velky n-scena"><img src="/img/f-nastaveni-575.webp" width="1359" height="849" loading="lazy" decoding="async" alt="The journal zoli with the Settings panel open on the right: Main quote, Show on nothings.me and Show in search engines, each with a short explanation and a No or Yes switch."></figure>
+<figure class="r-velky n-scena"><img src="/img/f-nastaveni-699.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The journal anna with Settings open on the right: Main quote with Books, films, the cats., Show on nothings.me set to Yes and Which posts set to Only chosen."></figure>
 
 <section class="r-oddil" id="where-to-find-it"><h2>Where to find it</h2><div>
-<p>In the menu, on every page of your journal. Settings, the bin and your backup are always one tap away.</p>
+<p>In the menu, on every page of your journal. On a phone the menu has two tabs: your pages are under Journal, and Settings, the trash and your backup are under Manage.</p>
 </div></section>
 
 <section class="r-oddil" id="what-you-can-set"><h2>What you can set</h2><div>
-<ul class="f-druhy"><li><b>The line at the top</b> of your journal, a quote or a few words you love.</li><li><b>Text on cards:</b> photo cards with their words, or only the photo.</li><li><b>The list of pages</b>, on or off.</li><li><b>Collections and tags:</b> rename, change the emoji, delete, or keep a collection only on pages.</li><li><b>Your profiles elsewhere.</b> Add your Mastodon address, put your journal on your Mastodon profile, and Mastodon shows it as verified.</li><li><b>Search engines:</b> on or off, with your own title and description.</li></ul>
+<ul class="f-druhy"><li><b>The line at the top</b> of your journal, a quote or a few words you love.</li><li><b>Text on cards:</b> photo cards with their words, or only the photo.</li><li><b>The list of pages</b>, on or off.</li><li><b><a href="/features/collections">Collections and tags</a>:</b> rename, change the emoji, delete, or keep a collection only on pages.</li><li><b>Your profiles elsewhere.</b> Add your Mastodon address, put your journal on your Mastodon profile, and Mastodon shows it as verified.</li><li><b>Search engines:</b> on or off, with your own title and description.</li></ul>
 </div></section>
 
 <section class="r-oddil" id="who-sees-what"><h2>Who sees what</h2><div>
@@ -396,8 +485,8 @@ html{scrollbar-gutter:stable}
 <section class="r-oddil" id="you-pick-what-goes-out"><h2>You pick what goes out</h2><div>
 <p>The shared wall is off until you say yes. Then you choose: any post may appear on the nothings.me front page and in Journals, or only the ones you mark 🌿</p>
 <p>Mark a post with <b>nothings.me</b> at the bottom of the editor and it can go out. Everything else stays in your journal. A small dot on the card shows you which ones are out. Nobody else sees the dot.</p>
-<figure class="r-snimek"><img src="/img/f-vyber-599.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The journal zoli with Settings open: Show on nothings.me is Yes and Which posts is set to Only chosen. Two note cards on the wall carry a small brown dot in the corner."></figure>
-<figure class="r-snimek"><img src="/img/f-vyber-editor-599.webp" width="1600" height="996" loading="lazy" decoding="async" alt="A note called Shop notes open in the editor. At the bottom, next to tag and collection, a brown button reads nothings.me with a tick."></figure>
+<figure class="r-snimek"><img src="/img/f-vyber-699.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Settings of the journal anna: Show on nothings.me is Yes, Which posts is Only chosen, Show in search engines is No and Text on cards is Hidden."></figure>
+<figure class="r-snimek"><img src="/img/f-vyber-editor-699.webp" width="1600" height="996" loading="lazy" decoding="async" alt="A note called Shop notes open in the editor. Under the text the tags records and secondhand, + Add, and a ticked button nothings.me. Below it the colors of the card and the address of the post."></figure>
 </div></section>
 
 <section class="r-oddil" id="signing-in"><h2>Signing in</h2><div>
@@ -409,7 +498,7 @@ html{scrollbar-gutter:stable}
 </div></section>
 
 <section class="r-oddil" id="a-safety-net"><h2>A safety net</h2><div>
-<p>Deleted posts and pages wait in the bin. Everything is copied every day, and photos can be brought back for 30 days. Anyone can <a href="/report">report</a> content that does not belong here.</p>
+<p>Deleted posts and pages wait in the trash. Everything is copied every day, and photos can be brought back for 30 days. Anyone can <a href="/report">report</a> content that does not belong here.</p>
 </div></section>
 
 <section class="r-oddil" id="on-your-phone"><h2>On your phone</h2><div>
@@ -421,7 +510,7 @@ html{scrollbar-gutter:stable}
 </div></section>
 
 <section class="r-oddil" id="leaving"><h2>Leaving</h2><div>
-<p>One click packs your posts, pages and photos into one ZIP file. Unzip it and open index.html in any browser: your journal, photos included, even offline and even without us. You can delete your journal yourself, any time, and everything goes with it.</p>
+<p>One click packs your posts, pages and photos into one ZIP file. Unzip it and open index.html in any browser: your journal, photos included, even offline and even without us. You can delete your journal yourself, any time, and your posts, pages and photos go with it. Backup copies run out on their own a little later, as <a href="/privacy">Privacy</a> explains.</p>
 <p>Want to see one first? <a href="/ukazka/nothings-sample-backup.zip" download>Download a sample backup</a> (0.8 MB), made from a made-up journal with nine posts, two pages and three photos. Links between posts work offline too: try “last summer” in Wool socks weather.</p>
 </div></section>
 

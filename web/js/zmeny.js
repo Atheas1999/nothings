@@ -22,6 +22,15 @@ const nadpisDne = den => {
   } catch (e) { return den; }
 };
 // Nejnovější nahoře: den, v něm pozdější zápis výš (pořadí z adresy dokumentu 2026-11-19-3).
+// me655: krátké datum na tlačítko (Post to 1 Dec); rok jen když není letošní.
+const kratkyDen = den => {
+  try {
+    const d = new Date(den + 'T12:00:00');
+    const letos = d.getFullYear() === new Date().getFullYear();
+    return d.toLocaleDateString(jazykAktualni() === 'en' ? 'en-GB' : 'cs-CZ', letos ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+  } catch (e) { return den; }
+};
+const platnyDenZapisu = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') && v >= '1900-01-01' && v <= dnesniDen();
 const poradiZmeny = z => parseInt(String(z.id).split('-')[3], 10) || 0;
 const seradZmeny = zmeny => zmeny.slice().sort((a, b) => String(b.den).localeCompare(String(a.den)) || poradiZmeny(b) - poradiZmeny(a));
 
@@ -144,7 +153,7 @@ const odkazIkona = () => /*#__PURE__*/React.createElement("svg", { width: 14, he
 const tuzkaSvg = () => /*#__PURE__*/React.createElement("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" },
   /*#__PURE__*/React.createElement("path", { d: "M12 20h9" }), /*#__PURE__*/React.createElement("path", { d: "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" }));
 // me391: stejná tužka i u nadpisu stránky. Obojí dělá UpravitelnyText: věta (p) i nadpis (h1).
-function UpravitelnyText({ tag = "p", className, vychozi, hodnota, max, canEdit, onUloz, popisPole, popisTuzky, tridaPole }) {
+function UpravitelnyText({ tag = "p", className, vychozi, hodnota, max, canEdit, onUloz, popisPole, popisTuzky, tridaPole, bezVraceni = false }) {
   const vlastni = String(hodnota || '').trim();
   const [upravuji, setUpravuji] = useState(false);
   const [text, setText] = useState('');
@@ -178,7 +187,7 @@ function UpravitelnyText({ tag = "p", className, vychozi, hodnota, max, canEdit,
       }
     }),
     /*#__PURE__*/React.createElement("div", { className: "zm-pole-dole" },
-      vlastni ? /*#__PURE__*/React.createElement("button", { type: "button", className: "zm-tl-tiche", onClick: () => uloz(''), disabled: uklada }, T("Vrátit původní")) : /*#__PURE__*/React.createElement("span", null),
+      vlastni && !bezVraceni ? /*#__PURE__*/React.createElement("button", { type: "button", className: "zm-tl-tiche", onClick: () => uloz(''), disabled: uklada }, T("Vrátit původní")) : /*#__PURE__*/React.createElement("span", null),
       /*#__PURE__*/React.createElement("div", { className: "zm-pole-akce" },
         zbyva <= Math.min(30, Math.round(max / 4)) && /*#__PURE__*/React.createElement("span", { className: "zm-zbyva" + (zbyva <= (max > 60 ? 10 : 5) ? " malo" : ""), "aria-live": "polite" }, zbyva),
         /*#__PURE__*/React.createElement("button", { type: "button", className: "zm-tl-tiche", onClick: () => setUpravuji(false), disabled: uklada }, T("Zrušit")),
@@ -214,7 +223,7 @@ const cistySeznam = x => {
 const POPIS_STRANKY_MAX = 180;
 const vlastniPopisStranky = s => String(s.seoPopis || '').replace(/\s+/g, ' ').trim();
 const popisStrankyZTextu = s => popisZeZaznamu({ notes: s.html || '' }, 120);
-const popisStrankyDoSeznamu = s => vlastniPopisStranky(s).slice(0, POPIS_STRANKY_MAX) || (s.log && s.log.uvod) || (s.now && s.now.uvod) || popisStrankyZTextu(s); // me620: Log bere svou větu, me631: Now taky
+const popisStrankyDoSeznamu = s => vlastniPopisStranky(s).slice(0, POPIS_STRANKY_MAX) || (s.log && s.log.uvod) || (s.now && s.now.uvod) || (s.links && s.links.uvod) || popisStrankyZTextu(s); // me620: Log bere svou větu, me631: Now taky, me672: Links taky
 function SeznamStranek({ stranky, skupiny = {}, naSeznamu = {}, canEdit, user, vlastnik = null, uvod = '', onUvod, nazev = '', onNazev, onPopis = null, onSkupina = null, onOtevri, onHome, onSignIn, onSignOut, menuStranky = [], onStranka, jazyk = 'cs', onJazyk }) {
   const [filtr, setFiltr] = useState('');
   const podlePoradi = (a, b) => a.poradi - b.poradi || String(a.nazev).localeCompare(String(b.nazev), 'cs');
@@ -290,10 +299,34 @@ function SeznamStranek({ stranky, skupiny = {}, naSeznamu = {}, canEdit, user, v
    Stejná čísla hlídají pravidla (platnyLog, platnyZapisLogu ve firestore.rules). */
 const zapisLoguZDokumentu = d => { const x = d.data() || {}; const text = String(x.text || ''); return { id: d.id, zalozka: typeof x.zalozka === 'string' ? x.zalozka : '', text: text, den: String(x.den || ''), odkazy: cisteOdkazyZmeny(x.odkazy, text) }; };
 
-function PoleLogu({ zalozky = [], vychoziText = '', vychoziZalozka = '', vychoziOdkazy = [], cile = [], tlacitko, onUloz, onZrus, onSmaz, onNovaZalozka = null, zaostrit = false }) {
+// me663: a row of Log tabs that slides sideways on a phone. Says where the row still goes on
+// ('l', 'p', 'lp'), so the CSS can fade that edge. On a computer the row wraps and nothing slides.
+function usePosuvRady(klic) {
+  const ref = useRef(null);
+  const [posuv, setPosuv] = useState('');
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const zmer = () => {
+      const sirsi = el.scrollWidth > el.clientWidth + 4;
+      setPosuv(sirsi ? ((el.scrollLeft > 4 ? 'l' : '') + (el.scrollLeft + el.clientWidth < el.scrollWidth - 4 ? 'p' : '')) : '');
+    };
+    zmer();
+    const t = setTimeout(zmer, 500);   // fonts load late and widen the tabs
+    window.addEventListener('resize', zmer);
+    el.addEventListener('scroll', zmer, { passive: true });
+    return () => { clearTimeout(t); window.removeEventListener('resize', zmer); el.removeEventListener('scroll', zmer); };
+  }, [klic]);
+  return { ref, trida: posuv ? ' posuv-' + posuv : '' };
+}
+
+function PoleLogu({ zalozky = [], vychoziText = '', vychoziZalozka = '', vychoziOdkazy = [], vychoziDen = '', cile = [], tlacitko, onUloz, onZrus, onSmaz, onNovaZalozka = null, zaostrit = false }) {
   const [text, setText] = useState(vychoziText);
-  const [den, setDen] = useState(dnesniDen); // me621: nový zápis může mít starší datum
+  // me621: nový zápis může mít starší datum. me655: datum jde změnit i při úpravě zápisu.
+  const puvodniDen = platnyDenZapisu(vychoziDen) ? vychoziDen : '';
+  const [den, setDen] = useState(() => puvodniDen || dnesniDen());
+  const jinyDen = onZrus ? (!!puvodniDen && den !== puvodniDen) : den !== dnesniDen();
   const [zalozka, setZalozka] = useState(vychoziZalozka || (vychoziText ? '' : (zalozky[0] || '')));
+  const radaPole = usePosuvRady(zalozky.join('|'));
   const [odkazy, setOdkazy] = useState(() => cisteOdkazyZmeny(vychoziOdkazy, vychoziText));
   const [vyber, setVyber] = useState(null);
   const [naOdkazu, setNaOdkazu] = useState(null); // me629: the cursor sits in linked words
@@ -365,7 +398,7 @@ function PoleLogu({ zalozky = [], vychoziText = '', vychoziZalozka = '', vychozi
     vyber !== null && h(VyberOdkazu, { slova: vyber, cile: cile, onVyber: pridejOdkaz, onZrus: () => setVyber(null) }),
     napoveda && h("p", { className: "zm-napoveda", role: "status" }, napoveda),
     h("div", { className: "zm-pole-dole" },
-      h("div", { className: "zm-druhy", role: "radiogroup", "aria-label": T("Záložka") },
+      h("div", { className: "zm-druhy lg-rada" + radaPole.trida, ref: radaPole.ref, role: "radiogroup", "aria-label": T("Záložka") },
         zalozky.map(z => h("button", {
           key: z, type: "button", role: "radio", "aria-checked": z === zalozka ? "true" : "false",
           className: z === zalozka ? "on" : "", onClick: () => setZalozka(z === zalozka ? '' : z)
@@ -380,10 +413,10 @@ function PoleLogu({ zalozky = [], vychoziText = '', vychoziZalozka = '', vychozi
               onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); zalozNovou(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setNovaZal(null); } }
             }))),
       h("div", { className: "zm-pole-akce" },
-        !onZrus && h("label", { className: "lg-den" + (den !== dnesniDen() ? " jine" : ""), title: T("Datum zápisu") },
+        (!onZrus || puvodniDen) && h("label", { className: "lg-den" + (jinyDen ? " jine" : ""), title: T("Datum zápisu") },
           h("span", null, den === dnesniDen() ? T("Dnes") : nadpisDne(den)),
           h("input", { type: "date", value: den, max: dnesniDen(), min: "1900-01-01", "aria-label": T("Datum zápisu"), onClick: e => { try { e.target.showPicker(); } catch (x) {} },
-            onChange: e => { const v = e.target.value; setDen(/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= dnesniDen() ? v : dnesniDen()); } })),
+            onChange: e => { const v = e.target.value; setDen(platnyDenZapisu(v) ? v : (puvodniDen || dnesniDen())); } })),
         h("button", {
           type: "button", className: "zm-tl-tiche zm-tl-odkaz", title: T("Odkaz z označených slov"),
           onMouseDown: e => e.preventDefault(), onClick: otevriOdkaz, disabled: uklada || vyber !== null
@@ -391,7 +424,9 @@ function PoleLogu({ zalozky = [], vychoziText = '', vychoziZalozka = '', vychozi
         zbyva <= 100 && h("span", { className: "zm-zbyva" + (zbyva <= 20 ? " malo" : ""), "aria-live": "polite" }, zbyva),
         onSmaz && h("button", { type: "button", className: "zm-tl-tiche" + (opravdu ? " pozor" : ""), onClick: smaz, disabled: uklada }, opravdu ? T("Opravdu smazat?") : T("Smazat")),
         onZrus && h("button", { type: "button", className: "zm-tl-tiche", onClick: onZrus, disabled: uklada }, T("Zrušit")),
-        h("button", { type: "button", className: "zm-tl", onClick: uloz, disabled: uklada || !cisty }, uklada ? T("Ukládám…") : tlacitko))),
+        h("button", { type: "button", className: "zm-tl", onClick: uloz, disabled: uklada || !cisty }, uklada ? T("Ukládám…")
+          // me655: tlačítko říká, pod který den zápis půjde, když to není dnešek (u úpravy: když se den mění)
+          : jinyDen ? T(onZrus ? "Přesunout na {den}" : "Zapsat na {den}").replace('{den}', kratkyDen(den)) : tlacitko))),
     chyba && h("p", { className: "zm-chyba", role: "alert" }, chyba));
 }
 
@@ -447,7 +482,7 @@ function UpravaZalozek({ zalozky, onUloz, onZrus }) {
     chyba && h("p", { className: "zm-chyba", role: "alert" }, chyba));
 }
 
-function LogStranka({ stranka, zapisy, nacteno, canEdit, user, vlastnik = null, cile = [], onOdkaz = null, onPridej, onUprav, onSmaz, onNazev, onUvod, onZalozky, onZverejnit = null, onHome, onSignIn, onSignOut, menuStranky = [], onStranka, jazyk = 'cs', onJazyk }) {
+function LogStranka({ stranka, zapisy, nacteno, canEdit, user, vlastnik = null, cile = [], onOdkaz = null, onPridej, onUprav, onSmaz, onNazev, onUvod, onZalozky, onZverejnit = null, onAdresa = null, onHome, onSignIn, onSignOut, menuStranky = [], onStranka, jazyk = 'cs', onJazyk }) {
   const [filtr, setFiltr] = useState('');
   const [upravuji, setUpravuji] = useState(null);
   const [upravaZalozek, setUpravaZalozek] = useState(false);
@@ -463,12 +498,13 @@ function LogStranka({ stranka, zapisy, nacteno, canEdit, user, vlastnik = null, 
   const vidim = serazene.filter(z => !aktivni || z.zalozka === aktivni);
   const dny = [];
   vidim.forEach(z => { const posl = dny[dny.length - 1]; if (posl && posl.den === z.den) posl.zapisy.push(z); else dny.push({ den: z.den, zapisy: [z] }); });
+  const radaFiltru = usePosuvRady(vFiltru.join('|') + '/' + (canEdit ? 1 : 0) + (upravaZalozek ? 1 : 0) + (serazene.length > 0 ? 1 : 0));
   const pridejZalozku = nazev => onZalozky(zalozky.concat([nazev]), {});
   const radek = z => upravuji === z.id
     ? h("li", { key: z.id, className: "zm-radek je-uprava" },
         h(PoleLogu, {
-          zalozky: zalozky, vychoziText: z.text, vychoziZalozka: z.zalozka, vychoziOdkazy: z.odkazy, cile: cile, tlacitko: T("Uložit"), zaostrit: true,
-          onUloz: (zal, text, odkazy) => onUprav(z, zal, text, odkazy).then(() => setUpravuji(null)),
+          zalozky: zalozky, vychoziText: z.text, vychoziZalozka: z.zalozka, vychoziOdkazy: z.odkazy, vychoziDen: z.den, cile: cile, tlacitko: T("Uložit"), zaostrit: true,
+          onUloz: (zal, text, odkazy, den) => onUprav(z, zal, text, odkazy, den).then(() => setUpravuji(null)),
           onZrus: () => setUpravuji(null),
           onSmaz: () => onSmaz(z).then(() => setUpravuji(null))
         }))
@@ -500,7 +536,7 @@ function LogStranka({ stranka, zapisy, nacteno, canEdit, user, vlastnik = null, 
           vychozi: T("Co si zapisuju. Nejnovější nahoře."), popisPole: T("Věta pod nadpisem"), popisTuzky: T("Upravit větu") }),
         canEdit && !upravaZalozek && h(PoleLogu, { key: "nova", zalozky: zalozky, cile: cile, tlacitko: T("Zapsat"), onUloz: onPridej, onNovaZalozka: pridejZalozku }),
         canEdit && upravaZalozek && h(UpravaZalozek, { zalozky: zalozky, onZrus: () => setUpravaZalozek(false), onUloz: (l, p) => onZalozky(l, p).then(() => setUpravaZalozek(false)) }),
-        (canEdit ? (zalozky.length > 0 || serazene.length > 0) : serazene.length > 0) && h("nav", { className: "z-filtr lg-filtr", "aria-label": T("Ukázat zápisy") },
+        (canEdit ? (zalozky.length > 0 || serazene.length > 0) : serazene.length > 0) && h("nav", { className: "z-filtr lg-filtr lg-rada" + radaFiltru.trida, ref: radaFiltru.ref, "aria-label": T("Ukázat zápisy") },
           [''].concat(vFiltru).map(d => h("button", {
             key: d || 'vse', type: "button", className: d === aktivni ? "on" : "", "aria-pressed": d === aktivni ? "true" : "false",
             onClick: () => setFiltr(d)
@@ -511,7 +547,37 @@ function LogStranka({ stranka, zapisy, nacteno, canEdit, user, vlastnik = null, 
               dny.map((den, i) => h("section", { key: den.den, className: "f-sekce" + (i === 0 ? " prvni" : "") },
                 h("h2", null, nadpisDne(den.den)),
                 h("ul", null, den.zapisy.map(radek)))))
-          : nacteno && !canEdit && h("p", { className: "zm-prazdno" }, T("Zatím tu nic není.")))));
+          : nacteno && (canEdit ? serazene.length === 0 && h(UkazkaLogu, { zalozky: zalozky }) : h("p", { className: "zm-prazdno" }, T("Zatím tu nic není."))),
+        // me656: the address of a published Log changes here, on the Log itself (a draft's address follows its name)
+        canEdit && onAdresa && h("div", { className: "lg-adresa" },
+          h("span", { className: "lg-adresa-popis" }, T("Adresa:"), ' ', location.host + '/'),
+          h(UpravitelnyText, { tag: "span", className: "lg-adresa-slug", tridaPole: "zm-pole-adresa", hodnota: stranka.slug, vychozi: stranka.slug, max: 80, canEdit: true, bezVraceni: true,
+            onUloz: onAdresa, popisPole: T("Adresa stránky"), popisTuzky: T("Změnit adresu") })))));
+}
+// me640: bledá ukázka v prázdném Logu (jen majitel, nic se neukládá, zmizí s prvním zápisem)
+function UkazkaLogu({ zalozky = [] }) {
+  const h = React.createElement;
+  const dnes = new Date(); const den = dnes.getFullYear() + '-' + String(dnes.getMonth() + 1).padStart(2, '0') + '-' + String(dnes.getDate()).padStart(2, '0');
+  const druh = (chci, i) => zalozky.indexOf(chci) !== -1 ? chci : (zalozky[i] || '');
+  const radky = [[druh('New', 0), T("Založil jsem si deník na nothings.")], [druh('Joy', 1), T("Ráno napadl první sníh.")]];
+  return h("section", { className: "uk-ukazka", "aria-label": T("Ukázka, jak může Log vypadat") },
+    h("p", { className: "uk-popis" }, T("Takhle to může vypadat. Ukázka, vidíš ji jen ty.")),
+    h("div", { className: "f-sekce-vse uk-bledy", "aria-hidden": "true" },
+      h("section", { className: "f-sekce prvni" },
+        h("h2", null, nadpisDne(den)),
+        h("ul", null, radky.map((r, i) => h("li", { key: i, className: "zm-radek lg-radek" },
+          r[0] && h(React.Fragment, null, h("span", { className: "z-druh" }, r[0] + ':'), ' '), r[1]))))));
+}
+// me640: bledá ukázka v prázdné Now (jen majitel, zmizí s prvním řádkem)
+function UkazkaNow() {
+  const h = React.createElement;
+  const skupiny = [['Reading', T("Soumrak dne, Kazuo Ishiguro"), 18], ['Listening', 'Nils Frahm, All Melody', 40]];
+  return h("section", { className: "uk-ukazka", "aria-label": T("Ukázka, jak může Now vypadat") },
+    h("p", { className: "uk-popis" }, T("Takhle to může vypadat. Ukázka, vidíš ji jen ty.")),
+    h("div", { className: "f-sekce-vse nw-ramecek uk-bledy", "aria-hidden": "true" },
+      skupiny.map((g, i) => h("section", { key: g[0], className: "f-sekce nw-skupina" + (i === 0 ? " prvni" : "") },
+        h("h2", null, g[0]),
+        h("ul", { className: "nw-radky" }, h("li", { className: "nw-radek" }, g[1], h("span", { className: "nw-jak-dlouho" }, jakDlouhoNow(g[2]))))))));
 }
 
 /* ---------- me627: Now (jmeno.nothings.me/now) ----------
@@ -613,7 +679,7 @@ function PoleRadkuNow({ radek = null, cile = [], maLog = false, onUloz, onZrus, 
 }
 
 // "+ Group": ready names on one click, or the owner's own.
-function NovaSkupinaNow({ pouzite, onPridej }) {
+function NovaSkupinaNow({ pouzite, onPridej, navrhy = NOW_NAVRHY }) { // me672: Links passes its own suggestions
   const [vlastni, setVlastni] = useState(null);
   const [chyba, setChyba] = useState('');
   const h = React.createElement;
@@ -623,7 +689,7 @@ function NovaSkupinaNow({ pouzite, onPridej }) {
   return h("div", { className: "nw-nova" },
     h("p", { className: "nw-nova-co" }, T("+ Skupina")),
     h("div", { className: "nw-navrhy" },
-      NOW_NAVRHY.filter(n => pouzite.indexOf(n) === -1).map(n => h("button", { key: n, type: "button", onClick: () => pridej(n) }, n)),
+      navrhy.filter(n => pouzite.indexOf(n) === -1).map(n => h("button", { key: n, type: "button", onClick: () => pridej(n) }, n)),
       vlastni === null
         ? h("button", { type: "button", className: "nw-vlastni", onClick: () => setVlastni('') }, T("Vlastní…"))
         : h("input", { type: "text", className: "nw-vlastni-pole", value: vlastni, maxLength: NOW_SKUPINA_MAX, autoFocus: true, placeholder: T("Název skupiny"), "aria-label": T("Název skupiny"),
@@ -752,6 +818,7 @@ function NowStranka({ stranka, radky, nacteno, canEdit, user, vlastnik = null, c
               canEdit && skupiny.length < NOW_SKUPIN_MAX && h("section", { className: "f-sekce nw-skupina" + (viditelne.length ? "" : " prvni") },
                 h(NovaSkupinaNow, { pouzite: skupiny, onPridej: g => onSkupiny(skupiny.concat([g]), {}, []) })))
           : nacteno && h("p", { className: "zm-prazdno" }, T("Zatím tu nic není.")),
+        canEdit && nacteno && (radky || []).length === 0 && h(UkazkaNow, null),
         canEdit && h("div", { className: "nw-log-volba" },
           h("label", null, T("Hotové řádky zapisovat do"), ' ',
             h("select", { value: log ? log.id : '', onChange: e => chyt(onLog(e.target.value)) },
@@ -763,4 +830,383 @@ function NowStranka({ stranka, radky, nacteno, canEdit, user, vlastnik = null, c
           log && (canEdit || log.stav === 'publikovano') && h("a", { href: adresaDeniku('/' + log.slug), className: "nw-k-logu",
             onClick: e => { if (!onOtevriLog || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onOtevriLog(log.slug); } },
             log.nazev + ' →')))));
+}
+
+/* ---------- me672: Links (jmeno.nothings.me/links) ----------
+   One page per journal: a kept list of links, the third fixed page beside Log and Now. Groups named by the
+   owner (at most 8), in each up to 30 links (200 on the page). A link is a name, an address and an optional
+   note of up to 200 characters under it; a link without a note shows its domain there. No pictures.
+   A link added in the last 30 days carries a small dot, so a returning visitor sees what is new.
+   Above the groups sits the same row of tabs as on a Log (All and the group names) once there are two groups.
+   Nothing is counted and nothing is ranked: the order is the owner's. */
+const LINKS_NAVRHY = ['Blogs', 'Tools', 'Friends', 'Reading', 'Music', 'Mine'];
+const odkazLinksZDokumentu = d => {
+  const x = d.data() || {};
+  const cas = v => v && typeof v.toMillis === 'function' ? v.toMillis() : (typeof v === 'number' ? v : 0);
+  const adresa = cistaAdresaLinks(x.adresa);
+  return {
+    id: d.id, skupina: cistaSkupinaLinks(x.skupina), adresa: adresa,
+    nazev: String(x.nazev || '').replace(/\s+/g, ' ').trim().slice(0, LINKS_NAZEV_MAX) || domenaOdkazu(adresa),
+    poznamka: String(x.poznamka || '').replace(/\s+/g, ' ').trim().slice(0, LINKS_POZNAMKA_MAX),
+    poradi: typeof x.poradi === 'number' ? x.poradi : 0,
+    pridano: cas(x.createdAt) || Date.now(),   // not confirmed by the server yet = added just now
+    zmeneno: cas(x.updatedAt) || cas(x.createdAt) || Date.now()
+  };
+};
+const jeNovyOdkazLinks = o => !!(o && o.pridano && Date.now() - o.pridano < LINKS_NOVE_DNU * DEN_MS);
+
+// The field for one link: name, address, note with a count, the group, and the quiet actions.
+// me674: with a published Links page and a published Log the field also carries a quiet "Post to <Log>";
+// nothing goes to the Log by itself. Once sent it reads "in <Log>" (remembered on this device).
+function PoleOdkazuLinks({ odkaz, skupiny = [], prvni = false, posledni = false, onUloz, onZrus, onSmaz, onPosun = null, log = null, vLogu = false, onDoLogu = null }) {
+  const [posila, setPosila] = useState(false);
+  const [nazev, setNazev] = useState(odkaz.nazev);
+  const [adresa, setAdresa] = useState(odkaz.adresa);
+  const [poznamka, setPoznamka] = useState(odkaz.poznamka);
+  const [skupina, setSkupina] = useState(odkaz.skupina);
+  const [uklada, setUklada] = useState(false);
+  const [chyba, setChyba] = useState('');
+  const nazevRef = useRef(null), poznRef = useRef(null);
+  const h = React.createElement;
+  useEffect(() => { if (nazevRef.current) { nazevRef.current.focus(); try { nazevRef.current.select(); } catch (e) {} } }, []);
+  useEffect(() => { const el = poznRef.current; if (!el) return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }, [poznamka]);
+  const akce = async f => { if (uklada) return; setUklada(true); setChyba(''); try { await f(); } catch (e) { setChyba((e && e.message) || T('Uložení se nepodařilo.')); setUklada(false); } };
+  const cistyNazev = nazev.replace(/\s+/g, ' ').trim();
+  const uloz = () => {
+    const u = cistaAdresaLinks(adresa);
+    if (!u) { setChyba(T('Tohle nevypadá jako adresa stránky.')); return; }
+    if (!cistyNazev) { setChyba(T('Odkaz potřebuje název.')); return; }
+    akce(() => onUloz({ nazev: cistyNazev.slice(0, LINKS_NAZEV_MAX), adresa: u, poznamka: poznamka.replace(/\s+/g, ' ').trim().slice(0, LINKS_POZNAMKA_MAX), skupina: skupina }));
+  };
+  const klavesa = e => {
+    if (e.key === 'Enter') { e.preventDefault(); uloz(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onZrus(); }
+  };
+  const id = 'ln-' + odkaz.id;
+  return h("div", { className: "zm-pole ln-pole" },
+    h("label", { className: "ln-popisek", htmlFor: id + '-n' }, T("název")),
+    h("input", { id: id + '-n', ref: nazevRef, type: "text", className: "ln-vstup", value: nazev, maxLength: LINKS_NAZEV_MAX, autoComplete: "off",
+      onChange: e => { setNazev(e.target.value); setChyba(''); }, onKeyDown: klavesa }),
+    h("label", { className: "ln-popisek", htmlFor: id + '-a' }, T("adresa")),
+    h("input", { id: id + '-a', type: "text", inputMode: "url", className: "ln-vstup", value: adresa, maxLength: LINKS_ADRESA_MAX, autoComplete: "off", autoCapitalize: "off", spellCheck: false,
+      onChange: e => { setAdresa(e.target.value); setChyba(''); }, onKeyDown: klavesa }),
+    h("div", { className: "ln-popisek ln-popisek-pozn" },
+      h("label", { htmlFor: id + '-p' }, T("poznámka, jestli chceš")),
+      h("span", { className: "ln-pocet" + (LINKS_POZNAMKA_MAX - poznamka.length <= 20 ? " malo" : ""), "aria-live": "polite" }, poznamka.length + ' / ' + LINKS_POZNAMKA_MAX)),
+    h("textarea", { id: id + '-p', ref: poznRef, className: "ln-vstup", rows: 1, value: poznamka, maxLength: LINKS_POZNAMKA_MAX,
+      placeholder: T("Proč se sem vracíš. Bez poznámky se ukáže adresa webu."),
+      onChange: e => { setPoznamka(e.target.value.replace(/\n/g, ' ')); setChyba(''); }, onKeyDown: klavesa }),
+    skupiny.length > 1 && h(React.Fragment, null,
+      h("label", { className: "ln-popisek", htmlFor: id + '-g' }, T("skupina")),
+      h("select", { id: id + '-g', className: "ln-vstup ln-vyber", value: skupina, onChange: e => setSkupina(e.target.value) },
+        skupiny.map(g => h("option", { key: g, value: g }, g)))),
+    log && onDoLogu && h("p", { className: "ln-dologu" },
+      vLogu ? h("span", { className: "ln-vlogu" }, T("je v") + ' ' + log.nazev)
+        : h("button", { type: "button", className: "zm-tl-tiche", disabled: uklada || posila,
+            onClick: async () => { if (posila) return; setPosila(true); setChyba(''); try { await onDoLogu(); } catch (e) { setChyba((e && e.message) || T('Uložení se nepodařilo.')); } finally { setPosila(false); } } },
+            posila ? T("Ukládám…") : T("Poslat do") + ' ' + log.nazev)),
+    h("div", { className: "zm-pole-dole" },
+      h("div", { className: "nw-pole-vlevo" },
+        h("button", { type: "button", className: "zm-tl-tiche", onClick: () => akce(onSmaz), disabled: uklada }, T("Odebrat")),
+        // on a phone there is no grip to drag, the order changes here
+        onPosun && !(prvni && posledni) && h(React.Fragment, null,
+          h("button", { type: "button", className: "zm-tl-tiche", title: T("Výš"), "aria-label": T("Výš"), disabled: uklada || prvni, onClick: () => onPosun(-1) }, "↑"),
+          h("button", { type: "button", className: "zm-tl-tiche", title: T("Níž"), "aria-label": T("Níž"), disabled: uklada || posledni, onClick: () => onPosun(1) }, "↓"))),
+      h("div", { className: "zm-pole-akce" },
+        h("button", { type: "button", className: "zm-tl-tiche", onClick: onZrus, disabled: uklada }, T("Zrušit")),
+        h("button", { type: "button", className: "zm-tl", onClick: uloz, disabled: uklada || !cistyNazev }, uklada ? T("Ukládám…") : T("Uložit")))),
+    chyba && h("p", { className: "zm-chyba", role: "alert" }, chyba));
+}
+
+// "+ Link" (me678): a quiet action under a group, like "+ Group". The field shows only after a tap; paste an
+// address and press Enter. It stays open for the next link and closes by itself when left empty.
+function PridejOdkazLinks({ skupina, onPridej }) {
+  const [otevreno, setOtevreno] = useState(false);
+  const [adresa, setAdresa] = useState('');
+  const [uklada, setUklada] = useState(false);
+  const [chyba, setChyba] = useState('');
+  const poleRef = useRef(null);
+  const h = React.createElement;
+  const id = 'ln-nova-' + cleanPageSlug(skupina);
+  const pridej = async () => {
+    if (uklada || !adresa.trim()) return;
+    const u = cistaAdresaLinks(adresa);
+    if (!u) { setChyba(T('Tohle nevypadá jako adresa stránky.')); return; }
+    setUklada(true); setChyba('');
+    try { await onPridej(skupina, u); setAdresa(''); }
+    catch (e) { setChyba((e && e.message) || T('Uložení se nepodařilo.')); }
+    finally { setUklada(false); setTimeout(() => { if (poleRef.current) poleRef.current.focus(); }, 0); }
+  };
+  const zavri = () => { setOtevreno(false); setAdresa(''); setChyba(''); };
+  if (!otevreno) return h("div", { className: "ln-pridej" },
+    h("button", { type: "button", className: "ln-plus", onClick: () => setOtevreno(true) }, T("+ Odkaz")));
+  return h("div", { className: "ln-pridej je-otevrene" },
+    h("div", { className: "ln-pridej-radek" },
+      h("input", { id: id, ref: poleRef, type: "text", inputMode: "url", className: "ln-vstup", value: adresa, maxLength: LINKS_ADRESA_MAX, disabled: uklada, autoFocus: true,
+        autoComplete: "off", autoCapitalize: "off", spellCheck: false, placeholder: T("Vlož adresu a stiskni Enter"), "aria-label": T("přidat odkaz"),
+        onChange: e => { setAdresa(e.target.value); setChyba(''); },
+        onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); pridej(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); zavri(); } },
+        onBlur: () => { if (!adresa.trim() && !uklada) setTimeout(() => { if (!poleRef.current || document.activeElement !== poleRef.current) zavri(); }, 150); },
+        onPaste: () => setChyba('') }),
+      (adresa.trim() || uklada) && h("button", { type: "button", className: "zm-tl", onMouseDown: e => e.preventDefault(), onClick: pridej, disabled: uklada }, uklada ? T("Přidávám…") : T("Přidat"))),
+    chyba && h("p", { className: "zm-chyba", role: "alert" }, chyba));
+}
+
+// me672: pale sample in an empty Links page (only the owner, nothing is saved, it goes with the first link)
+function UkazkaLinks() {
+  const h = React.createElement;
+  const radky = [[T("Blog, který čteš každý týden"), T("A pár slov, proč.")], [T("Nástroj, bez kterého se neobejdeš"), '']];
+  return h("section", { className: "uk-ukazka", "aria-label": T("Ukázka, jak může Links vypadat") },
+    h("p", { className: "uk-popis" }, T("Takhle to může vypadat. Ukázka, vidíš ji jen ty.")),
+    h("div", { className: "f-sekce-vse nw-ramecek uk-bledy", "aria-hidden": "true" },
+      h("section", { className: "f-sekce nw-skupina prvni" },
+        h("h2", null, 'Blogs'),
+        h("ul", { className: "ln-radky" }, radky.map((r, i) => h("li", { key: i, className: "ln-radek" },
+          h("span", { className: "ln-nazev" }, r[0]),
+          r[1] ? h("span", { className: "ln-poznamka" }, r[1]) : h("span", { className: "ln-domena" }, 'example.com')))))));
+}
+
+function LinksStranka({ stranka, odkazy, nacteno, canEdit, user, vlastnik = null, logy = [],
+  onPridej, onUprav, onSmaz, onPoradi, onSkupiny, onNazev, onUvod, onDoLogu = null, onZverejnit = null,
+  onHome, onSignIn, onSignOut, menuStranky = [], onStranka, jazyk = 'cs', onJazyk }) {
+  const [upravuji, setUpravuji] = useState(null);   // id of the edited link
+  const [filtr, setFiltr] = useState('');
+  const [tazeny, setTazeny] = useState(null);       // {skupina, ids, id} while dragging
+  const [zverejnuje, setZverejnuje] = useState(false);
+  const [chyba, setChyba] = useState('');
+  const h = React.createElement;
+  const links = stranka.links || { uvod: '', skupiny: [], log: '' };
+  const skupiny = links.skupiny || [];
+  const vse = (odkazy || []).filter(o => o.adresa && skupiny.indexOf(o.skupina) !== -1);
+  const vSkupine = g => {
+    const l = vse.filter(o => o.skupina === g).sort((a, b) => a.poradi - b.poradi || String(a.id).localeCompare(String(b.id)));
+    if (tazeny && tazeny.skupina === g) return tazeny.ids.map(id => l.find(o => o.id === id)).filter(Boolean);
+    return l;
+  };
+  // me674: a link goes to the Log only by the owner's tap, and only when both this page and the Log are published
+  const logyVenku = logy.filter(l => (l.stav || 'publikovano') === 'publikovano');
+  const log = stranka.stav === 'koncept' || stranka.stav === 'kos' ? null : (logyVenku.find(l => l.id === links.log) || logyVenku[0] || null);
+  const klicVLogu = 'nothings-links-vlogu-' + stranka.id;
+  const [poslane, setPoslane] = useState(() => { try { return JSON.parse(localStorage.getItem(klicVLogu) || '{}') || {}; } catch (e) { return {}; } });
+  const doLogu = o => onDoLogu(o, log.id).then(() => {
+    const n = Object.assign({}, poslane, { [o.id]: o.adresa }); setPoslane(n);
+    try { localStorage.setItem(klicVLogu, JSON.stringify(n)); } catch (e) {}
+  });
+  const posledni = vse.reduce((m, o) => Math.max(m, o.zmeneno || 0), 0) || stranka.updatedAt || 0;
+  const stari = dnuOdCasu(posledni);
+  const datumEn = ms => { try { return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } };
+  // Always English like the label of Now (English is the language of the app's own labels).
+  const stitek = 'links · updated ' + (stari < 1 ? datumEn(posledni || Date.now()) : predNow(stari));
+  // The owner sees every group (to fill it), a visitor only groups that hold a link.
+  const viditelne = skupiny.filter(g => canEdit || vSkupine(g).length > 0);
+  const aktivni = viditelne.indexOf(filtr) !== -1 ? filtr : '';
+  const ukazane = viditelne.filter(g => !aktivni || g === aktivni);
+  const radaFiltru = usePosuvRady(viditelne.join('|') + '/' + (canEdit ? 1 : 0));
+  const jeNovy = vse.some(jeNovyOdkazLinks);
+  const plno = vse.length >= LINKS_CELKEM;
+  const chyt = p => p.catch(e => setChyba((e && e.message) || T('Uložení se nepodařilo.')));
+  const zverejni = async () => { setZverejnuje(true); try { await onZverejnit(); } finally { setZverejnuje(false); } };
+  const presunSkupinu = (g, s) => { const n = skupiny.slice(); const i = n.indexOf(g), j = i + s; if (i < 0 || j < 0 || j >= n.length) return; n[i] = n[j]; n[j] = g; chyt(onSkupiny(n, {}, [])); };
+  const odeberSkupinu = g => {
+    const pocet = vSkupine(g).length;
+    if (pocet && !window.confirm(T('Odebrat skupinu „') + g + T('“ i s jejími odkazy?'))) return;
+    chyt(onSkupiny(skupiny.filter(x => x !== g), {}, [g]));
+  };
+  const prejmenujSkupinu = (g, v) => {
+    const c = cistaSkupinaLinks(v);
+    if (!c || c === g) return Promise.resolve();
+    if (skupiny.indexOf(c) !== -1) return Promise.reject(new Error(T('Taková skupina už tu je.')));
+    if (filtr === g) setFiltr(c);
+    return onSkupiny(skupiny.map(x => x === g ? c : x), { [g]: c }, []);
+  };
+  // Dragging a link by its grip (a computer only): the order follows the pointer, saved on release.
+  const zacniTah = (e, g, id) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    const seznam = e.currentTarget.closest('ul');
+    let ids = vSkupine(g).map(o => o.id);
+    setTazeny({ skupina: g, ids: ids, id: id });
+    const pohyb = ev => {
+      const li = Array.from(seznam.querySelectorAll(':scope > li[data-id]'));
+      let cil = li.length - 1;
+      for (let i = 0; i < li.length; i++) { const r = li[i].getBoundingClientRect(); if (ev.clientY < r.top + r.height / 2) { cil = i; break; } }
+      const odkud = ids.indexOf(id);
+      if (cil === odkud || odkud === -1) return;
+      ids = ids.slice(); ids.splice(odkud, 1); ids.splice(cil, 0, id);
+      setTazeny({ skupina: g, ids: ids, id: id });
+    };
+    const konec = () => {
+      window.removeEventListener('pointermove', pohyb); window.removeEventListener('pointerup', konec); window.removeEventListener('pointercancel', konec);
+      const puvodni = vSkupine(g).map(o => o.id);
+      setTazeny(null);
+      if (ids.join() !== puvodni.join()) chyt(onPoradi(ids));
+    };
+    window.addEventListener('pointermove', pohyb); window.addEventListener('pointerup', konec); window.addEventListener('pointercancel', konec);
+  };
+  const posun = (g, o, s) => {
+    const ids = vSkupine(g).map(x => x.id);
+    const i = ids.indexOf(o.id), j = i + s;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    ids[i] = ids[j]; ids[j] = o.id;
+    chyt(onPoradi(ids));
+  };
+  const radek = (o, g, i, n) => upravuji === o.id
+    ? h("li", { key: o.id, className: "ln-radek je-uprava" },
+        h(PoleOdkazuLinks, { odkaz: o, skupiny: skupiny, prvni: i === 0, posledni: i === n - 1,
+          onUloz: v => onUprav(o, v).then(() => setUpravuji(null)),
+          onZrus: () => setUpravuji(null),
+          onSmaz: () => onSmaz(o).then(() => setUpravuji(null)),
+          onPosun: s => posun(g, o, s),
+          log: log, vLogu: poslane[o.id] === o.adresa, onDoLogu: log && onDoLogu ? () => doLogu(o) : null }))
+    : h("li", { key: o.id, "data-id": o.id, className: "ln-radek" + (jeNovyOdkazLinks(o) ? " je-novy" : "") + (tazeny && tazeny.id === o.id ? " je-tazeny" : "") },
+        canEdit && n > 1 && h("span", { className: "nw-uchop", title: T("Táhni a změň pořadí"), "aria-hidden": "true", onPointerDown: e => zacniTah(e, g, o.id) },
+          h("svg", { width: 10, height: 16, viewBox: "0 0 10 16", fill: "currentColor" }, [[2.5, 3], [7.5, 3], [2.5, 8], [7.5, 8], [2.5, 13], [7.5, 13]].map((b, k) => h("circle", { key: k, cx: b[0], cy: b[1], r: 1.4 })))),
+        jeNovyOdkazLinks(o) && h("span", { className: "ln-tecka", title: T("Přidáno za posledních 30 dní"), "aria-hidden": "true" }),
+        h("span", { className: "ln-radek-hlava" },
+          h("a", { href: o.adresa, className: "ln-nazev", target: "_blank", rel: "nofollow noopener ugc", title: domenaOdkazu(o.adresa) }, o.nazev),
+          jeNovyOdkazLinks(o) && h("span", { className: "ln-jen-ctecka" }, ' (' + T("nový") + ')'),
+          canEdit && h("button", { type: "button", className: "zm-tuzka", title: T("Upravit"), "aria-label": T("Upravit") + ' ' + o.nazev, onClick: () => setUpravuji(o.id) }, tuzkaSvg())),
+        o.poznamka ? h("span", { className: "ln-poznamka" }, o.poznamka) : h("span", { className: "ln-domena" }, domenaOdkazu(o.adresa)));
+  const sekce = (g, i) => {
+    const l = vSkupine(g);
+    const kde = skupiny.indexOf(g);
+    return h("section", { key: g, className: "f-sekce nw-skupina" + (i === 0 ? " prvni" : "") },
+      canEdit
+        ? h("div", { className: "nw-hlava" },
+            h(UpravitelnyText, { key: 'sk-' + g, tag: "h2", className: "nw-nazev", tridaPole: "sz-pole-skupina", hodnota: g, max: NOW_SKUPINA_MAX, canEdit: true,
+              onUloz: v => prejmenujSkupinu(g, v), vychozi: g, popisPole: T("Název skupiny"), popisTuzky: T("Přejmenovat skupinu") }),
+            h("span", { className: "nw-hlava-akce" },
+              h("button", { type: "button", className: "zm-tl-tiche", title: T("Výš"), "aria-label": T("Výš"), disabled: kde === 0, onClick: () => presunSkupinu(g, -1) }, "↑"),
+              h("button", { type: "button", className: "zm-tl-tiche", title: T("Níž"), "aria-label": T("Níž"), disabled: kde === skupiny.length - 1, onClick: () => presunSkupinu(g, 1) }, "↓"),
+              h("button", { type: "button", className: "zm-tl-tiche", title: T("Odebrat skupinu"), "aria-label": T("Odebrat skupinu"), onClick: () => odeberSkupinu(g) }, "×")))
+        : h("h2", null, g),
+      l.length > 0 && h("ul", { className: "ln-radky" }, l.map((o, k) => radek(o, g, k, l.length))),
+      canEdit && (plno ? h("p", { className: "nw-strop" }, T("Stránka Links je plná (200 odkazů)."))
+        : l.length >= LINKS_VE_SKUPINE ? h("p", { className: "nw-strop" }, T("Nejvýš 30 odkazů ve skupině."))
+        : h(PridejOdkazLinks, { skupina: g, onPridej: onPridej })));
+  };
+  return h("div", { className: "mym-wrap about-page zm-stranka nw-stranka ln-stranka" },
+    VYPIS_JEN_TEXT && !user && h(SluzbaLista, {}),
+    (!VYPIS_JEN_TEXT || user) && h("div", { className: "mym-head" },
+      h("div", { className: "mym-head-in" },
+        znackaVlevo("mym-brandlink flex items-center gap-2 text-[14px] sm:text-[15px] font-bold tracking-[0.2em] text-accent hover:opacity-80 transition-opacity"),
+        h("button", { onClick: onHome, title: TITULEK_UPROSTRED, className: "mym-wordmark-pub" }, napisZnacky()),
+        h("div", { className: "mym-page-actions flex items-center gap-2" + (vlastnik ? " ma-vlastnika" : "") },
+          h(MenuStranek, { stranky: menuStranky, aktivni: stranka.slug, onStranka: onStranka, navic: [user && !vlastnik && { text: T("Odhlásit"), akce: onSignOut }, (!user && onSignIn && ukazPrihlaseni()) && { text: T("Přihlásit"), akce: onSignIn }] }),
+          h(PrepinacJazyka, { jazyk: jazyk, onZmena: onJazyk }),
+          vlastnik ? h(MenuVlastnika, { vlastnik: vlastnik, stranky: menuStranky, onStranka: onStranka }) :
+          user && h("button", { onClick: onSignOut, title: T("Odhlásit správce"), className: "mym-odhlasit h-9 px-3.5 rounded-full border border-line text-faint hover:text-accent hover:border-accent text-[13px] font-semibold transition-colors" }, T("Odhlásit"))))),
+    h("main", { className: "zm-main" },
+      h("p", { className: "zm-stitek" }, stitek),
+      canEdit && stranka.stav === 'koncept' && onZverejnit && h("p", { className: "lg-koncept" },
+        h("span", null, T("Koncept. Zatím ho vidíš jen ty.")), ' ',
+        h("button", { type: "button", className: "zm-tl", onClick: zverejni, disabled: zverejnuje }, zverejnuje ? T("Ukládám…") : T("Zveřejnit"))),
+      h(UpravitelnyText, { tag: "h1", className: "zm-nadpis", tridaPole: "zm-pole-nazev", hodnota: stranka.nazev, max: ZMENY_NAZEV_MAX, canEdit: canEdit, onUloz: onNazev,
+        vychozi: 'Links', popisPole: T("Název stránky"), popisTuzky: T("Upravit název") }),
+      h("div", { className: "zm-text" },
+        (canEdit || links.uvod) && h(UpravitelnyText, { tag: "p", className: "zm-uvod" + (links.uvod ? "" : " nw-uvod-prazdny"), tridaPole: "zm-pole-uvod", hodnota: links.uvod, max: LINKS_UVOD_MAX, canEdit: canEdit, onUloz: onUvod,
+          vychozi: T("Jedna věta o tom, co tu sbíráš."), popisPole: T("Věta pod nadpisem"), popisTuzky: T("Upravit větu") }),
+        chyba && h("p", { className: "zm-chyba", role: "alert" }, chyba),
+        viditelne.length > 1 && h("nav", { className: "z-filtr lg-filtr lg-rada" + radaFiltru.trida, ref: radaFiltru.ref, "aria-label": T("Ukázat skupinu") },
+          [''].concat(viditelne).map(g => h("button", {
+            key: g || 'vse', type: "button", className: g === aktivni ? "on" : "", "aria-pressed": g === aktivni ? "true" : "false",
+            onClick: () => setFiltr(g)
+          }, g || 'All'))),
+        viditelne.length > 0 || canEdit
+          ? h("div", { className: "f-sekce-vse nw-ramecek" },
+              ukazane.map(sekce),
+              canEdit && !aktivni && skupiny.length < LINKS_SKUPIN_MAX && h("section", { className: "f-sekce nw-skupina" + (viditelne.length ? "" : " prvni") },
+                h(NovaSkupinaNow, { pouzite: skupiny, navrhy: LINKS_NAVRHY, onPridej: g => onSkupiny(skupiny.concat([cistaSkupinaLinks(g)]), {}, []) })))
+          : nacteno && h("p", { className: "zm-prazdno" }, T("Zatím tu nic není.")),
+        canEdit && nacteno && vse.length === 0 && h(UkazkaLinks, null),
+        jeNovy && h("p", { className: "ln-legenda" }, h("span", { className: "ln-tecka", "aria-hidden": "true" }), T("přidáno za posledních 30 dní")))));
+}
+
+/* me640: PRŮVODCE nothings v deníku majitele (jmeno.nothings.me/guide/<tema>).
+   Obsah se bere přímo ze stránek Features (/features-*.html na stejném původu, viz worker: soubory s tečkou
+   jdou z kořene webu), takže je pořád stejný jako na nothings.me/features a nic se nekopíruje do deníků.
+   Vykresluje se do shadow DOM se styly stránky Features, aby se styly deníku a Features neovlivňovaly.
+   Vidí jen majitel; nepočítá se do stránek; vypne se v Nastavení nebo odkazem dole. */
+const PRUVODCE_CACHE = {};
+function nactiTemaPruvodce(t) {
+  if (!PRUVODCE_CACHE[t.k]) {
+    PRUVODCE_CACHE[t.k] = fetch(t.soubor + '?v=' + t.zmena + (t.snimky ? '-' + t.snimky : ''), { credentials: 'same-origin' }) // me680: new pictures reload the page without marking the topic as updated
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(html => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const main = doc.querySelector('main');
+        if (!main) throw new Error('bez main');
+        main.querySelectorAll('script, iframe, form, .r-zpet, .r-dalsi').forEach(x => x.remove());
+        const styl = Array.from(doc.querySelectorAll('style')).map(x => x.textContent).join('\n');
+        return { styl, html: main.outerHTML };
+      })
+      .catch(e => { delete PRUVODCE_CACHE[t.k]; throw e; });
+  }
+  return PRUVODCE_CACHE[t.k];
+}
+function ObsahPruvodce({ tema, onTema, onNacteno }) {
+  const ref = useRef(null);
+  const [chyba, setChyba] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let pryc = false;
+    setChyba(false);
+    const koren = el.shadowRoot || el.attachShadow({ mode: 'open' });
+    koren.innerHTML = '';
+    nactiTemaPruvodce(tema).then(o => {
+      if (pryc) return;
+      const cisty = typeof DOMPurify !== 'undefined' ? DOMPurify.sanitize(o.html, { ADD_ATTR: ['loading', 'decoding'] }) : o.html;
+      koren.innerHTML = '<style>' + o.styl + '\n:host{display:block}main{padding-top:0!important;margin-top:0!important}.f-tl,.r-zpet,.r-dalsi{display:none!important}@media (max-width:719px){.r-obal{padding-left:0!important;padding-right:0!important}}</style>' + cisty;
+      // Odkazy na jiné téma průvodce zůstanou v deníku, ostatní vedou na nothings.me do nové záložky.
+      koren.querySelectorAll('a[href]').forEach(a => {
+        const href = a.getAttribute('href') || '';
+        const m = href.match(/^\/features\/([a-z]+)\/?(#.*)?$/);
+        const jiny = m && PRUVODCE.find(x => x.k === m[1]);
+        if (jiny) { a.addEventListener('click', e => { e.preventDefault(); onTema(jiny.k); }); return; }
+        if (href.charAt(0) === '#') return;
+        if (href.charAt(0) === '/') a.setAttribute('href', 'https://nothings.me' + href);
+        a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener');
+      });
+      onNacteno && onNacteno();
+    }).catch(e => { console.warn('me640 průvodce', e); if (!pryc) setChyba(true); });
+    return () => { pryc = true; };
+  }, [tema.k]);
+  return React.createElement(React.Fragment, null,
+    React.createElement("div", { ref, className: "pv-obsah" }),
+    chyba && React.createElement("p", { className: "zm-prazdno" }, T("Průvodce se teď nepodařilo načíst."), ' ',
+      React.createElement("a", { href: 'https://nothings.me/features/' + tema.k, target: "_blank", rel: "noopener" }, T("Otevřít na nothings.me"))));
+}
+function PruvodceStranka({ tema, stav = {}, onTema, onVideno, onSkryt, vlastnik = null, user, onHome, onSignOut, menuStranky = [], onStranka, jazyk = 'cs', onJazyk }) {
+  const h = React.createElement;
+  const t = PRUVODCE.find(x => x.k === tema) || PRUVODCE[0];
+  const novinka = x => !!(stav[x.k] && stav[x.k] < x.zmena);
+  const radaTemat = usePosuvRady(PRUVODCE.length + '/' + t.k); // me673: seven topics stay on one line on a phone
+  // the chosen topic slides into view (Links is the last one and would wait off the screen)
+  useEffect(() => {
+    const el = radaTemat.ref.current; const on = el && el.querySelector('button.on');
+    if (!on || el.scrollWidth <= el.clientWidth + 4) return;
+    const r = on.getBoundingClientRect(), o = el.getBoundingClientRect();
+    el.scrollLeft = Math.max(0, el.scrollLeft + (r.left - o.left) - (o.width - r.width) / 2);
+  }, [t.k]);
+  return h("div", { className: "mym-wrap about-page zm-stranka pv-stranka" },
+    h("div", { className: "mym-head" },
+      h("div", { className: "mym-head-in" },
+        znackaVlevo("mym-brandlink flex items-center gap-2 text-[14px] sm:text-[15px] font-bold tracking-[0.2em] text-accent hover:opacity-80 transition-opacity"),
+        h("button", { onClick: onHome, title: TITULEK_UPROSTRED, className: "mym-wordmark-pub" }, napisZnacky()),
+        h("div", { className: "mym-page-actions flex items-center gap-2" + (vlastnik ? " ma-vlastnika" : "") },
+          h(MenuStranek, { stranky: menuStranky, aktivni: PRUVODCE_SLUG, onStranka: onStranka, navic: [] }),
+          h(PrepinacJazyka, { jazyk: jazyk, onZmena: onJazyk }),
+          vlastnik ? h(MenuVlastnika, { vlastnik: vlastnik, stranky: menuStranky, onStranka: onStranka, aktivni: PRUVODCE_SLUG }) :
+          user && h("button", { onClick: onSignOut, className: "mym-odhlasit h-9 px-3.5 rounded-full border border-line text-faint text-[13px] font-semibold" }, T("Odhlásit"))))),
+    h("main", { className: "zm-main" },
+      h("p", { className: "zm-stitek" }, T("průvodce · vidíš jen ty")),
+      h("nav", { className: "z-filtr pv-temata lg-rada" + radaTemat.trida, ref: radaTemat.ref, "aria-label": T("Témata průvodce") },
+        PRUVODCE.map(x => h("button", { key: x.k, type: "button", className: x.k === t.k ? "on" : "", "aria-pressed": x.k === t.k ? "true" : "false", onClick: () => onTema(x.k) },
+          x.nazev, novinka(x) && x.k !== t.k && h("span", { className: "mym-menu-novinka je-tecka", title: "updated", role: "img", "aria-label": "updated" })))), // me680: the same dot as in the menu
+      h(ObsahPruvodce, { key: t.k, tema: t, onTema: onTema, onNacteno: () => onVideno && onVideno(t.k, t.zmena) }),
+      h("div", { className: "pv-pata" },
+        h("p", null, T("Stejné jako na"), ' ', h("a", { href: 'https://nothings.me/features/' + t.k, target: "_blank", rel: "noopener" }, 'nothings.me/features'), T(", vždy aktuální.")),
+        h("p", null, h("button", { type: "button", className: "zm-tl", onClick: onSkryt }, T("Schovat průvodce z menu")), ' ',
+          h("span", { className: "pv-pozn" }, T("Zpátky ho zapneš v Nastavení."))))));
 }

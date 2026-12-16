@@ -1,0 +1,22 @@
+// me663: one Log per journal (+ New log goes away like + Now) and Log tabs that slide sideways on a phone.
+const fs = require('fs');
+const ME = (process.env.ME_DIR || '/home/claude/me') + '/';
+const c = fs.readFileSync(ME + 'js/components.js', 'utf8'), z = fs.readFileSync(ME + 'js/zmeny.js', 'utf8'), h = fs.readFileSync(ME + 'app.html', 'utf8');
+const f = fs.readFileSync(ME + 'features-log.html', 'utf8'), core = fs.readFileSync(ME + 'js/core.js', 'utf8');
+let zle = 0, pocet = 0; const ok = (p, v) => { pocet++; if (!v) zle++; console.log((v ? 'ok    | ' : 'ROZBITO | ') + p); };
+const kolik = (s, co) => s.split(co).length - 1;
+ok('+ New log is offered only while the journal has no Log (drafts and the trash count)', c.includes('logJdeZalozit() && !stranky.concat(kos || []).some(s => s.log) && h("button"'));
+ok('+ Now keeps its own check', c.includes('!stranky.concat(kos || []).some(s => s.now) && h("button"'));
+ok('the row hook exists once', kolik(z, 'function usePosuvRady(klic) {') === 1);
+ok('the writing field row slides', z.includes('className: "zm-druhy lg-rada" + radaPole.trida, ref: radaPole.ref'));
+ok('the filter row slides', z.includes('className: "z-filtr lg-filtr lg-rada" + radaFiltru.trida, ref: radaFiltru.ref'));
+ok('hooks are called before anything renders conditionally', z.indexOf('const radaPole = usePosuvRady(') > z.indexOf('function PoleLogu(') && z.indexOf('const radaFiltru = usePosuvRady(') > z.indexOf('function LogStranka('));
+const css = (h.match(/@media \(max-width: 639px\) \{\s*\.lg-stranka \.lg-rada \{[^]*?\n    \}/) || [''])[0];
+ok('phone CSS: one line that scrolls sideways', /flex-wrap: nowrap !important; overflow-x: auto/.test(css));
+ok('phone CSS: no scrollbar, tabs keep their width', css.includes('.lg-rada::-webkit-scrollbar { display: none; }') && css.includes('.lg-rada > * { flex-shrink: 0; white-space: nowrap; }'));
+ok('phone CSS: fading edges for all three positions', ['posuv-p', 'posuv-l', 'posuv-lp'].every(k => css.includes('.lg-rada.' + k + ' {')));
+ok('Features Log: one per journal, no more "More than one"', f.includes('A journal has one Log') && !f.includes('More than one') && f.includes('swipe through'));
+ok('the guide marks Log as updated', (m => !!m && m[1] >= '2026-12-15')(core.match(/\{ k: 'log', nazev: 'Log', soubor: '\/features-log\.html', zmena: '([0-9a-z-]+)'(?:, snimky: '[0-9]+')? \}/)));
+['jazyk', 'core', 'components', 'gallery', 'zmeny'].forEach(n => ok(n + '.js has me663 or newer in app.html', (m => !!m && +m[1] >= 663)(h.match(new RegExp('/js/' + n + '\\.js\\?v=\\d{8}me(\\d+)')))));
+console.log('t-jedenlog663: ' + (pocet - zle) + '/' + pocet);
+process.exit(zle ? 1 : 0);

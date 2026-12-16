@@ -42,13 +42,13 @@ function run(url,{exists=true,docs=[],authUid=null}={}){
 let zle=0,pocet=0;const ok=(p,c)=>{pocet++;if(!c)zle++;console.log((c?'ok    | ':'ROZBITO | ')+p);};
 const w8=ms=>new Promise(k=>setTimeout(k,ms));
 (async()=>{
-  // 1) prázdný deník: založí About a Log jako koncepty
+  // 1) prázdný deník: založí jen Log jako koncept (me640: About už ne)
   global.STRANKY=[];global.KONCEPTY=[];global.LOGY=[];global.ZMENY=[];global.META={meta:true,credo:'',author:''};global.ZAPSANO=[];
   let r=await run('https://novy.nothings.me/',{docs:[],authUid:'U1'});await w8(900);
   let st=(global.ZAPSANO||[]).filter(z=>/stranky-koncepty\/p[a-z0-9]+$/.test(z.p));
-  const ab=st.filter(z=>z.d.slug==='about').pop(), lg=st.filter(z=>z.d.slug==='changes').pop();
-  ok('About koncept s osnovou',!!ab&&/Write a few sentences about yourself|pár vět o sobě/.test(ab.d.html));
-  ok('Log koncept What changed se záložkami',!!lg&&lg.d.nazev==='What changed'&&lg.d.log&&lg.d.log.zalozky.join(',')==='New,Made it,Joy');
+  const ab=st.filter(z=>z.d.slug==='about').pop(), lg=st.filter(z=>z.d.slug==='log').pop();
+  ok('About se nezakládá (me640)',!ab);
+  ok('Log koncept „Log“ na /log bez záložek (me640, ne What changed)',!!lg&&lg.d.nazev==='Log'&&lg.d.log&&lg.d.log.zalozky.length===0&&!st.some(z=>z.d.slug==='changes'));
   ok('nic se nezveřejnilo',!(global.ZAPSANO||[]).some(z=>/\/stranky\/p/.test(z.p)));
   const d=global.OKNO.document;
   ok('v prázdné zdi ukázky',!!d.querySelector('.uk-zed .uk-karty'));
@@ -64,6 +64,27 @@ const w8=ms=>new Promise(k=>setTimeout(k,ms));
   const d3=global.OKNO.document;
   ok('deník s příspěvkem: žádné koncepty',!(global.ZAPSANO||[]).some(z=>/stranky-koncepty/.test(z.p)));
   ok('deník s příspěvkem: bez ukázkových karet',!d3.querySelector('.uk-zed'));
+  // 3a) me640: Log bez záložek ukáže ukázku bez štítků
+  global.STRANKY=[];global.LOGY=[];
+  global.KONCEPTY=[{id:'pl0',nazev:'Log',slug:'log',html:'',log:{zalozky:[],uvod:''},stav:'koncept'}];
+  r=await run('https://novy.nothings.me/log',{docs:[],authUid:'U1'});await w8(700);
+  let u0=global.OKNO.document.querySelector('.uk-ukazka');
+  ok('Log bez záložek: ukázka bez štítků',!!u0&&/Started a journal on nothings\./.test(u0.textContent)&&!/New:/.test(u0.textContent));
+  // 3b) me640: prázdný Log a prázdná Now ukážou majiteli bledou ukázku, s řádkem ne
+  global.STRANKY=[];global.LOGY=[];
+  global.KONCEPTY=[{id:'pl1',nazev:'What changed',slug:'changes',html:'',log:{zalozky:['New','Made it','Joy'],uvod:''},stav:'koncept'},{id:'pn1',nazev:'Now',slug:'now',html:'',now:{uvod:'',skupiny:['Focused on'],log:''},stav:'koncept'}];
+  r=await run('https://novy.nothings.me/changes',{docs:[],authUid:'U1'});await w8(700);
+  let u=global.OKNO.document.querySelector('.uk-ukazka');
+  ok('prázdný Log: ukázka pro majitele',!!u&&/New:/.test(u.textContent)&&/Started a journal on nothings\./.test(u.textContent)&&/Joy:/.test(u.textContent));
+  global.LOGY=[{id:'2026-12-12-1',den:'2026-12-12',text:'Hello',zalozka:'New'}];
+  r=await run('https://novy.nothings.me/changes',{docs:[],authUid:'U1'});await w8(700);
+  ok('Log se zápisem: bez ukázky',!global.OKNO.document.querySelector('.uk-ukazka'));
+  global.LOGY=[];
+  r=await run('https://novy.nothings.me/now',{docs:[],authUid:'U1'});await w8(700);
+  u=global.OKNO.document.querySelector('.uk-ukazka');
+  ok('prázdná Now: ukázka pro majitele',!!u&&/Reading/.test(u.textContent)&&/The Remains of the Day/.test(u.textContent)&&/Listening/.test(u.textContent));
+  ok('bez chyb (Log a Now)',r.errs.length===0||(console.log(r.errs),false));
+  global.KONCEPTY=[];
   // 4) návštěvník prázdného deníku nevidí ukázky
   r=await run('https://novy.nothings.me/',{docs:[]});await w8(500);
   const d4=global.OKNO.document;

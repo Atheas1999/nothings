@@ -177,6 +177,13 @@ main{max-width:1240px}.hl{max-width:1240px}
 .filtr i{color:var(--svetla)}
 #krok-admin section[data-panel="deniky"]{padding-top:0}
 #krok-admin section[data-panel="deniky"] > h2,#krok-admin section[data-panel="deniky"] > .napoveda{display:none}
+.kos-prehled{margin-top:38px;padding-top:24px;border-top:1px solid var(--linka)}
+.kos-prehled h3{margin:0 0 6px;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:22px;line-height:1.2}
+.kos-prehled .velka{margin-top:18px}
+.kos-prehled td:not(:first-child),.kos-prehled th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+/* me685: seznam prázdných deníků, text vlevo */
+.kos-prehled.prazdne td:not(:first-child),.kos-prehled.prazdne th:not(:first-child){text-align:left}
+.kos-prehled.prazdne td{vertical-align:middle}
 .deniky{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin-top:14px;align-items:start}
 .kdo{font-family:inherit;font-size:13px;color:var(--tlum)}
 .kdo a,.kdo .odk{color:var(--tlum);text-decoration:none;font-family:inherit}
@@ -335,6 +342,34 @@ main{max-width:1240px}.hl{max-width:1240px}
     <div class="prazdno" id="p-deniky" hidden>Zatím žádný deník neexistuje.</div>
     <div class="prazdno" id="p-filtr" hidden>Tomuhle hledání žádný deník neodpovídá. <button class="odk" id="tl-zrusit-filtr" type="button">Zrušit filtr</button></div>
 
+    <div class="kos-prehled" id="kos-prehled">
+      <h3>Koncepty a koš</h3>
+      <p class="tlum">Počty rozepsaných konceptů a věcí v koši, po denících. Jen čísla, žádné názvy ani texty. Načtou se až po kliknutí.</p>
+      <div class="radek"><button class="tl2" id="tl-kos-nacist" type="button">Načíst přehled</button></div>
+      <p class="hlaska" id="hl-kos" role="status"></p>
+      <div class="velka" id="kos-souhrn" aria-label="Koncepty a koš celkem" hidden>
+        <div><b id="k-kp">0</b><span>konceptů příspěvků</span></div>
+        <div><b id="k-ks">0</b><span>konceptů stránek</span></div>
+        <div><b id="k-op">0</b><span>příspěvků v koši</span></div>
+        <div><b id="k-os">0</b><span>stránek v koši</span></div>
+      </div>
+      <div class="obal" id="kos-obal" hidden><table>
+        <thead><tr><th>Deník</th><th>Koncepty příspěvků</th><th>Koncepty stránek</th><th>Koš příspěvků</th><th>Koš stránek</th></tr></thead>
+        <tbody id="t-kos"></tbody>
+      </table></div>
+    </div>
+
+    <div class="kos-prehled prazdne" id="prazdne-prehled">
+      <h3>Prázdné deníky</h3>
+      <p class="tlum">Deníky bez příspěvků a bez stránek (zveřejněných i rozepsaných). Nedotčené koncepty z prvních kroků (prázdná About, Log bez zápisu, Now bez řádku, Links bez odkazu), koš a citát se nepočítají. Smazat jdou 30 dní po založení, deníky založené před 11. 12. 2026 až od 11. 1. 2027. Tvoje vlastní a placené deníky tu nejsou. Načte se až po kliknutí.</p>
+      <div class="radek"><button class="tl2" id="tl-prazdne-najit" type="button">Najít prázdné deníky</button></div>
+      <p class="hlaska" id="hl-prazdne" role="status"></p>
+      <div class="obal" id="prazdne-obal" hidden><table>
+        <thead><tr><th>Deník</th><th>E-mail</th><th>Založen</th><th>Co v něm je</th><th>Smazat lze</th><th></th></tr></thead>
+        <tbody id="t-prazdne"></tbody>
+      </table></div>
+    </div>
+
     <div class="smaz" id="smaz" hidden>
       <h3>Smazat deník <span id="smaz-jmeno"></span></h3>
       <p class="tlum">Smažou se všechny záznamy, stránky, koš i fotky. Účet Google toho člověka zůstane, jen už nebude mít deník. Nejde to vrátit. Pokud má pořád pozvánku, může si založit nový: když to nechceš, odeber mu ji nahoře.</p>
@@ -421,7 +456,7 @@ main{max-width:1240px}.hl{max-width:1240px}
 </main>
 
 <script src="/js/config.js?v=20261120me403"></script>
-<script src="/js/texty.js?v=20261211me634"></script>
+<script src="/js/texty.js?v=20261216me699"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
@@ -1251,10 +1286,175 @@ main{max-width:1240px}.hl{max-width:1240px}
     });
   }
 
+  // me648: přehled konceptů a koše po denících. Čte jen počty (count), žádný obsah, a až po kliknutí,
+  // ať se čtení neplatí při každém otevření administrace.
+  var KOS_KOLEKCE = ['galerie-v2-koncepty', 'stranky-koncepty', 'galerie-v2-kos', 'stranky-kos'];
+  function spocitejKolekci(cesta) {
+    var col = db.collection(cesta);
+    var rucne = function () { return col.get().then(function (s) { return s.size; }); };
+    try {
+      if (typeof col.count !== 'function') return rucne();
+      return col.count().get().then(function (s) { return s.data().count; }, rucne);
+    } catch (e) { return rucne(); }
+  }
+  function nactiKos(b) {
+    b.disabled = true;
+    hlaska($('hl-kos'), 'Počítám…', false);
+    var deniky = stav.deniky.map(function (d) { return d._id; });
+    Promise.all(deniky.map(function (jmeno) {
+      return Promise.all(KOS_KOLEKCE.map(function (k) { return spocitejKolekci('denik/' + jmeno + '/' + k); }))
+        .then(function (c) { return { jmeno: jmeno, c: c }; });
+    })).then(function (radky) {
+      var celkem = [0, 0, 0, 0], tb = $('t-kos');
+      var soucet = function (r) { return r.c.reduce(function (x, y) { return x + y; }, 0); };
+      radky.sort(function (a, c) { return soucet(c) - soucet(a) || (a.jmeno < c.jmeno ? -1 : 1); });
+      tb.textContent = '';
+      radky.forEach(function (r) {
+        var tr = document.createElement('tr');
+        bunka(tr, r.jmeno);
+        r.c.forEach(function (n, i) { celkem[i] += n; bunka(tr, n); });
+        tb.appendChild(tr);
+      });
+      ['k-kp', 'k-ks', 'k-op', 'k-os'].forEach(function (id, i) { $(id).textContent = String(celkem[i]); });
+      $('kos-souhrn').hidden = false;
+      $('kos-obal').hidden = !radky.length;
+      b.disabled = false; b.textContent = 'Načíst znovu';
+      var cas = new Date().toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+      hlaska($('hl-kos'), 'Stav k ' + cas + '.', false);
+    }).catch(function () {
+      b.disabled = false;
+      hlaska($('hl-kos'), 'Přehled se nepodařilo načíst. Zkus to znovu.', true);
+    });
+  }
+  $('tl-kos-nacist').addEventListener('click', function () { nactiKos($('tl-kos-nacist')); });
+
+  // ---------- me685: prázdné deníky (Terms: Empty journals) ----------
+  // Prázdný deník: žádný příspěvek (zveřejněný ani rozepsaný) a žádná stránka. Nepočítá se koš, citát
+  // ani nedotčené koncepty z prvních kroků (prázdná About, Log bez zápisu, Now bez řádku, Links bez odkazu)
+  // a příspěvek otevřený a zavřený bez psaní. V pochybnostech deník prázdný NENÍ.
+  // Čte se až po kliknutí. Nic se nemaže samo: každý deník jde přes stejné potvrzení jménem jako jinde.
+  var VLASTNI_DENIKY = ['zoli', 'mercatino', 'seznam'];   // deníky provozovatele, v seznamu nikdy nejsou
+  var DEN_MS = 86400000;
+  var PRAZDNE_STARE_PRED = Date.UTC(2026, 11, 10, 23);    // 11. 12. 2026 00:00 v Praze
+  var PRAZDNE_STARE_OD = Date.UTC(2027, 0, 10, 23);       // staré deníky mají čas do 10. 1. 2027 včetně
+  var ABOUT_OSNOVA = '<p>Hi, I am … Write a few sentences about yourself here.</p><p>What you do, what you like, and where people can find you elsewhere.</p>';
+  function prazdnyOd(d) {
+    var z = naMs(d.createdAt), po30 = z + 30 * DEN_MS;
+    return z < PRAZDNE_STARE_PRED ? Math.max(po30, PRAZDNE_STARE_OD) : po30;
+  }
+  function bezZnacek(html) { return String(html || '').replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;/g, '').replace(/[\s​ ]/g, ''); }
+  // Stejné měřítko jako jePrazdnyKoncept v app.js (me649): nic kromě základních polí, žádný nadpis, text ani fotka.
+  function jePrazdnyKonceptPrispevku(e) {
+    if (!e) return false;
+    if (String(e.title || '').trim() || e.cover) return false;
+    var ZAKLAD = ['id', 'date', 'title', 'notes', 'deleted', 'koncept', 'createdAt', 'updatedAt', 'cover'];
+    for (var k in e) {
+      if (!Object.prototype.hasOwnProperty.call(e, k) || ZAKLAD.indexOf(k) >= 0) continue;
+      var v = e[k];
+      if (v === undefined || v === null || v === '' || v === false) continue;
+      if (Array.isArray(v) && !v.length) continue;
+      if (typeof v === 'object' && !Array.isArray(v) && typeof v.toMillis !== 'function' && !Object.keys(v).length) continue;
+      return false;
+    }
+    var n = String(e.notes || '');
+    if (/<(?!\/?(div|p|br|span)\b)[a-z]/i.test(n)) return false;   // fotka, odkaz, seznam, nadpis…
+    return !bezZnacek(n);
+  }
+  function maNeco(cesta) { return db.collection(cesta).limit(1).get().then(function (s) { return !s.empty; }); }
+  // Vrací { prazdny, popis }. popis říká, co v deníku leží (i u prázdného: nedotčené koncepty, koš).
+  function zjistiPrazdny(jmeno) {
+    var z = 'denik/' + jmeno + '/';
+    return db.collection(z + 'galerie-v2').where('deleted', '==', false).limit(1).get().then(function (s) {
+      if (!s.empty) return { prazdny: false, popis: 'má příspěvky' };
+      // pro jistotu i dokumenty bez pole deleted (dotaz výše je nevidí); meta a smazané se nepočítají
+      return db.collection(z + 'galerie-v2').limit(50).get().then(function (vse) {
+        var zive = 0, smazane = 0;
+        vse.forEach(function (x) { if (x.id === 'meta') return; if ((x.data() || {}).deleted === true) smazane++; else zive++; });
+        if (zive) return { prazdny: false, popis: 'má příspěvky' };
+        return Promise.all([
+          db.collection(z + 'galerie-v2-koncepty').limit(20).get(),
+          maNeco(z + 'stranky'),
+          db.collection(z + 'stranky-koncepty').limit(31).get(),
+          spocitejKolekci(z + 'galerie-v2-kos'),
+          spocitejKolekci(z + 'stranky-kos')
+        ]).then(function (r) {
+          var konceptu = 0, plny = false;
+          r[0].forEach(function (x) { konceptu++; if (!jePrazdnyKonceptPrispevku(x.data() || {})) plny = true; });
+          if (plny || konceptu >= 20) return { prazdny: false, popis: 'má rozepsaný příspěvek' };
+          if (r[1]) return { prazdny: false, popis: 'má zveřejněnou stránku' };
+          var stranky = []; r[2].forEach(function (x) { stranky.push({ id: x.id, d: x.data() || {} }); });
+          return Promise.all(stranky.map(function (st) {
+            var d = st.d;
+            if (d.log) return maNeco(z + 'logy/' + st.id + '/zapisy').then(function (ma) { return { nazev: d.nazev || 'Log', dotcena: ma }; });
+            if (d.now) return maNeco(z + 'nyni/' + st.id + '/radky').then(function (ma) { return { nazev: d.nazev || 'Now', dotcena: ma }; });
+            if (d.links) return maNeco(z + 'odkazy/' + st.id + '/radky').then(function (ma) { return { nazev: d.nazev || 'Links', dotcena: ma }; });
+            var h = String(d.html || '').replace(/\s+/g, ' ').trim();
+            var nic = !h || h === '<p></p>' || h === '<p><br></p>' || h === ABOUT_OSNOVA || (!bezZnacek(h) && !/<(?!\/?(div|p|br|span)\b)[a-z]/i.test(h));
+            return { nazev: d.nazev || 'stránka', dotcena: !nic };
+          })).then(function (vysl) {
+            if (vysl.some(function (v) { return v.dotcena; })) return { prazdny: false, popis: 'má rozepsanou stránku' };
+            var casti = [];
+            if (vysl.length) casti.push('nedotčený koncept: ' + vysl.map(function (v) { return v.nazev; }).join(', '));
+            if (konceptu) casti.push('prázdný koncept příspěvku: ' + konceptu);
+            var kos = smazane + r[3] + r[4];
+            if (kos) casti.push('v koši: ' + kos);
+            return { prazdny: true, popis: casti.length ? casti.join(' · ') : 'nic' };
+          });
+        });
+      });
+    });
+  }
+  var jakoPrazdny = '';   // jméno deníku, jehož smazání bylo otevřeno ze seznamu prázdných (před smazáním se ověří znovu)
+  function kresliPrazdne(radky) {
+    var tb = $('t-prazdne'), ted = Date.now();
+    tb.textContent = '';
+    radky.sort(function (a, b) { return a.od - b.od || (a.jmeno < b.jmeno ? -1 : 1); });
+    radky.forEach(function (r) {
+      var tr = document.createElement('tr'); tr.setAttribute('data-jmeno', r.jmeno);
+      bunka(tr, r.jmeno + '.nothings.me'); bunka(tr, r.email); bunka(tr, datum(r.zalozen)); bunka(tr, r.popis);
+      var smi = ted >= r.od;
+      bunka(tr, smi ? 'teď' : 'od ' + datum(r.od));
+      var td = bunka(tr, '');
+      var b = tlacitko('Smazat', 'tl2 zle', function () {
+        b.disabled = true;
+        zjistiPrazdny(r.jmeno).then(function (v) {
+          b.disabled = false;
+          if (!v.prazdny) { hlaska($('hl-prazdne'), 'Deník ' + r.jmeno + ' už prázdný není (' + v.popis + '). Nic se nemaže.', true); tr.remove(); return; }
+          otevriSmazani(r.jmeno); jakoPrazdny = r.jmeno;
+        }, function () { b.disabled = false; hlaska($('hl-prazdne'), 'Deník se nepodařilo ověřit. Zkus to znovu.', true); });
+      });
+      b.disabled = !smi;
+      td.appendChild(b);
+      tb.appendChild(tr);
+    });
+    $('prazdne-obal').hidden = !radky.length;
+  }
+  function najdiPrazdne(b) {
+    b.disabled = true;
+    hlaska($('hl-prazdne'), 'Hledám…', false);
+    var kandidati = stav.deniky.filter(function (d) { return VLASTNI_DENIKY.indexOf(d._id) === -1 && !popisUctu(d).placeno; });
+    Promise.all(kandidati.map(function (d) {
+      return zjistiPrazdny(d._id).then(function (v) {
+        var u = stav.ucty[d.uid] || {};
+        return v.prazdny ? { jmeno: d._id, email: u.email || '', zalozen: naMs(d.createdAt), od: prazdnyOd(d), popis: v.popis } : null;
+      });
+    })).then(function (vse) {
+      var radky = vse.filter(Boolean), ted = Date.now();
+      kresliPrazdne(radky);
+      var hned = radky.filter(function (r) { return ted >= r.od; }).length;
+      b.disabled = false; b.textContent = 'Hledat znovu';
+      hlaska($('hl-prazdne'), radky.length ? 'Prázdných deníků: ' + radky.length + ', z toho ' + hned + ' už jde smazat. Prohledáno ' + kandidati.length + '.' : 'Žádný prázdný deník. Prohledáno ' + kandidati.length + '.', false);
+    }).catch(function () {
+      b.disabled = false;
+      hlaska($('hl-prazdne'), 'Hledání se nepodařilo. Zkus to znovu.', true);
+    });
+  }
+  $('tl-prazdne-najit').addEventListener('click', function () { najdiPrazdne($('tl-prazdne-najit')); });
+
   // ---------- smazání deníku ----------
   var kSmazani = '';
   function otevriSmazani(jmeno) {
-    kSmazani = jmeno;
+    kSmazani = jmeno; jakoPrazdny = '';
     $('smaz-jmeno').textContent = jmeno + '.nothings.me';
     $('smaz-popis').textContent = 'Pro potvrzení napiš jméno deníku: ' + jmeno;
     $('smaz-potvrzeni').placeholder = jmeno;
@@ -1263,7 +1463,7 @@ main{max-width:1240px}.hl{max-width:1240px}
     $('smaz').hidden = false; $('smaz-potvrzeni').focus();
     try { $('smaz').scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
   }
-  $('tl-nesmazat').addEventListener('click', function () { kSmazani = ''; $('smaz').hidden = true; });
+  $('tl-nesmazat').addEventListener('click', function () { kSmazani = ''; jakoPrazdny = ''; $('smaz').hidden = true; });
   $('smaz-potvrzeni').addEventListener('input', function () {
     // Projde jméno samotné i celá adresa: test, /test, test.nothings.me, https://test.nothings.me/
     var psano = $('smaz-potvrzeni').value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^(www\.)?nothings\.me\//, '').replace(/^\//, '').replace(/\/+$/, '').replace(/\.nothings\.me$/, '');
@@ -1301,14 +1501,27 @@ main{max-width:1240px}.hl{max-width:1240px}
     // majitel stejného jména. Potom obsah, fotky a nakonec dokumenty, které
     // deník drží (včetně té blokace). Kdyby to uprostřed spadlo, deník pořád
     // existuje, je zablokovaný a smazání jde pustit znovu.
+    var bylBlok = !!stav.blok[jmeno], maBytPrazdny = jakoPrazdny === jmeno;
     db.doc('blokovane/' + jmeno).set({ createdAt: Date.now() }).then(function () {
       stav.blok[jmeno] = true;
+      // me685: smazání otevřené ze seznamu prázdných. Deník je teď zablokovaný, majitel už nic nezapíše,
+      // takže se obsah ověří ještě jednou. Kdyby mezitím něco přibylo, blokace se vrátí a nic se nesmaže.
+      if (!maBytPrazdny) return;
+      return zjistiPrazdny(jmeno).then(function (v) {
+        if (v.prazdny) return;
+        var konec = function () { var e = new Error('Deník už není prázdný (' + v.popis + ').'); e.uzNeniPrazdny = true; throw e; };
+        if (bylBlok) return konec();
+        return db.doc('blokovane/' + jmeno).delete().then(function () { delete stav.blok[jmeno]; kresliDeniky(); }).then(konec, konec);
+      });
+    }).then(function () {
       // me620: nejdřív zápisy Logů (podkolekce logy/<id stránky>/zapisy u každé stránky)
       return ['stranky', 'stranky-koncepty', 'stranky-kos'].reduce(function (p, k) {
         return p.then(function () { return db.collection('denik/' + jmeno + '/' + k).get(); }).then(function (s) {
           // me627: and lines of the Now page (nyni/<page id>/radky)
           return s.docs.reduce(function (q, x) { return q.then(function () { return smazKolekci('denik/' + jmeno + '/logy/' + x.id + '/zapisy').then(function (n) { zaznamu += n; }); })
-            .then(function () { return smazKolekci('denik/' + jmeno + '/nyni/' + x.id + '/radky').then(function (n) { zaznamu += n; }); }); }, Promise.resolve());
+            .then(function () { return smazKolekci('denik/' + jmeno + '/nyni/' + x.id + '/radky').then(function (n) { zaznamu += n; }); })
+            // me672: and links of the Links page (odkazy/<page id>/radky)
+            .then(function () { return smazKolekci('denik/' + jmeno + '/odkazy/' + x.id + '/radky').then(function (n) { zaznamu += n; }); }); }, Promise.resolve());
         });
       }, Promise.resolve());
     }).then(function () {
@@ -1341,12 +1554,15 @@ main{max-width:1240px}.hl{max-width:1240px}
     }).then(function (fotek) {
       stav.deniky = stav.deniky.filter(function (x) { return x._id !== jmeno; });
       delete stav.ucty[d.uid]; delete stav.blok[jmeno]; delete stav.predplatne[jmeno];
-      kSmazani = ''; $('smaz').hidden = true;
+      kSmazani = ''; jakoPrazdny = ''; $('smaz').hidden = true;
+      var radekPrazdnych = document.querySelector('#t-prazdne tr[data-jmeno="' + jmeno + '"]');
+      if (radekPrazdnych) radekPrazdnych.remove();
       kresliDeniky(); doplnPocty(); kresliPozvani();
       hlaska($('hl-deniky'), 'Deník /' + jmeno + ' je smazaný: ' + zaznamu + ' dokumentů' +
         (fotek >= 0 ? ' a ' + fotek + ' fotek.' : '. Fotky se smazat nepodařilo (úložiště není dostupné), zkontroluj je v konzoli Firebase.'), fotek < 0);
     }).catch(function (e) {
       $('tl-smazat').disabled = false;
+      if (e && e.uzNeniPrazdny) { jakoPrazdny = ''; hlaska($('hl-smazat'), e.message + ' Majitel do něj mezitím něco přidal. Nic se nesmazalo.', true); return; }
       // Důvod připíšeme, ať je z hlášky poznat, na čem to stojí (práva, připojení…).
       var duvod = (e && (e.code || e.message)) ? ' Důvod: ' + String(e.code || e.message).slice(0, 120) : '';
       hlaska($('hl-smazat'), 'Smazání se nedokončilo. Deník pořád existuje, zkus to znovu.' + duvod, true);

@@ -24,6 +24,11 @@
 <link rel="preload" href="/fonts/spectral-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-500-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-400-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<!-- me697: the other fonts of the first screen come ahead too, so the text is not drawn twice when a page opens -->
+<link rel="preload" href="/fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/courier-prime-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/satoshi-700-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/spectral-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css?v=20261130me505">
 <style>
 body{margin:0}
@@ -272,7 +277,91 @@ html{scrollbar-gutter:stable}
 .r-dalsi .r-zpet{margin:0;font-size:15px}
 @media (max-width:719px){.r-oddil{grid-template-columns:1fr}}
 </style>
-<script src="/js/domeny.js?v=20261130me495"></script>
+<script data-vlozeno="domeny.js">
+/* ============================================================
+   nothings.me – deníky s vlastní doménou (me86)
+
+   Deník běží na adrese jmeno.nothings.me. Vybraný deník může mít navíc
+   vlastní doménu: návštěvník pak vidí jen ji (nothings.cz), ale pod kapotou
+   je to pořád tentýž deník ve stejném systému.
+
+   Tabulka je schválně tady na jednom místě a je krátká. Načítá se jako první
+   skript na každé stránce, která skládá adresu deníku.
+   STEJNÁ TABULKA je ve Workeru (stavba/cloudflare/worker.js) – držet v souladu.
+   Úvodní stránka (index.html) má tenhle soubor vložený přímo v sobě: po změně spusť
+   node stavba/nastroje/vlozit-uvod.js web --zapis (hlídá to pust-testy.sh).
+
+   Pole:
+     domena       vlastní doména deníku (bez www, malými písmeny)
+     jazyk        jazyk rozhraní deníku ('cs' nebo 'en'); bez něj platí js/config.js
+     presmerovat  true  = doména je ostrá: jmeno.nothings.me se přesměruje na ni
+                          a odkazy na deník vedou na ni
+                  false = doména se teprve chystá (nebo je odpojená): deník se dá
+                          prohlížet na jmeno.nothings.me a nikam se nepřesměrovává
+     odpojena     true  = me494: bývalá vlastní doména, deník už neukazuje. Worker
+                          pošle její úvod na nothings.me a ostatní adresy na stejnou
+                          cestu v jmeno.nothings.me. Staré odkazy tvaru
+                          doména/#journal/<id> (mřížku Worker nevidí) skončí na
+                          nothings.me/#journal/<id> a odtud je níž pošle tenhle soubor.
+   ============================================================ */
+(function () {
+  var DENIKY = {
+    zoli: { domena: 'nothings.cz', jazyk: 'en', presmerovat: false, odpojena: true }
+  };
+
+  var ma = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  var podleDomeny = {};
+  Object.keys(DENIKY).forEach(function (j) { podleDomeny[DENIKY[j].domena] = j; });
+  var bezWww = function (host) { return String(host || '').toLowerCase().replace(/^www\./, ''); };
+
+  window.NOTHINGS_VLASTNI_DOMENY = DENIKY;
+
+  // me494: starý odkaz na záznam z odpojené domény (nothings.cz/#journal/<id>) přijde
+  // přes Worker na úvod nothings.me i s mřížkou. Pošli ho do deníku, kam záznam patří.
+  try {
+    var h0 = String(location.hostname || '').toLowerCase();
+    if ((h0 === 'nothings.me' || h0 === 'www.nothings.me') && location.pathname === '/' &&
+        /^#journal\/[A-Za-z0-9_-]+$/.test(location.hash || '')) {
+      var odp = Object.keys(DENIKY).filter(function (j) { return DENIKY[j].odpojena; });
+      // Pojistka proti kolečku: prohlížeč, který si pamatuje staré trvalé přesměrování
+      // jmeno.nothings.me -> doména, by se sem vracel pořád dokola. Pošli ho jen jednou za minutu.
+      var KLIC = 'nothings-odpojena-skok', ted = Date.now(), byl = 0;
+      try { byl = Number(sessionStorage.getItem(KLIC)) || 0; } catch (e) {}
+      if (odp.length === 1 && !(ted - byl < 60000)) {
+        try { sessionStorage.setItem(KLIC, String(ted)); } catch (e) {}
+        location.replace('https://' + odp[0] + '.nothings.me/' + location.hash);
+      }
+    }
+  } catch (e) {}
+
+  // Jméno deníku, který bydlí na téhle doméně (s www i bez), nebo ''.
+  window.nothingsDenikNaDomene = function (host) {
+    var h = bezWww(host);
+    return ma(podleDomeny, h) ? podleDomeny[h] : '';
+  };
+  // Nastavení deníku z tabulky, nebo null.
+  window.nothingsVlastniDomena = function (jmeno) {
+    return ma(DENIKY, jmeno) ? DENIKY[jmeno] : null;
+  };
+  // Hostitel, na kterém se má deník otevírat a odkazovat: ostrá vlastní
+  // doména, jinak jmeno.nothings.me.
+  window.nothingsHostDeniku = function (jmeno) {
+    var d = ma(DENIKY, jmeno) ? DENIKY[jmeno] : null;
+    return d && d.presmerovat ? d.domena : jmeno + '.nothings.me';
+  };
+  // Jméno deníku podle adresy, ze které návštěvník přišel (referrer): pozná
+  // jmeno.nothings.me i vlastní doménu. Jinak ''.
+  window.nothingsDenikZAdresy = function (adresa) {
+    var m = /^https:\/\/([a-z0-9.-]+)\//i.exec(String(adresa || ''));
+    if (!m) return '';
+    var h = m[1].toLowerCase();
+    var vlastni = window.nothingsDenikNaDomene(h);
+    if (vlastni) return vlastni;
+    var s = /^([a-z0-9-]+)\.nothings\.me$/.exec(h);
+    return s && s[1] !== 'www' ? s[1] : '';
+  };
+})();
+</script>
 </head>
 <body>
 <div id="top" style="background: #fdfbf6; color: #3a2f24; font-family: 'Satoshi', system-ui, sans-serif; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.7">
@@ -378,19 +467,26 @@ html{scrollbar-gutter:stable}
 <h1>Keep track of anything.</h1>
 <p>A page of short notes by day, in tabs you name yourself. Films you watched, books you read, little steps in your life.</p>
 </div>
-<figure class="r-velky n-scena"><img src="/img/f-log-621.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="A Log page called Films on the journal anna: tabs All, Watched, Rewatch, Want to see and Loved, and short notes by day, like Watched: Perfect Days."></figure>
+<figure class="r-velky n-scena"><img src="/img/f-log-699.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="A Log called Films on the journal anna: tabs All, Watched, Rewatch, Want to see and Loved, and short notes by day, like Watched: Perfect Days, with the title as a link."></figure>
 
 <section class="r-oddil" id="what-it-is"><h2>What it is</h2><div>
 <p>A Log is a page in your journal made of short notes. Each note has a date and, if you like, a tab. Over the months it becomes a small record of whatever you keep track of.</p>
 </div></section>
 
+<section class="r-oddil" id="starting-a-log"><h2>Starting a Log</h2><div>
+<p>Open the menu, pick Edit pages and press <b>+ New log</b>. Edit pages is the one list for everything in your journal besides posts: your pages, your Log, your Now page and your Links.</p>
+<p>Until you have one, a pale <i>Log</i> waits in your menu, seen only by you. Tap it and your Log starts right there.</p>
+<p>A new Log is a draft only you can see, notes included. Press Publish when it is ready, and it shows in your menu.</p>
+</div></section>
+
 <section class="r-oddil" id="your-own-tabs"><h2>Your own tabs</h2><div>
 <p>Name the tabs yourself, up to twelve. <i>Watched</i>, <i>Want to see</i> and <i>Loved</i> for films, or <i>New</i>, <i>Joy</i> and <i>Plan</i> for your life. Rename them, reorder them or remove them any time. Notes of a removed tab stay, you find them under All.</p>
+<p>On a phone the tabs stay in one row you swipe through, so even twelve of them take a single line.</p>
 </div></section>
 
 <section class="r-oddil" id="writing-a-note"><h2>Writing a note</h2><div>
 <p>Write as much as you need, up to 3000 characters, with new lines where you want them. Pick a tab and press Post.</p>
-<p>A note is dated today, or pick an earlier day, say for a film you saw last year. You can fix or delete a note later.</p>
+<p>A note is dated today, or pick an earlier day, say for a film you saw last year. You can fix a note later, move it to another day or delete it.</p>
 </div></section>
 
 <section class="r-oddil" id="links"><h2>Links</h2><div>
@@ -399,11 +495,12 @@ html{scrollbar-gutter:stable}
 
 <section class="r-oddil" id="how-it-reads"><h2>How it reads</h2><div>
 <p>Notes are grouped by day, the newest on top. Visitors can show just one tab. The name of the page and the sentence under it are yours to change, right where they stand.</p>
+<p>While a Log is a draft, its address follows its name. Once it is published the address stays put; change it with the pencil at the bottom of the Log. The old address keeps working.</p>
 </div></section>
 
-<section class="r-oddil" id="more-than-one"><h2>More than one</h2><div>
-<p>Start a Log in Edit pages with <b>+ New log</b>. Keep one for films, one for books, one for what changed in your life. Each Log is a page, so it can sit in the menu, in the footer or on the list of pages, and it counts toward the 30 pages.</p>
-<p>A new Log is a draft only you can see, notes included. Press Publish when it is ready.</p>
+<section class="r-oddil" id="one-per-journal"><h2>One per journal</h2><div>
+<p>A journal has one Log, so the <b>+ New log</b> button in Edit pages goes away once you have it. Keep everything in it and let the tabs do the sorting: films, books, little steps in your life.</p>
+<p>It is one long list, the newest on top, with nothing to page through. Your Log sits in the same list as your pages, so it can go in the menu, in the footer or on the list of pages, and it counts toward the 30 pages.</p>
 </div></section>
 
 <div class="r-dalsi"><a class="r-zpet" href="/features">&larr; all features</a><a class="f-tl" href="/features/now">Next: Now</a></div>

@@ -24,6 +24,11 @@
 <link rel="preload" href="/fonts/spectral-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-500-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-400-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<!-- me697: the other fonts of the first screen come ahead too, so the text is not drawn twice when a page opens -->
+<link rel="preload" href="/fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/courier-prime-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/satoshi-700-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/spectral-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css?v=20261130me505">
 <style>
 body{margin:0}
@@ -272,7 +277,91 @@ html{scrollbar-gutter:stable}
 .r-dalsi .r-zpet{margin:0;font-size:15px}
 @media (max-width:719px){.r-oddil{grid-template-columns:1fr}}
 </style>
-<script src="/js/domeny.js?v=20261130me495"></script>
+<script data-vlozeno="domeny.js">
+/* ============================================================
+   nothings.me – deníky s vlastní doménou (me86)
+
+   Deník běží na adrese jmeno.nothings.me. Vybraný deník může mít navíc
+   vlastní doménu: návštěvník pak vidí jen ji (nothings.cz), ale pod kapotou
+   je to pořád tentýž deník ve stejném systému.
+
+   Tabulka je schválně tady na jednom místě a je krátká. Načítá se jako první
+   skript na každé stránce, která skládá adresu deníku.
+   STEJNÁ TABULKA je ve Workeru (stavba/cloudflare/worker.js) – držet v souladu.
+   Úvodní stránka (index.html) má tenhle soubor vložený přímo v sobě: po změně spusť
+   node stavba/nastroje/vlozit-uvod.js web --zapis (hlídá to pust-testy.sh).
+
+   Pole:
+     domena       vlastní doména deníku (bez www, malými písmeny)
+     jazyk        jazyk rozhraní deníku ('cs' nebo 'en'); bez něj platí js/config.js
+     presmerovat  true  = doména je ostrá: jmeno.nothings.me se přesměruje na ni
+                          a odkazy na deník vedou na ni
+                  false = doména se teprve chystá (nebo je odpojená): deník se dá
+                          prohlížet na jmeno.nothings.me a nikam se nepřesměrovává
+     odpojena     true  = me494: bývalá vlastní doména, deník už neukazuje. Worker
+                          pošle její úvod na nothings.me a ostatní adresy na stejnou
+                          cestu v jmeno.nothings.me. Staré odkazy tvaru
+                          doména/#journal/<id> (mřížku Worker nevidí) skončí na
+                          nothings.me/#journal/<id> a odtud je níž pošle tenhle soubor.
+   ============================================================ */
+(function () {
+  var DENIKY = {
+    zoli: { domena: 'nothings.cz', jazyk: 'en', presmerovat: false, odpojena: true }
+  };
+
+  var ma = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  var podleDomeny = {};
+  Object.keys(DENIKY).forEach(function (j) { podleDomeny[DENIKY[j].domena] = j; });
+  var bezWww = function (host) { return String(host || '').toLowerCase().replace(/^www\./, ''); };
+
+  window.NOTHINGS_VLASTNI_DOMENY = DENIKY;
+
+  // me494: starý odkaz na záznam z odpojené domény (nothings.cz/#journal/<id>) přijde
+  // přes Worker na úvod nothings.me i s mřížkou. Pošli ho do deníku, kam záznam patří.
+  try {
+    var h0 = String(location.hostname || '').toLowerCase();
+    if ((h0 === 'nothings.me' || h0 === 'www.nothings.me') && location.pathname === '/' &&
+        /^#journal\/[A-Za-z0-9_-]+$/.test(location.hash || '')) {
+      var odp = Object.keys(DENIKY).filter(function (j) { return DENIKY[j].odpojena; });
+      // Pojistka proti kolečku: prohlížeč, který si pamatuje staré trvalé přesměrování
+      // jmeno.nothings.me -> doména, by se sem vracel pořád dokola. Pošli ho jen jednou za minutu.
+      var KLIC = 'nothings-odpojena-skok', ted = Date.now(), byl = 0;
+      try { byl = Number(sessionStorage.getItem(KLIC)) || 0; } catch (e) {}
+      if (odp.length === 1 && !(ted - byl < 60000)) {
+        try { sessionStorage.setItem(KLIC, String(ted)); } catch (e) {}
+        location.replace('https://' + odp[0] + '.nothings.me/' + location.hash);
+      }
+    }
+  } catch (e) {}
+
+  // Jméno deníku, který bydlí na téhle doméně (s www i bez), nebo ''.
+  window.nothingsDenikNaDomene = function (host) {
+    var h = bezWww(host);
+    return ma(podleDomeny, h) ? podleDomeny[h] : '';
+  };
+  // Nastavení deníku z tabulky, nebo null.
+  window.nothingsVlastniDomena = function (jmeno) {
+    return ma(DENIKY, jmeno) ? DENIKY[jmeno] : null;
+  };
+  // Hostitel, na kterém se má deník otevírat a odkazovat: ostrá vlastní
+  // doména, jinak jmeno.nothings.me.
+  window.nothingsHostDeniku = function (jmeno) {
+    var d = ma(DENIKY, jmeno) ? DENIKY[jmeno] : null;
+    return d && d.presmerovat ? d.domena : jmeno + '.nothings.me';
+  };
+  // Jméno deníku podle adresy, ze které návštěvník přišel (referrer): pozná
+  // jmeno.nothings.me i vlastní doménu. Jinak ''.
+  window.nothingsDenikZAdresy = function (adresa) {
+    var m = /^https:\/\/([a-z0-9.-]+)\//i.exec(String(adresa || ''));
+    if (!m) return '';
+    var h = m[1].toLowerCase();
+    var vlastni = window.nothingsDenikNaDomene(h);
+    if (vlastni) return vlastni;
+    var s = /^([a-z0-9-]+)\.nothings\.me$/.exec(h);
+    return s && s[1] !== 'www' ? s[1] : '';
+  };
+})();
+</script>
 </head>
 <body>
 <div id="top" style="background: #fdfbf6; color: #3a2f24; font-family: 'Satoshi', system-ui, sans-serif; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.7">
@@ -378,40 +467,58 @@ html{scrollbar-gutter:stable}
 <h1>Everything besides the posts.</h1>
 <p>About you, your opening hours, a list of books, a page about your team. Each one with its own address.</p>
 </div>
-<figure class="r-velky n-scena"><img src="/img/f-stranky-635.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The list of pages on a journal called anna: tabs All, Me, Reading and Home, and under the label Me the pages About me, Now and Contact, each name in a serif with a short description under it."></figure>
-<figure class="r-velky n-scena"><img src="/img/f-prehled-635.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The Pages overview on the journal anna: ten pages, each with its group and where it shows, a Now page and a Log called Films marked as such, and the group menu open on Reading list."></figure>
+<figure class="r-velky n-scena"><img src="/img/f-stranky-699.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The list of pages on the journal anna: tabs All, Me, Reading and Home, and under the label Me the pages About me, Now and Contact, each with a line under its name."></figure>
+<figure class="r-velky n-scena"><img src="/img/f-prehled-699.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="Edit pages on the journal anna: every page with its address, its group and where it shows, Menu, Hidden or List only. Now, Films and Links carry the labels now, log and links."></figure>
 
 <section class="r-oddil" id="what-a-page-is"><h2>What a page is</h2><div>
-<p>A longer text that stays put, not a card on the wall. A journal can have up to 30 pages; drafts and pages in the bin count too.</p>
+<p>A longer text that stays put, not a card on the wall. A journal can have up to 30 pages; drafts and pages in the trash count too.</p>
+</div></section>
+
+<section class="r-oddil" id="making-a-new-page"><h2>Making a new page</h2><div>
+<p>Open the menu and pick Edit pages, then press <b>+ New page</b>. The same place starts a <a href="/features/log">Log</a> with <b>+ New log</b>, your <a href="/features/now">Now page</a> with <b>+ Now</b> or your <a href="/features/links">Links</a> with <b>+ Links</b>.</p>
 </div></section>
 
 <section class="r-oddil" id="the-editor"><h2>The editor</h2><div>
-<p>The same editor as for posts: headings, fonts, colours, lists, photos, videos, maps and the divider line. It shows your text exactly the way the finished page will, with the same font, spacing and width.</p>
-<p>Save as a draft while you work, publish when it is ready. The button confirms with ✓ Saved or ✓ Published. A trash button in the editor sends a page you no longer need to the bin.</p>
-</div></section>
-
-<section class="r-oddil" id="posts-on-a-page"><h2>Posts on a page</h2><div>
-<p>Add a Posts block and click the posts you want, in the order you want them, up to 24. They show as cards on the page, for example three people on an About us page.</p>
-<p>A collection can be kept only on pages, so its posts do not appear on your wall.</p>
+<p>The same editor as for posts: headings, fonts, colors, lists, photos, videos, maps and the divider line. It shows your text exactly the way the finished page will, with the same font, spacing and width.</p>
+<p>Save as a draft while you work, publish when it is ready. The button confirms with ✓ Saved or ✓ Published. A trash button in the editor sends a page you no longer need to the trash.</p>
 </div></section>
 
 <section class="r-oddil" id="where-a-page-shows"><h2>Where a page shows</h2><div>
-<ul class="f-druhy"><li><b>Menu.</b> Up to three pages at the top.</li><li><b>Footer.</b> As many as you like at the bottom.</li><li><b>Only on the list of pages.</b> Out of the way, but easy to find.</li><li><b>Hidden.</b> Only for people who have the address.</li></ul>
+<p>In Edit pages, click the small label next to a page and pick one of four places:</p>
+<ul class="f-druhy"><li><b>Menu.</b> At the top of every page. There is room for five; when the menu is full, nothings tells you, and the next page can go to the footer.</li><li><b>Footer.</b> As many as you like at the bottom.</li><li><b>Only on the list of pages.</b> Out of the way, but easy to find.</li><li><b>Hidden.</b> Only for people who have the address.</li></ul>
+<p>A draft is only yours, wherever you put it. Visitors see a page once you publish it.</p>
+</div></section>
+
+<section class="r-oddil" id="putting-pages-in-groups"><h2>Putting pages in groups</h2><div>
+<p>Groups sort your list of pages into tabs, like <i>Books</i>, <i>Work</i> or <i>Trips</i>.</p>
+<p>In Edit pages, click <b>Pick a group</b> next to a page. Choose a group you already have, or type a new name. The pencil next to a group renames it for every page in it at once.</p>
+<p>Groups show only on the list of pages, so switch the list on in Settings first.</p>
 </div></section>
 
 <section class="r-oddil" id="a-list-of-all-your-pages"><h2>A list of all your pages</h2><div>
 <p>Switch it on in Settings and your journal gets a page that lists all the others. Each page shows its name with a short description under it, and you rewrite the description right there.</p>
-<p>Pages sit in groups you name and rename yourself, and every group gets a tab on top. Drafts and hidden pages stay off the list.</p>
+<p>Every group gets a tab on top. Drafts and hidden pages stay off the list.</p>
 <p>Like everything else, the list itself is yours to change: its name, the sentence under it and every description, right where they stand.</p>
 </div></section>
 
 <section class="r-oddil" id="one-overview-for-all-of-them"><h2>One overview for all of them</h2><div>
-<p>Open the menu and pick Edit pages. All your pages are in one wide, calm list: for each one you pick its group and where it shows, and you drag them into the order you want.</p>
-<p>Click a page to open it in the editor; when you save, you are back in the overview, ready for the next one. The bin is at the bottom, with Restore.</p>
+<p>All your pages are in one list in Edit pages. Drag a page to change its order in the menu and the footer.</p>
+<p>Click a page to open it in the editor; when you save, you are back in the overview, ready for the next one.</p>
+<p>Your <a href="/features/log">Log</a>, your <a href="/features/now">Now page</a> and your <a href="/features/links">Links</a> are in the same list, marked <i>log</i>, <i>now</i> and <i>links</i>. Clicking one opens it as it is: you write right on it, there is no editor in between.</p>
 </div></section>
 
-<section class="r-oddil" id="search-engines"><h2>Search engines</h2><div>
-<p>Each page can have its own address, title and description for Google, with a small preview that changes as you type.</p>
+<section class="r-oddil" id="posts-on-a-page"><h2>Posts on a page</h2><div>
+<p>Add a Posts block and click the posts you want, in the order you want them, up to 24. They show as cards on the page, for example three people on an About us page.</p>
+<p>A collection can live only on pages. In Settings, under Collections, click the eye next to it: its posts leave your wall and show only where you put them on a page.</p>
+</div></section>
+
+<section class="r-oddil" id="address-and-search-engines"><h2>Address and search engines</h2><div>
+<p>Each page has its own address, and you can change it at any time. The old address keeps working, so links you shared never break.</p>
+<p>Each page can also have its own title and description for Google, with a small preview that changes as you type.</p>
+</div></section>
+
+<section class="r-oddil" id="the-trash"><h2>The trash</h2><div>
+<p>A deleted page waits in the trash at the bottom of Edit pages. Restore brings it back; Delete permanently removes it for good.</p>
 </div></section>
 
 <div class="r-dalsi"><a class="r-zpet" href="/features">&larr; all features</a><a class="f-tl" href="/features/settings">Next: Settings and safety</a></div>

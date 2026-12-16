@@ -1100,6 +1100,7 @@ function JournalPanel({
   const [undoId, setUndoId] = useState(null);
   const [showCtrls, setShowCtrls] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [zalozkaMenu, setZalozkaMenu] = useState('denik'); // me660: the menu on the phone always opens on Journal
   // nabídka tří teček se zavře klikem mimo ni a klávesou Esc
   useEffect(() => {
     if (!showMobileMenu) return;
@@ -1703,7 +1704,7 @@ function JournalPanel({
     className: "mym-head-actions flex items-center gap-2"
   }, /*#__PURE__*/React.createElement("button", {
     className: "mym-mobile-menu-btn" + ((menuStranky.length || user || canEdit || onPrefs || (onSignIn && ukazPrihlaseni())) ? "" : " je-prazdna") + (user ? " ma-spravu" : ""),
-    onClick: () => { setShowMobileMenu(v => !v); if (!user && onSignInPriprav) onSignInPriprav(); }, // me417: Přihlásit v nabídce připravit dopředu
+    onClick: () => { setShowMobileMenu(v => !v); setZalozkaMenu('denik'); if (!user && onSignInPriprav) onSignInPriprav(); }, // me417: Přihlásit v nabídce připravit dopředu
     title: T("Nabídka"),
     "aria-label": T("Otevřít nabídku"),
     "aria-expanded": showMobileMenu ? "true" : "false"
@@ -1756,13 +1757,15 @@ function JournalPanel({
     "aria-label": T("Nov\xFD z\xE1znam"),
     className: "mym-new flex items-center gap-1.5 h-9 px-4 rounded-full bg-accent text-white text-[13px] font-semibold hover:opacity-90 shadow-sm transition-opacity"
   }, "+", /*#__PURE__*/React.createElement("span", { className: "mym-newlabel" }, "\xA0" + T("Nov\xFD z\xE1znam"))), showMobileMenu && /*#__PURE__*/React.createElement("div", {
-    className: "mym-mobile-menu-pop"
-  }, menuStranky.map(st => /*#__PURE__*/React.createElement("button", { key: st.id, className: "jen-mobil", onClick: () => { setShowMobileMenu(false); onStranka && onStranka(st); } }, st.nazev)),
+    className: "mym-mobile-menu-pop",
+    "data-zalozka": (canEdit && menuStranky.length) ? zalozkaMenu : undefined
+  }, (canEdit && menuStranky.length) ? /*#__PURE__*/React.createElement(ZalozkyMenu, { zalozka: zalozkaMenu, onZmena: setZalozkaMenu }) : null,
+  menuStranky.map(st => /*#__PURE__*/React.createElement("button", { key: st.id, className: "jen-mobil v-deniku " + tridaPolozkyMenu(st, ""), title: popisPolozkyMenu(st), onClick: () => { setShowMobileMenu(false); onStranka && onStranka(st); } }, st.nazev, znackaPolozkyMenu(st))),
 /*#__PURE__*/React.createElement("div", { className: "mym-menu-sprava" },
     // nothings.me: hlavní citát jde na telefonu upravit odsud (tlačítko u citátu je tam schované)
     // me319: hlavní citát se upravuje v Nastavení
     onPrefs && /*#__PURE__*/React.createElement("button", { onClick: () => { setShowMobileMenu(false); onPrefs(); } }, T("Nastavení")),
-    onStranky && /*#__PURE__*/React.createElement("button", { onClick: () => { setShowMobileMenu(false); onStranky(); } }, T("Upravit stránky")), // me518: ne „Pages“, to je odkaz na seznam stránek
+    onStranky && /*#__PURE__*/React.createElement("button", { "data-dovetek": dovetekStranek(), onClick: () => { setShowMobileMenu(false); onStranky(); } }, T("Upravit stránky")), // me518: ne „Pages“, to je odkaz na seznam stránek
     canEdit && /*#__PURE__*/React.createElement("button", { onClick: () => { setShowMobileMenu(false); setShowTrash(true); } }, T("Koš") + (deletedList.length ? " (" + deletedList.length + ")" : "")),
     user && onBackup && /*#__PURE__*/React.createElement("button", { onClick: () => { setShowMobileMenu(false); onBackup(); } }, T("St\xE1hnout z\xE1lohu")),
     canEdit && lzeNaPlochu() && /*#__PURE__*/React.createElement("button", { className: "mym-menu-plocha", onClick: () => { setShowMobileMenu(false); naPlochu(); } }, T("Přidat na plochu")),
@@ -1779,7 +1782,7 @@ function JournalPanel({
       /*#__PURE__*/React.createElement("button", { onClick: () => setEditCredo(false), className: "h-9 px-4 rounded-full border border-line text-faint text-[13px] font-semibold hover:text-ink hover:border-faint" }, T("Zrušit"))
     )
   ) : /*#__PURE__*/React.createElement(React.Fragment, null,
-    credo ? /*#__PURE__*/React.createElement("div", { className: "mym-credo" }, credo, /[.!?…]\s*$/.test(credo) ? null : /*#__PURE__*/React.createElement("span", { className: "mym-credo-dots" }))
+    credo ? /*#__PURE__*/React.createElement("div", { className: "mym-credo" + stupenNadpisu(credo) }, credo, /[.!?…]\s*$/.test(credo) ? null : /*#__PURE__*/React.createElement("span", { className: "mym-credo-dots" }))
       // me624: majitel bez citátu vidí bledou ukázku, kliknutím ji přepíše (nic se neukládá, návštěvník nevidí nic)
       : (canEdit && user && syncState !== 'load') ? /*#__PURE__*/React.createElement("button", { type: "button", className: "mym-credo mym-credo-ukazka", onClick: () => { setCredoBuf(''); setEditCredo(true); }, title: T("Přidat citát") }, "Personal nothings", /*#__PURE__*/React.createElement("span", { className: "mym-credo-dots" }), /*#__PURE__*/React.createElement("span", { className: "mym-credo-ukazka-pozn" }, T("Ukázka, vidíš ji jen ty. Klikni a napiš svou.")))
       : null,
@@ -1897,10 +1900,11 @@ function JournalPanel({
   }, '⚠ Synchronizace selhala (' + (syncErr || '?') + ')'), prvniKroky && canEdit && /*#__PURE__*/React.createElement(PrvniKroky, {
     onZavri: prvniKroky.onZavri,
     kroky: [
-      { id: 'fotka', hotovo: prvniKroky.fotka, text: T("Přidej první fotku"), tlacitko: T("Přidat fotku"), akce: () => galRef.current && galRef.current.click() },
-      { id: 'text', hotovo: prvniKroky.text, text: T("Napiš pár slov"), tlacitko: T("Napsat"), akce: onNew },
+      // me640: fotka a slova jako jeden krok, About pryč, přibyl Log a Now
+      { id: 'prispevek', hotovo: prvniKroky.prispevek, text: T("Přidej první příspěvek"), tlacitko: T("Napsat"), akce: onNew },
       { id: 'citat', hotovo: prvniKroky.citat, text: T("Přidej nahoru svůj citát"), tlacitko: T("Přidat citát"), akce: prvniKroky.onCitat },
-      { id: 'stranka', hotovo: prvniKroky.stranka, text: prvniKroky.aboutKoncept ? T("Dokonči stránku About") : T("Založ stránku About"), tlacitko: prvniKroky.aboutKoncept ? T("Otevřít") : T("Založit"), akce: prvniKroky.onStranka }
+      { id: 'log', hotovo: prvniKroky.log, text: T("Napiš první řádek do Logu"), tlacitko: T("Otevřít"), akce: prvniKroky.onLog },
+      { id: 'now', hotovo: prvniKroky.now, text: T("Napiš, čemu se teď věnuješ"), tlacitko: T("Začít"), akce: prvniKroky.onNow }
     ].concat(prvniKroky.plochaJde ? [{ id: 'plocha', hotovo: prvniKroky.plocha, text: T("Dej si deník na plochu telefonu"), tlacitko: T("Přidat"), akce: prvniKroky.onPlocha }] : [])
   }), prvniKroky && canEdit && list.length === 0 && syncState !== 'load' && /*#__PURE__*/React.createElement(UkazkyZdi, null), list.length === 0 && syncState === 'load' && /*#__PURE__*/React.createElement("div", {
     className: "mym-empty mym-nacitam text-faint text-[14px]"
@@ -1928,6 +1932,9 @@ function JournalPanel({
       if (hit && hit.stamp === stamp) return hit;
       const d = rozeberHtml(e.notes || '');
       d.querySelectorAll('.linkcard, .ytembed, .rte-gallery, .mapembed, img, video, iframe').forEach(n => n.remove());
+      // me652: an empty line between paragraphs is half a line tall on the card too, as in the open post (me616).
+      // The mark goes straight into the preview HTML, so the wall measures the card at its final height.
+      try { prOznac(d); } catch (err) {}
       const val = {
         stamp: stamp,
         media: journalMedia(e.notes),
@@ -1976,7 +1983,11 @@ function JournalPanel({
     // me435: na telefonu fotka s textem, který má být na kartě vidět (volba deníku nebo příspěvku), jde přes
     // oba sloupce: fotka, pod ní nadpis a začátek textu. Se schovaným textem zůstává úzká fotka se značkou.
     const _sirokaFoto = jeMobil && !VYPIS_JEN_TEXT && _type === 'photo' && !!_prev && _kartyText;
-    const _big = e.pinned || _hero || _sirokyText || _sirokaFoto || (_media && !(VYPIS_JEN_TEXT && _cover) && (_media.kind === 'video' || _media.kind === 'yt' || _media.kind === 'map'));
+    // me651: a pinned photo with visible text whose picture is portrait or square stays one column wide.
+    // Across two columns it was stretched past its real size (blurry) and taller than the whole screen.
+    // A landscape pinned photo stays wide, and so does one whose ratio is not saved yet (its height is capped in CSS).
+    const _pripnutaNaVysku = !!e.pinned && !_hero && !!_media && _media.kind === 'img' && e.ar > 0 && e.ar <= 1;
+    const _big = (e.pinned && !_pripnutaNaVysku) || _hero || _sirokyText || _sirokaFoto || (_media && !(VYPIS_JEN_TEXT && _cover) && (_media.kind === 'video' || _media.kind === 'yt' || _media.kind === 'map'));
     const _accent = _etags.length ? tagTint(_etags[0]).color : '';
     // me395: karta bez nadpisu (jen fotka) má pro čtečky aspoň popisek; s nadpisem ho přečte z textu
     const _nazevKarty = (e.title || '').trim() ? undefined : T("Příspěvek") + (e.date ? ' ' + String(e.date) : '');
@@ -2050,7 +2061,9 @@ function JournalPanel({
         _lurl = _lk ? _lk.getAttribute('href') : '';
       }
       // me217: fotka s textem (karta se značkou v rohu) schová i nadpis, je uvnitř spolu s textem. Štítky zůstávají.
-      const _nazevDovnitr = _type === 'photo' && (!!_prev || jeMobil);
+      // me645: i fotka jen s nadpisem se řídí volbou „Text na kartách“ a výjimkou příspěvku, na počítači
+      // i na telefonu (dřív: na počítači nadpis vždy vidět, na telefonu vždy schovaný). Blog služby beze změny.
+      const _nazevDovnitr = _type === 'photo' && (VYPIS_JEN_TEXT ? (!!_prev || jeMobil) : !_kartyText);
       const _ttl = _nazevDovnitr ? '' : e.title || _lt;
       const _meta = _type === 'link' ? _ttl || _ld || _etags.length : _ttl || _etags.length;
       const _openEl = _lurl && !selMode ? /*#__PURE__*/React.createElement("span", {
@@ -2065,7 +2078,7 @@ function JournalPanel({
       }, /*#__PURE__*/React.createElement("svg", { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" }, /*#__PURE__*/React.createElement("path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" }), /*#__PURE__*/React.createElement("path", { d: "M15 3h6v6" }), /*#__PURE__*/React.createElement("path", { d: "M10 14L21 3" }))) : null;
       // me146: fotka s textem uvnitř ukáže na kartě jen fotku, proto značka v rohu, že je tam i text
       // me225: na telefonu značka i u fotky jen s nadpisem (nadpis je schovaný uvnitř)
-      const _textEl = _type === 'photo' && (_prev || (jeMobil && (e.title || '').trim())) && !selMode ? /*#__PURE__*/React.createElement("span", {
+      const _textEl = _type === 'photo' && (_prev || (_nazevDovnitr && (e.title || '').trim())) && !selMode ? /*#__PURE__*/React.createElement("span", {
         className: "mym-textmark",
         title: T("V příspěvku je i text"),
         "aria-label": T("V příspěvku je i text")
@@ -2120,7 +2133,7 @@ function JournalPanel({
       })), (_type === 'link' || !!_meta) && /*#__PURE__*/React.createElement("div", {
         className: "mym-body"
       }, _ttl && /*#__PURE__*/React.createElement("div", {
-        className: "mym-card-title"
+        className: "mym-card-title" + (_type === 'photo' ? " mym-card-title-foto" : "")
       }, _ttl), _type === 'link' && _ld && /*#__PURE__*/React.createElement("div", {
         className: "mym-prev"
       }, _ld), false && /*#__PURE__*/React.createElement("span", {
@@ -2391,23 +2404,149 @@ function NaNothingsZaznamu({ entry, onUpdate, zapnuto }) {
     onClick: () => onUpdate({ naNothings: !ano })
   }, ano ? "\u2713 nothings.me" : "+ nothings.me");
 }
-/* me219: jak vypadá tenhle příspěvek na kartě. Ve výchozím stavu platí volba deníku
-   (Nastavení → Text na kartách); zaškrtnutím se nastaví výjimka jen pro tenhle příspěvek.
-   Když se volba vrátí na stejnou hodnotu jako deník, výjimka se smaže (kartaText: null). */
-function KartaTextuZaznamu({ entry, onUpdate, vychozi }) {
-  if (VYPIS_JEN_TEXT) return null;
-  const maFotku = !!entry.cover || /<img\b/i.test(entry.notes || '');
-  if (!maFotku) return null;
+/* me647: jak vypadá tenhle příspěvek na zdi. U fotky dvě malé karty (Jen fotka / Fotka a slova)
+   místo zaškrtávátka; ve výchozím stavu platí volba deníku (Nastavení → Text na kartách), jiná volba
+   je výjimka jen pro tenhle příspěvek (kartaText), návrat na volbu deníku výjimku smaže (null).
+   Barva karty stojí vedle: u fotky se ukáže jen pod fotkou, tedy jen s viditelnými slovy. */
+function VzhledKartyZaznamu({ entry, onUpdate, vychozi }) {
+  const jeOdkaz = /class=["'][^"']*linkcard/i.test(entry.notes || '');
+  const medium = entry.cover ? { kind: 'img' } : journalMedia(entry.notes || '');
+  const jeFoto = !VYPIS_JEN_TEXT && !jeOdkaz && !!medium && medium.kind === 'img';
   const vlastni = entry.kartaText === true || entry.kartaText === false;
   const ted = vlastni ? entry.kartaText : !!vychozi;
-  return /*#__PURE__*/React.createElement("label", { className: "jrn-karta-text", title: T("Jak příspěvek vypadá na zdi deníku") },
+  const nastav = v => onUpdate({ kartaText: v === !!vychozi ? null : v });
+  const barvy = /*#__PURE__*/React.createElement("div", { className: "jrn-barvy" + (jeFoto && !ted ? " ztlum" : "") },
+    /*#__PURE__*/React.createElement("span", { className: "jrn-vzhled-popis" }, T("Barva")),
+    /*#__PURE__*/React.createElement("div", { className: "jrn-barvy-tecky", role: "radiogroup", "aria-label": T("Barva karty") }, HL_LIST.map(([k, label]) => /*#__PURE__*/React.createElement("button", {
+      key: k || 'none', type: "button", role: "radio", "aria-checked": (entry.hl || '') === k ? "true" : "false",
+      onClick: () => onUpdate({ hl: k }),
+      title: T("Barva karty") + ": " + T(label),
+      className: "jrn-barva" + ((entry.hl || '') === k ? " on" : "") + (k ? "" : " bez"),
+      style: k ? { background: HL[k] } : {}
+    }))),
+    jeFoto && !ted && /*#__PURE__*/React.createElement("small", null, T("Ukáže se pod fotkou, když jsou na kartě slova.")));
+  if (!jeFoto) return /*#__PURE__*/React.createElement("div", { className: "jrn-vzhled" }, barvy);
+  const src = cardImg(entry, medium);
+  const nadpis = String(entry.title || '').trim();
+  const volba = (hodnota, popis, obsah) => /*#__PURE__*/React.createElement("button", {
+    type: "button", role: "radio", "aria-checked": ted === hodnota ? "true" : "false",
+    className: "jrn-volba" + (ted === hodnota ? " on" : ""), onClick: () => nastav(hodnota)
+  }, /*#__PURE__*/React.createElement("span", { className: "jrn-mini" + (hodnota ? " se-slovy" : ""), style: hodnota && entry.hl && HL[entry.hl] ? { background: HL[entry.hl] } : undefined, "aria-hidden": "true" },
+    src ? /*#__PURE__*/React.createElement("img", { src: src, alt: "", loading: "lazy" }) : /*#__PURE__*/React.createElement("span", { className: "jrn-mini-foto" }),
+    obsah), /*#__PURE__*/React.createElement("span", { className: "jrn-volba-nazev" }, popis));
+  return /*#__PURE__*/React.createElement("div", { className: "jrn-vzhled" },
+    /*#__PURE__*/React.createElement("div", { className: "jrn-nazdi" },
+      /*#__PURE__*/React.createElement("span", { className: "jrn-vzhled-popis" }, T("Na zdi")),
+      /*#__PURE__*/React.createElement("div", { className: "jrn-volby", role: "radiogroup", "aria-label": T("Jak příspěvek vypadá na zdi deníku") },
+        volba(false, T("Jen fotka"), /*#__PURE__*/React.createElement("span", { className: "jrn-mini-znacka" }, /*#__PURE__*/React.createElement("i", null))),
+        volba(true, T("Fotka a slova"), /*#__PURE__*/React.createElement("span", { className: "jrn-mini-slova" },
+          nadpis && /*#__PURE__*/React.createElement("b", null, nadpis), /*#__PURE__*/React.createElement("i", null), /*#__PURE__*/React.createElement("i", null)))),
+      vlastni && /*#__PURE__*/React.createElement("span", { className: "jrn-karta-text-pozn" }, T("jen u tohoto příspěvku"))),
+    barvy);
+}
+/* me647: kolekce a štítky příspěvku. V řádku jsou jen ty, které příspěvek má (ťuknutím se nic
+   neodebere), a „+ Přidat“. To otevře výběr: na telefonu panel zespodu, na počítači okno nad
+   tlačítkem. Kolekce všechny, štítky jen šest nejpoužívanějších plus ty, které příspěvek má,
+   zbytek pod „Všechny štítky“ nebo hledáním. Nový název nabídne novou kolekci i nový štítek. */
+function ZarazeniZaznamu({ entry, onUpdate, allEntries, allTags, addTag, kolekce, vKolekci, dejDoKolekce, vyndejZKolekce, pridejKolekci, feed }) {
+  const jeMobil = useJeMobil();
+  const [otevreno, setOtevreno] = useState(false);
+  const [hledam, setHledam] = useState('');
+  const [vse, setVse] = useState(false);
+  const [dole, setDole] = useState(0);
+  const obalRef = useRef(null);
+  const panelRef = useRef(null);
+  const zavri = () => { setOtevreno(false); setHledam(''); setVse(false); };
+  const kn = s => String(s || '').trim().toLowerCase();
+  const tagy = entry.tags || [];
+  const maTag = t => tagy.some(x => kn(x) === kn(t));
+  const ikona = c => emojiKolekce(c.emoji) ? /*#__PURE__*/React.createElement("span", { className: "jrn-kol-ikona", "aria-hidden": "true" }, emojiKolekce(c.emoji)) : /*#__PURE__*/React.createElement("svg", { className: "jrn-kol-ikona", width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("path", { d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" }));
+  // zavření: Esc, klik mimo (počítač); na telefonu panel drží nad klávesnicí
+  useEffect(() => {
+    if (!otevreno) return;
+    const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); zavri(); } };
+    const mimo = e => { if (!jeMobil && obalRef.current && !obalRef.current.contains(e.target)) zavri(); };
+    document.addEventListener('keydown', esc, true);
+    document.addEventListener('mousedown', mimo);
+    const vv = window.visualViewport;
+    const poloha = () => { if (vv) setDole(Math.max(0, window.innerHeight - vv.height - vv.offsetTop)); };
+    if (jeMobil && vv) { poloha(); vv.addEventListener('resize', poloha); vv.addEventListener('scroll', poloha); }
+    return () => {
+      document.removeEventListener('keydown', esc, true);
+      document.removeEventListener('mousedown', mimo);
+      if (vv) { vv.removeEventListener('resize', poloha); vv.removeEventListener('scroll', poloha); }
+    };
+  }, [otevreno, jeMobil]);
+  // štítky deníku seřazené podle počtu příspěvků
+  const poradi = React.useMemo(() => {
+    const pocet = {};
+    (allEntries || []).forEach(e => { if (!e || e.deleted) return; (e.tags || []).forEach(t => { const k = kn(t); if (!k) return; if (!pocet[k]) pocet[k] = { nazev: t, n: 0 }; pocet[k].n++; }); });
+    (allTags || []).forEach(t => { const k = kn(t); if (k && !pocet[k]) pocet[k] = { nazev: t, n: 0 }; });
+    return Object.values(pocet).sort((a, b) => b.n - a.n || a.nazev.localeCompare(b.nazev));
+  }, [allEntries, allTags]);
+  const q = kn(hledam.replace(/^#/, ''));
+  let ukaz, zbyva = 0;
+  if (q) ukaz = poradi.filter(x => kn(x.nazev).indexOf(q) !== -1).map(x => x.nazev).slice(0, 24);
+  else {
+    const nahore = poradi.slice(0, 6).map(x => x.nazev);
+    const pridat = poradi.filter(x => maTag(x.nazev) && nahore.every(n => kn(n) !== kn(x.nazev))).map(x => x.nazev);
+    tagy.forEach(t => { if (!poradi.some(x => kn(x.nazev) === kn(t))) pridat.push(t); });
+    ukaz = vse ? poradi.map(x => x.nazev) : nahore.concat(pridat);
+    zbyva = vse ? 0 : poradi.length - ukaz.filter(t => poradi.some(x => kn(x.nazev) === kn(t))).length;
+  }
+  const kolUkaz = (kolekce || []).filter(c => !q || kn(c.name).indexOf(q) !== -1);
+  const novaKol = kolekce && q && !(kolekce || []).some(c => kn(c.name) === q);
+  const novyTag = q && !poradi.some(x => kn(x.nazev) === q) && !maTag(q);
+  const cisty = hledam.replace(/^#/, '').replace(/\s+/g, ' ').trim();
+  const prepniTag = t => { if (maTag(t)) onUpdate({ tags: tagy.filter(x => kn(x) !== kn(t)) }); else addTag(t); };
+  const prepniKol = c => { if (vKolekci(c)) vyndejZKolekce(c.id); else dejDoKolekce(c.id); };
+  const enter = () => {
+    if (!q) return;
+    const je = poradi.find(x => kn(x.nazev) === q);
+    if (je) { if (!maTag(je.nazev)) addTag(je.nazev); } else addTag(cisty);
+    setHledam('');
+  };
+  const vybrane = [
+    ...(kolekce || []).filter(vKolekci).map(c => /*#__PURE__*/React.createElement("span", { key: 'k-' + c.id, className: "jrn-kolchip" }, ikona(c), /*#__PURE__*/React.createElement("span", { className: "jrn-kolnazev" }, c.name))),
+    ...tagy.map(t => /*#__PURE__*/React.createElement("span", { key: 't-' + t, className: "jrn-tagchip" }, '#' + t))
+  ];
+  const panel = otevreno && /*#__PURE__*/React.createElement("div", {
+    ref: panelRef, className: "jrn-vyber " + (jeMobil ? "je-list" : "je-okno"), role: "dialog", "aria-label": T("Kolekce a štítky"),
+    style: jeMobil ? { bottom: dole + 'px' } : undefined
+  },
+    jeMobil && /*#__PURE__*/React.createElement("span", { className: "jrn-vyber-uchyt", "aria-hidden": "true" }),
+    /*#__PURE__*/React.createElement("div", { className: "jrn-vyber-hlava" },
+      /*#__PURE__*/React.createElement("span", null, kolekce ? T("Kolekce a štítky") : T("Štítky")),
+      /*#__PURE__*/React.createElement("button", { type: "button", onClick: zavri }, T("Hotovo"))),
     /*#__PURE__*/React.createElement("input", {
-      type: "checkbox",
-      checked: ted,
-      onChange: e => { const v = e.target.checked; onUpdate({ kartaText: v === !!vychozi ? null : v }); }
+      className: "jrn-vyber-hledat", value: hledam, autoFocus: !jeMobil, maxLength: 60, autoComplete: "off", autoCapitalize: "none", spellCheck: false,
+      placeholder: T("Najít nebo vytvořit…"), "aria-label": T("Najít nebo vytvořit…"),
+      onChange: e => setHledam(e.target.value),
+      onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); enter(); } }
     }),
-    /*#__PURE__*/React.createElement("span", null, T("Na kartě ukázat nadpis a text")),
-    vlastni && /*#__PURE__*/React.createElement("span", { className: "jrn-karta-text-pozn" }, T("jen u tohoto příspěvku")));
+    kolekce && (kolUkaz.length > 0 || novaKol) && /*#__PURE__*/React.createElement("div", { className: "jrn-vyber-sekce" }, T("Tvoje kolekce")),
+    kolekce && kolUkaz.map(c => /*#__PURE__*/React.createElement("button", {
+      key: c.id, type: "button", className: "jrn-vyber-kol" + (vKolekci(c) ? " on" : ""), "aria-pressed": vKolekci(c) ? "true" : "false", onClick: () => prepniKol(c)
+    }, ikona(c), /*#__PURE__*/React.createElement("span", { className: "jrn-kolnazev" }, c.name), vKolekci(c) && /*#__PURE__*/React.createElement("span", { className: "jrn-vyber-ok", "aria-hidden": "true" }, "✓"))),
+    novaKol && /*#__PURE__*/React.createElement("button", { type: "button", className: "jrn-vyber-nova", onClick: () => { pridejKolekci(cisty); setHledam(''); } },
+      "＋ " + T("Nová kolekce") + ": ", /*#__PURE__*/React.createElement("b", null, cisty)),
+    (ukaz.length > 0 || novyTag) && /*#__PURE__*/React.createElement("div", { className: "jrn-vyber-sekce" }, T("Štítky")),
+    ukaz.length > 0 && /*#__PURE__*/React.createElement("div", { className: "jrn-vyber-tagy" }, ukaz.map(t => /*#__PURE__*/React.createElement("button", {
+      key: t, type: "button", className: "jrn-vyber-tag" + (maTag(t) ? " on" : ""), "aria-pressed": maTag(t) ? "true" : "false", onClick: () => prepniTag(t)
+    }, (maTag(t) ? "✓ " : "") + '#' + t))),
+    zbyva > 0 && /*#__PURE__*/React.createElement("button", { type: "button", className: "jrn-vyber-vse", onClick: () => setVse(true) }, T("Všechny štítky") + " (" + poradi.length + ")"),
+    novyTag && /*#__PURE__*/React.createElement("button", { type: "button", className: "jrn-vyber-nova", onClick: () => { addTag(cisty); setHledam(''); } },
+      "＋ " + T("Nový štítek") + ": ", /*#__PURE__*/React.createElement("b", null, '#' + cisty)),
+    q && !kolUkaz.length && !ukaz.length && !novaKol && !novyTag && /*#__PURE__*/React.createElement("p", { className: "jrn-vyber-nic" }, T("Už ho má.")));
+  return /*#__PURE__*/React.createElement("div", { className: "jrn-zarazeni", ref: obalRef },
+    vybrane,
+    /*#__PURE__*/React.createElement("button", {
+      type: "button", className: "jrn-pridat", "aria-expanded": otevreno ? "true" : "false",
+      onClick: () => otevreno ? zavri() : setOtevreno(true)
+    }, vybrane.length ? T("+ Přidat") : (kolekce ? T("+ Přidat do kolekce nebo štítek") : T("+ Přidat štítek"))),
+    feed,
+    otevreno && jeMobil && /*#__PURE__*/React.createElement("div", { className: "jrn-vyber-zaves", onClick: zavri, "aria-hidden": "true" }),
+    panel);
 }
 /* me514: Náhled ve vyhledávači nad políčky SEO (záznam i stránka). Ukazuje, co se opravdu použije:
    prázdné políčko = náhradní titulek / popis, šedě. Délku hlídá CSS (titulek 1 řádek, popis 2). */
@@ -2516,7 +2655,8 @@ function JournalDetail({
   onOpenTask,
   collections,
   setCollections,
-  onKoncept
+  onKoncept,
+  onPotvrd = null
 }) {
   // Kolekce přímo v editoru (dole vedle štítků): do které kolekce záznam patří, jde tu
   // přidat, odebrat i založit novou. Příslušnost se počítá stejně jako v přehledu:
@@ -2809,21 +2949,42 @@ function JournalDetail({
     setTimeout(() => { onKoncept && onKoncept(false); onBack(); }, 60);
   };
   // me542: tlačítko Uložit / Zveřejnit chvíli ukáže potvrzení, teprve pak se editor zavře (šipka zpět dál hned)
+  // me654: Saved / Published se ukáže až po potvrzení z cloudu. Do té doby tlačítko říká Saving…
+  // (hotovo 'ceka' / 'ceka-koncept'), po 8 s bez odpovědi přibude věta o připojení, po odmítnutí
+  // zápisu věta o chybě a editor zůstane otevřený. Šipka zpět funguje dál hned.
   const [hotovo, setHotovo] = useState(null);
-  const ulozAZavri = () => {
+  const [ulozStav, setUlozStav] = useState(''); // '' | 'dlouho' | 'chyba'
+  const ulozBehRef = useRef(0);
+  useEffect(() => () => { ulozBehRef.current = -1; }, []);
+  const ulozSPotvrzenim = async (cekam, potom, zverejnuje) => {
     if (hotovo) return;
     flush();
-    const zverejnuje = !!(entry.koncept && onKoncept);
-    setHotovo(zverejnuje ? 'zverejneno' : 'ulozeno');
-    setTimeout(() => { if (zverejnuje) { onKoncept(false); } onBack(); }, 700);
+    if (!onPotvrd) { // bez cloudu (místní režim): jako dřív
+      setHotovo(potom);
+      setTimeout(() => { if (zverejnuje) onKoncept(false); onBack(); }, 700);
+      return;
+    }
+    const beh = ++ulozBehRef.current;
+    const zije = () => ulozBehRef.current === beh;
+    setHotovo(cekam); setUlozStav('');
+    const dlouho = setTimeout(() => { if (zije()) setUlozStav('dlouho'); }, 8000);
+    try {
+      await new Promise(k => setTimeout(k, 0)); // ať se rozepsané změny z flush propíšou do stavu
+      await onPotvrd();
+      if (zverejnuje) await onKoncept(false);
+      clearTimeout(dlouho);
+      if (!zije()) return;
+      setUlozStav(''); setHotovo(potom);
+      setTimeout(() => { if (zije()) onBack(); }, 700);
+    } catch (e) {
+      clearTimeout(dlouho);
+      if (!zije()) return;
+      setHotovo(null); setUlozStav('chyba');
+    }
   };
+  const ulozAZavri = () => { const zverejnuje = !!(entry.koncept && onKoncept); return ulozSPotvrzenim('ceka', zverejnuje ? 'zverejneno' : 'ulozeno', zverejnuje); };
   // me602: koncept jde uložit i tlačítkem (průběžně se ukládá sám, tlačítko to jen ukáže a zavře editor)
-  const ulozKoncept = () => {
-    if (hotovo) return;
-    flush();
-    setHotovo('koncept');
-    setTimeout(() => { onBack(); }, 700);
-  };
+  const ulozKoncept = () => ulozSPotvrzenim('ceka-koncept', 'koncept', false);
   const doKonceptu = () => {
     flush();
     setTimeout(() => { onKoncept && onKoncept(true); }, 60);
@@ -3506,7 +3667,7 @@ function JournalDetail({
     disabled: !!hotovo,
     title: T("Uložit jako koncept"),
     className: "jrn-koncept-tl" + (hotovo === 'koncept' ? " je-hotovo" : "")
-  }, hotovo === 'koncept' ? "\u2713 " + T("Uloženo") : T("Uložit koncept")), React.createElement("button", {
+  }, hotovo === 'koncept' ? "\u2713 " + T("Uloženo") : hotovo === 'ceka-koncept' ? T("Ukládám…") : T("Uložit koncept")), React.createElement("button", {
     onClick: ulozAZavri,
     disabled: !!hotovo,
     "aria-live": "polite",
@@ -3523,25 +3684,14 @@ function JournalDetail({
     strokeLinejoin: "round"
   }, /*#__PURE__*/React.createElement("path", {
     d: "M20 6L9 17l-5-5"
-  })), hotovo === 'zverejneno' ? T("Zveřejněno") : hotovo === 'ulozeno' ? T("Uloženo") : entry.koncept && onKoncept ? T("Zveřejnit") : T("Uložit"))))), /*#__PURE__*/React.createElement("div", {
+  })), hotovo === 'zverejneno' ? T("Zveřejněno") : hotovo === 'ulozeno' ? T("Uloženo") : hotovo === 'ceka' ? T("Ukládám…") : entry.koncept && onKoncept ? T("Zveřejnit") : T("Uložit")))),
+  // me654: věta pod lištou, když cloud dlouho neodpovídá nebo zápis odmítl
+  ulozStav && /*#__PURE__*/React.createElement("p", { className: "jrn-uloz-stav" + (ulozStav === 'chyba' ? " je-chyba" : ""), role: ulozStav === 'chyba' ? "alert" : "status" },
+    ulozStav === 'chyba' ? T("Do cloudu se to uložit nepodařilo. Text tu zůstává, zkus to znovu.") : T("Cloud zatím neodpověděl. Zkontroluj připojení a nech stránku otevřenou."))), /*#__PURE__*/React.createElement("div", {
     className: "jrn-body max-w-[760px] mx-auto w-full px-5 sm:px-8 pt-10 sm:pt-16 pb-16"
   }, /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(NahledZaznamu, {
     entry: entry, onUpdate: onUpdate
-  }), /*#__PURE__*/React.createElement(KartaTextuZaznamu, {
-    entry: entry, onUpdate: onUpdate, vychozi: kartyText
-  }), /*#__PURE__*/React.createElement("div", {
-    className: "w-10 h-[2px] bg-accent mb-5"
-  }), /*#__PURE__*/React.createElement("label", { className: "jrn-datum-radek", title: T("Změnit datum") },
-    /*#__PURE__*/React.createElement("span", null, fmtJournalDate(entry.date)),
-    entry.koncept && /*#__PURE__*/React.createElement("span", { className: "jrn-koncept" }, T("Koncept, vidíš ho jen ty")),
-    /*#__PURE__*/React.createElement("svg", { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("rect", { x: 3, y: 5, width: 18, height: 16, rx: 2 }), /*#__PURE__*/React.createElement("path", { d: "M3 10h18M8 3v4M16 3v4" })),
-    /*#__PURE__*/React.createElement("input", {
-      type: "date",
-      value: entry.date,
-      "aria-label": T("Datum záznamu"),
-      onClick: e => { try { if (e.target.showPicker) e.target.showPicker(); } catch (err) {} },
-      onChange: e => { if (e.target.value) onUpdate({ date: e.target.value }); }
-    })), /*#__PURE__*/React.createElement("div", { className: "jrn-titlerow" }, /*#__PURE__*/React.createElement("input", {
+  }), /*#__PURE__*/React.createElement("div", { className: "jrn-titlerow" }, /*#__PURE__*/React.createElement("input", {
     value: entry.title,
     onChange: e => onUpdate({
       title: e.target.value
@@ -3557,7 +3707,17 @@ function JournalDetail({
     title: entry.titleUrl ? T("Odkaz názvu") + ": " + entry.titleUrl : T("Přidat odkaz k názvu"),
     onMouseDown: e => e.preventDefault(),
     onClick: () => setTitleUrlOpen(o => !o)
-  }, /*#__PURE__*/React.createElement("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("path", { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" }), /*#__PURE__*/React.createElement("path", { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" })))), titleUrlOpen && /*#__PURE__*/React.createElement("label", { className: "jrn-titleurl" },
+  }, /*#__PURE__*/React.createElement("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("path", { d: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" }), /*#__PURE__*/React.createElement("path", { d: "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" })))), /* me647: datum pod nadpisem jako u čtenáře, pod ním jedna tenká linka */ /*#__PURE__*/React.createElement("div", { className: "jrn-datum-obal" }, /*#__PURE__*/React.createElement("label", { className: "jrn-datum-radek", title: T("Změnit datum") },
+    /*#__PURE__*/React.createElement("span", null, fmtJournalDate(entry.date)),
+    entry.koncept && /*#__PURE__*/React.createElement("span", { className: "jrn-koncept" }, T("Koncept, vidíš ho jen ty")),
+    /*#__PURE__*/React.createElement("svg", { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("rect", { x: 3, y: 5, width: 18, height: 16, rx: 2 }), /*#__PURE__*/React.createElement("path", { d: "M3 10h18M8 3v4M16 3v4" })),
+    /*#__PURE__*/React.createElement("input", {
+      type: "date",
+      value: entry.date,
+      "aria-label": T("Datum záznamu"),
+      onClick: e => { try { if (e.target.showPicker) e.target.showPicker(); } catch (err) {} },
+      onChange: e => { if (e.target.value) onUpdate({ date: e.target.value }); }
+    }))), titleUrlOpen && /*#__PURE__*/React.createElement("label", { className: "jrn-titleurl" },
     /*#__PURE__*/React.createElement("span", null, T("Odkaz názvu")),
     /*#__PURE__*/React.createElement("input", {
       type: "url", value: titleUrlDraft, autoFocus: true,
@@ -3702,110 +3862,13 @@ function JournalDetail({
       onClick: () => pickLink(e),
       className: "jlink-opt"
     }, _entryLabel(e))));
-  })(), /*#__PURE__*/React.createElement("div", { className: "jrn-foot" }, /*#__PURE__*/React.createElement("div", {
-    className: "jrn-foot-tags flex items-center gap-1.5 flex-wrap"
-  }, (entry.tags || []).map(t => /*#__PURE__*/React.createElement("button", {
-    key: t,
-    onClick: () => onUpdate({
-      tags: (entry.tags || []).filter(x => x !== t)
+  })(), /*#__PURE__*/React.createElement("div", { className: "jrn-foot jrn-foot2" },
+    /*#__PURE__*/React.createElement(ZarazeniZaznamu, {
+      entry: entry, onUpdate: onUpdate, allEntries: allEntries, allTags: allTags, addTag: addTag,
+      kolekce: setCollections ? kolekce : null, vKolekci: vKolekci, dejDoKolekce: dejDoKolekce, vyndejZKolekce: vyndejZKolekce, pridejKolekci: pridejKolekci,
+      feed: /*#__PURE__*/React.createElement(NaNothingsZaznamu, { entry: entry, onUpdate: onUpdate, zapnuto: vyberDoFeedu })
     }),
-    title: "Odebrat tag",
-    className: "jrn-tagchip flex items-center gap-1 h-7 px-2.5 rounded-full text-[12px] font-semibold hover:opacity-80 transition-opacity",
-    style: tagTint(t)
-  }, '#' + t, /*#__PURE__*/React.createElement("span", {
-    className: "opacity-60"
-  }, "×"))), /*#__PURE__*/React.createElement("span", {
-    className: "relative"
-  }, /*#__PURE__*/React.createElement("input", {
-    value: tagVal,
-    onChange: e => setTagVal(e.target.value),
-    onKeyDown: e => {
-      if (e.key === 'Enter' || e.key === ',') {
-        e.preventDefault();
-        addTag(tagVal);
-      } else if (e.key === 'Escape') {
-        setTagVal('');
-      } else if (e.key === 'Backspace' && !tagVal && (entry.tags || []).length) {
-        onUpdate({
-          tags: entry.tags.slice(0, -1)
-        });
-      }
-    },
-    onBlur: () => {
-      if (tagVal.trim()) addTag(tagVal);
-    },
-    placeholder: "+ tag…",
-    className: "h-7 min-w-[64px] px-1.5 bg-transparent outline-none text-[13px] text-ink placeholder:text-faint/60"
-  }), (() => {
-    // našeptávač: nabídne existující tagy podle psaného textu
-    const q = tagVal.replace(/^#/, '').trim().toLowerCase();
-    if (!q) return null;
-    const sugs = (allTags || []).filter(t => t.toLowerCase().indexOf(q) !== -1 && !(entry.tags || []).some(x => x.toLowerCase() === t.toLowerCase())).slice(0, 6);
-    if (!sugs.length) return null;
-    return /*#__PURE__*/React.createElement("div", {
-      className: "jrn-tagsug absolute left-0 top-full mt-1 z-30 bg-paper border border-line rounded-lg shadow-lg py-1 min-w-[120px]"
-    }, sugs.map(t => /*#__PURE__*/React.createElement("button", {
-      key: t,
-      onMouseDown: e => e.preventDefault(),
-      onClick: () => addTag(t),
-      className: "w-full text-left px-3 py-1.5 text-[13px] text-ink hover:bg-hover"
-    }, '#' + t)));
-  })()), setCollections && kolekce.filter(vKolekci).map(c => /*#__PURE__*/React.createElement("button", {
-    key: 'k-' + c.id,
-    type: "button",
-    onClick: () => vyndejZKolekce(c.id),
-    title: T("Odebrat z kolekce"),
-    className: "jrn-kolchip"
-  }, emojiKolekce(c.emoji) ? /*#__PURE__*/React.createElement("span", { "aria-hidden": "true" }, emojiKolekce(c.emoji)) : /*#__PURE__*/React.createElement("svg", { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("path", { d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" })),
-  /*#__PURE__*/React.createElement("span", { className: "jrn-kolnazev" }, c.name), /*#__PURE__*/React.createElement("span", { className: "opacity-60" }, "×"))), setCollections && /*#__PURE__*/React.createElement("span", {
-    className: "relative"
-  }, /*#__PURE__*/React.createElement("input", {
-    value: kolVal,
-    maxLength: 60,
-    autoComplete: "off",
-    onChange: e => { setKolVal(e.target.value); setKolOtevreno(true); },
-    onFocus: () => setKolOtevreno(true),
-    onKeyDown: e => {
-      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); pridejKolekci(kolVal); }
-      else if (e.key === 'Escape') { e.stopPropagation(); setKolVal(''); setKolOtevreno(false); e.target.blur(); }
-    },
-    onBlur: () => { setKolVal(''); setKolOtevreno(false); },
-    placeholder: T("+ kolekce…"),
-    "aria-label": T("Přidat do kolekce"),
-    className: "jrn-kolvstup h-7 px-1.5 bg-transparent outline-none text-[13px] text-ink placeholder:text-faint/60"
-  }), (() => {
-    // nabídka: existující kolekce, ve kterých záznam ještě není; psaním se zužuje a nabídne i založení nové
-    if (!kolOtevreno) return null;
-    const q = _kn(kolVal);
-    const volne = kolekce.filter(c => !vKolekci(c) && (!q || _kn(c.name).indexOf(q) !== -1)).slice(0, 8);
-    const nova = q && !kolekce.some(c => _kn(c.name) === q);
-    if (!volne.length && !nova) return null;
-    return /*#__PURE__*/React.createElement("div", {
-      className: "jrn-tagsug jrn-kolsug absolute left-0 bottom-full mb-1 z-30 bg-paper border border-line rounded-lg shadow-lg py-1 min-w-[160px]"
-    }, volne.map(c => /*#__PURE__*/React.createElement("button", {
-      key: c.id,
-      type: "button",
-      onMouseDown: e => e.preventDefault(),
-      onClick: () => { dejDoKolekce(c.id); setKolVal(''); },
-      className: "w-full text-left px-3 py-1.5 text-[13px] text-ink hover:bg-hover"
-    }, (emojiKolekce(c.emoji) ? emojiKolekce(c.emoji) + ' ' : '') + c.name)), nova && /*#__PURE__*/React.createElement("button", {
-      key: "nova",
-      type: "button",
-      onMouseDown: e => e.preventDefault(),
-      onClick: () => pridejKolekci(kolVal),
-      className: "w-full text-left px-3 py-1.5 text-[13px] text-ink hover:bg-hover jrn-kolnova"
-    }, "＋ " + T("Nová kolekce") + ': ' + kolVal.replace(/\s+/g, ' ').trim()));
-  })()), /*#__PURE__*/React.createElement(NaNothingsZaznamu, { entry: entry, onUpdate: onUpdate, zapnuto: vyberDoFeedu })), /*#__PURE__*/React.createElement("div", {
-    className: "jrn-foot-barvy flex items-center gap-2"
-  }, HL_LIST.map(([k, label]) => /*#__PURE__*/React.createElement("button", {
-    key: k || 'none',
-    onClick: () => onUpdate({ hl: k }),
-    title: "Barva karty: " + label,
-    className: 'w-6 h-6 rounded-full border flex items-center justify-center transition ' + (entry.hl === k ? 'ring-2 ring-accent ' : '') + (k ? 'border-black/10' : 'border-faint'),
-    style: k ? { background: HL[k] } : {}
-  }, !k && /*#__PURE__*/React.createElement("span", {
-    className: "text-[11px] text-faint"
-  }, "∅")))))), /*#__PURE__*/React.createElement(SeoZaznamu, {
+    /*#__PURE__*/React.createElement(VzhledKartyZaznamu, { entry: entry, onUpdate: onUpdate, vychozi: kartyText }))), /*#__PURE__*/React.createElement(SeoZaznamu, {
     entry: entry, onUpdate: onUpdate, allEntries: allEntries, obsazeneAdresy: obsazeneAdresy
   }), _backlinksEl)), /*#__PURE__*/React.createElement("input", {
     ref: fileRef,
@@ -4181,11 +4244,43 @@ function PrepinacJazyka({ jazyk, onZmena }) {
 /* ---------- Rozbalovací menu vlastních stránek (hlavička) ---------- */
 // Ovládá se myší i klávesnicí: Enter/mezera otevře, šipky přecházejí mezi
 // položkami, Escape zavře a vrátí ohnisko na tlačítko, klik mimo zavře taky.
+// me640: položky jen pro majitele v menu stránek: bledé ukázky (Now, Log) a průvodce (Guide).
+function tridaPolozkyMenu(st, aktivni) {
+  return [st.slug && st.slug === aktivni ? "je-aktivni" : "", st.ukazka ? "je-ukazka" : "", st.pruvodce ? "je-pruvodce" : ""].filter(Boolean).join(" ");
+}
+function popisPolozkyMenu(st) {
+  return st.ukazka ? T("Ukázka, vidíš ji jen ty. Klikni a začni.") : st.pruvodce ? T("Jak nothings funguje. Vidíš to jen ty.") : undefined;
+}
+function znackaPolozkyMenu(st) {
+  // me679: in the menu a new thing in the Guide is a small dot by its name, not the word "updated"
+  return st.novinka ? /*#__PURE__*/React.createElement("span", { className: "mym-menu-novinka je-tecka", title: "updated", role: "img", "aria-label": "updated" }) : null;
+}
 function MenuStranek({ stranky, aktivni, onStranka, label = T('Stránky'), navic = [] }) {
   const [otevreno, setOtevreno] = useState(false);
   const obalRef = useRef(null);
   const tlacitkoRef = useRef(null);
   const polozkyRef = useRef([]);
+  // me644: v menu může být až pět stránek. Když se řada do lišty nevejde (dlouhé názvy na užším
+  // počítači) a narazila by na nápis uprostřed, stránky se schovají do rozbalovací nabídky jako na telefonu.
+  const radaRef = useRef(null);
+  const [nevejde, setNevejde] = useState(false);
+  const [mereni, setMereni] = useState(0);
+  React.useLayoutEffect(() => {
+    if (nevejde) return;
+    const rada = radaRef.current;
+    if (!rada || !rada.offsetParent) return;
+    const lista = rada.closest('.mym-head-in');
+    const napis = lista && lista.querySelector('.mym-wordmark, .mym-wordmark-pub');
+    const akce = rada.closest('.mym-head-actions, .mym-page-actions');
+    if (!napis || !napis.offsetParent || !akce) return;
+    if (akce.getBoundingClientRect().left < napis.getBoundingClientRect().right + 16) setNevejde(true);
+  }, [mereni, nevejde, stranky && stranky.map(st => st.nazev).join('|')]);
+  useEffect(() => {
+    let snimek = 0;
+    const zmena = () => { cancelAnimationFrame(snimek); snimek = requestAnimationFrame(() => { setNevejde(false); setMereni(n => n + 1); }); };
+    window.addEventListener('resize', zmena);
+    return () => { cancelAnimationFrame(snimek); window.removeEventListener('resize', zmena); };
+  }, []);
 
   useEffect(() => {
     if (!otevreno) return;
@@ -4222,10 +4317,10 @@ function MenuStranek({ stranky, aktivni, onStranka, label = T('Stránky'), navic
 
   // Na počítači jsou stránky obyčejné textové odkazy v liště (jako menu na nothings.me).
   // Rozbalovací nabídka zůstává pro úzké displeje a pro deník s víc než šesti stránkami.
-  const vRade = stranky.length > 0 && stranky.length <= 6;
-  return /*#__PURE__*/React.createElement(React.Fragment, null, vRade && /*#__PURE__*/React.createElement("nav", { className: "mym-stranky-rada", "aria-label": label },
-      stranky.map(st => /*#__PURE__*/React.createElement("button", { key: st.id, type: "button", className: st.slug === aktivni ? "je-aktivni" : "", "aria-current": st.slug === aktivni ? "page" : undefined, onClick: () => { onStranka && onStranka(st); } },
-        st.nazev, st.stav === 'koncept' && /*#__PURE__*/React.createElement("span", { className: "mym-pagemenu-koncept" }, T("koncept"))))),
+  const vRade = stranky.length > 0 && stranky.length <= 6 && !nevejde;
+  return /*#__PURE__*/React.createElement(React.Fragment, null, vRade && /*#__PURE__*/React.createElement("nav", { className: "mym-stranky-rada", "aria-label": label, ref: radaRef },
+      stranky.map(st => /*#__PURE__*/React.createElement("button", { key: st.id, type: "button", className: tridaPolozkyMenu(st, aktivni), "aria-current": st.slug && st.slug === aktivni ? "page" : undefined, title: popisPolozkyMenu(st), onClick: () => { onStranka && onStranka(st); } },
+        st.nazev, st.stav === 'koncept' && /*#__PURE__*/React.createElement("span", { className: "mym-pagemenu-koncept" }, T("koncept")), znackaPolozkyMenu(st)))),
     React.createElement("div", { className: "mym-pagemenu" + (vRade ? " ma-radu" : ""), ref: obalRef },
     /*#__PURE__*/React.createElement("button", {
       ref: tlacitkoRef,
@@ -4242,13 +4337,14 @@ function MenuStranek({ stranky, aktivni, onStranka, label = T('Stránky'), navic
           type: "button",
           role: "menuitem",
           ref: el => { polozkyRef.current[i] = el; },
-          className: st.slug === aktivni ? "je-aktivni" : "",
+          className: tridaPolozkyMenu(st, aktivni),
+          title: popisPolozkyMenu(st),
           onClick: () => { setOtevreno(false); onStranka && onStranka(st); },
           onKeyDown: e => {
             if (e.key === 'ArrowDown') { e.preventDefault(); posun(i, 1); }
             else if (e.key === 'ArrowUp') { e.preventDefault(); posun(i, -1); }
           }
-        }, st.nazev, st.stav === 'koncept' && /*#__PURE__*/React.createElement("span", { className: "mym-pagemenu-koncept" }, T("koncept")))
+        }, st.nazev, st.stav === 'koncept' && /*#__PURE__*/React.createElement("span", { className: "mym-pagemenu-koncept" }, T("koncept")), znackaPolozkyMenu(st))
       )),
       // Položky navíc jsou vidět jen na mobilu, kde nahrazují tlačítka z lišty.
       navic.map((p, i) => /*#__PURE__*/React.createElement("li", { key: "navic-" + i, role: "none", className: "mym-pagemenu-navic" + (i === 0 ? " je-prvni" : "") },
@@ -4267,6 +4363,15 @@ function MenuStranek({ stranky, aktivni, onStranka, label = T('Stránky'), navic
   ));
 }
 
+// me660: on the phone the owner's menu has two quiet tabs. Journal holds the pages of the journal and New entry,
+// Manage holds Settings, Edit pages, Trash, the backup, Add to home screen and Sign out. The menu always opens on Journal.
+// Only the look changes: CSS (app.html, up to 639 px) hides one half by data-zalozka on the menu. On wider screens
+// the tabs are not shown and the menu is as before. A visitor never gets the tabs.
+function ZalozkyMenu({ zalozka, onZmena }) {
+  const tl = (id, text) => /*#__PURE__*/React.createElement("button", { type: "button", role: "tab", "aria-selected": zalozka === id ? "true" : "false", className: zalozka === id ? "je-zvolena" : "", onClick: () => onZmena(id) }, text);
+  return /*#__PURE__*/React.createElement("div", { className: "mym-menu-zalozky", role: "tablist" }, tl('denik', T("Deník")), tl('sprava', T("Správa")));
+}
+
 // me561: „Přidat na plochu“ v menu vlastníka. Jen na telefonu a tabletu, jen když deník neběží z plochy
 // a prohlížeč to umí (logika je v js/instalace.js). Na počítači se položka neukáže.
 function lzeNaPlochu() { try { return !!(window.nothingsInstalace && window.nothingsInstalace.dostupna()); } catch (e) { return false; } }
@@ -4276,6 +4381,7 @@ function naPlochu() { try { window.nothingsInstalace && window.nothingsInstalace
 // Dřív ho měla jen hlavní stránka a na stránku Nastavení se šlo jen přes logo.
 function MenuVlastnika({ vlastnik, stranky = [], onStranka, aktivni = null }) {
   const [otevreno, setOtevreno] = useState(false);
+  const [zalozka, setZalozka] = useState('denik'); // me660
   useEffect(() => {
     if (!otevreno) return;
     const ven = e => { const t = e.target; if (t && t.closest && t.closest('.mym-mobile-menu-pop, .mym-mobile-menu-btn')) return; setOtevreno(false); };
@@ -4291,17 +4397,18 @@ function MenuVlastnika({ vlastnik, stranky = [], onStranka, aktivni = null }) {
     /*#__PURE__*/React.createElement("button", {
       type: "button",
       className: "mym-mobile-menu-btn ma-spravu",
-      onClick: () => setOtevreno(x => !x),
+      onClick: () => { setOtevreno(x => !x); setZalozka('denik'); },
       title: T("Nabídka"),
       "aria-label": T("Otevřít nabídku"),
       "aria-expanded": otevreno ? "true" : "false"
     }, /*#__PURE__*/React.createElement("svg", { className: "otevrit", "aria-hidden": "true", width: 22, height: 22, viewBox: "0 0 22 22", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" }, /*#__PURE__*/React.createElement("path", { d: "M4 7h14" }), /*#__PURE__*/React.createElement("path", { d: "M4 11h14" }), /*#__PURE__*/React.createElement("path", { d: "M4 15h14" })),
     /*#__PURE__*/React.createElement("svg", { className: "zavrit", "aria-hidden": "true", width: 22, height: 22, viewBox: "0 0 22 22", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" }, /*#__PURE__*/React.createElement("path", { d: "M5 5l12 12" }), /*#__PURE__*/React.createElement("path", { d: "M17 5 5 17" }))),
-    otevreno && /*#__PURE__*/React.createElement("div", { className: "mym-mobile-menu-pop" },
-      (stranky || []).map(st => /*#__PURE__*/React.createElement("button", { key: st.id, className: "jen-telefon", onClick: pak(() => onStranka && onStranka(st)) }, st.nazev)),
+    otevreno && /*#__PURE__*/React.createElement("div", { className: "mym-mobile-menu-pop", "data-zalozka": (stranky || []).length ? zalozka : undefined },
+      (stranky || []).length ? /*#__PURE__*/React.createElement(ZalozkyMenu, { zalozka: zalozka, onZmena: setZalozka }) : null,
+      (stranky || []).map(st => /*#__PURE__*/React.createElement("button", { key: st.id, className: "jen-telefon v-deniku " + tridaPolozkyMenu(st, aktivni), title: popisPolozkyMenu(st), onClick: pak(() => onStranka && onStranka(st)) }, st.nazev, znackaPolozkyMenu(st))),
       /*#__PURE__*/React.createElement("div", { className: "mym-menu-sprava" },
         v.onPrefs && /*#__PURE__*/React.createElement("button", { onClick: pak(v.onPrefs) }, T("Nastavení")),
-        v.onStranky && /*#__PURE__*/React.createElement("button", aktivni === 'stranky' ? { className: "aktivni", "aria-current": "page", onClick: pak(null) } : { onClick: pak(v.onStranky) }, T("Upravit stránky")),
+        v.onStranky && /*#__PURE__*/React.createElement("button", aktivni === 'stranky' ? { className: "aktivni", "aria-current": "page", "data-dovetek": dovetekStranek(), onClick: pak(null) } : { "data-dovetek": dovetekStranek(), onClick: pak(v.onStranky) }, T("Upravit stránky")),
         v.onKos && /*#__PURE__*/React.createElement("button", { onClick: pak(v.onKos) }, T("Koš")),
         v.onBackup && /*#__PURE__*/React.createElement("button", { onClick: pak(v.onBackup) }, T("St\xE1hnout z\xE1lohu")),
         lzeNaPlochu() && /*#__PURE__*/React.createElement("button", { className: "mym-menu-plocha", onClick: pak(naPlochu) }, T("Přidat na plochu")),
@@ -4749,7 +4856,7 @@ function AboutPage({ stranka, canEdit, user, vlastnik = null, upravitHned = fals
           canEdit && /*#__PURE__*/React.createElement("button", { type: "button", onClick: beginEdit, className: "about-tuzka", title: T("Upravit"), "aria-label": T("Upravit") },
             /*#__PURE__*/React.createElement("svg", { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" },
               /*#__PURE__*/React.createElement("path", { d: "M12 20h9" }), /*#__PURE__*/React.createElement("path", { d: "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" })))),
-        /*#__PURE__*/React.createElement("h1", { className: "about-title" }, title),
+        /*#__PURE__*/React.createElement("h1", { className: "about-title" + stupenNadpisu(title) }, title),
         s.stav === 'koncept' && /*#__PURE__*/React.createElement("p", { className: "about-koncept" }, T("Koncept, veřejnost tuhle stránku zatím nevidí.")),
         // Mezera místo textu znamená, že se ještě čeká na data. Tělo je pak
         // průhledné a jakmile dorazí skutečný text, jemně naskočí, ať se
@@ -5032,4 +5139,19 @@ function PublicDetail({ entry, onBack, zpetNa = '', onHome, user, onSignIn, onSi
       konecEl
     )
   ), lightbox && /*#__PURE__*/React.createElement(PhotoLightbox, { src: lightbox, onClose: () => setLightbox(null) }));
+}
+
+// me657: a long quote at the top of the journal (or a long page title) gets smaller type.
+// Three steps by the number of characters, decided at render time: nothing is measured, nothing jumps.
+// Up to 40 characters stays exactly as before.
+function stupenNadpisu(text) {
+  const n = Array.from(String(text || '').trim()).length;
+  return n > 90 ? ' je-dlouhy' : n > 40 ? ' je-stredni' : '';
+}
+
+// me659: the owner's menu says what Edit pages holds (pages, logs and Now are all made there),
+// so a Log or Now that is not in the journal menu can still be found. A quiet line under the label, no new menu item.
+// It is drawn by CSS from data-dovetek, so the text of the button itself stays "Edit pages".
+function dovetekStranek() {
+  return T("stránky, log, Now, Links"); // me672
 }

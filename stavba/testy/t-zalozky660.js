@@ -1,0 +1,22 @@
+// me660: on the phone the owner's menu has two tabs, Journal and Manage. Wider screens keep the menu as it was.
+const fs = require('fs');
+const ME = (process.env.ME_DIR || '/home/claude/me') + '/';
+const g = fs.readFileSync(ME + 'js/gallery.js', 'utf8'), j = fs.readFileSync(ME + 'js/jazyk.js', 'utf8'), h = fs.readFileSync(ME + 'app.html', 'utf8'), c = fs.readFileSync(ME + 'js/core.js', 'utf8'), x = fs.readFileSync(ME + 'js/texty.js', 'utf8');
+let zle = 0, pocet = 0; const ok = (p, c) => { pocet++; if (!c) zle++; console.log((c ? 'ok    | ' : 'ROZBITO | ') + p); };
+const kolik = (s, co) => s.split(co).length - 1;
+ok('one shared component draws the tabs', kolik(g, 'function ZalozkyMenu({ zalozka, onZmena })') === 1 && kolik(g, 'React.createElement(ZalozkyMenu,') === 2);
+ok('both menus mark the chosen tab on the menu itself', kolik(g, '"data-zalozka":') === 2);
+ok('a visitor never gets the tabs on the wall', g.includes('"data-zalozka": (canEdit && menuStranky.length) ? zalozkaMenu : undefined'));
+ok('no tabs when the journal has no pages in the menu', g.includes('"data-zalozka": (stranky || []).length ? zalozka : undefined'));
+ok('both menus open on Journal every time', g.includes("setShowMobileMenu(v => !v); setZalozkaMenu('denik');") && g.includes("setOtevreno(x => !x); setZalozka('denik');"));
+ok('pages of the journal carry the class the styles hide on Manage', g.includes('"jen-mobil v-deniku "') && g.includes('"jen-telefon v-deniku "'));
+ok('English names of the tabs', j.includes("'Deník': 'Journal'") && j.includes("'Správa': 'Manage'"));
+const od = h.indexOf('.mym-menu-zalozky { display: none; }'), blok = h.slice(od, od + 1800);
+ok('tabs are hidden unless the phone styles show them', od > 0 && blok.indexOf('@media (max-width: 639px)') > 0 && blok.indexOf('@media (max-width: 639px)') < blok.indexOf('.mym-menu-zalozky { display: flex;'));
+ok('Journal hides the manage rows, Manage hides the pages', blok.includes('[data-zalozka="denik"] > .mym-menu-sprava { display: none !important; }') && blok.includes('[data-zalozka="sprava"] > .v-deniku { display: none !important; }'));
+ok('New entry stays on both tabs', !/data-zalozka[^{]*primary[^{]*\{[^}]*display:\s*none/.test(blok));
+['jazyk', 'core', 'gallery', 'app'].forEach(f => ok(f + '.js has the new version number in app.html', (m => !!m && +m[1] >= 660)(h.match(new RegExp('/js/' + f + '\\.js\\?v=\\d{8}me(\\d+)')))));
+ok('build number', /build \d{8}me(\d+)/.test(c) && +c.match(/build \d{8}me(\d+)/)[1] >= 660);
+ok('a line on /changes', x.includes('It now has two tabs: Journal with your pages, and Manage'));
+console.log('t-zalozky660: ' + (pocet - zle) + '/' + pocet);
+process.exit(zle ? 1 : 0);

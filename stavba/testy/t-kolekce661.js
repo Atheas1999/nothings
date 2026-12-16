@@ -1,0 +1,23 @@
+// me661: Features and the Guide have a sixth topic, Collections and tags; the Guide is wider on a phone.
+const fs = require('fs');
+const ME = (process.env.ME_DIR || '/home/claude/me') + '/';
+const cti = f => fs.readFileSync(ME + f, 'utf8');
+const c = cti('js/core.js'), z = cti('js/zmeny.js'), h = cti('app.html'), n = cti('netlify.toml'), f = cti('features.html'), k = cti('features-collections.html'), po = cti('features-posts.html'), se = cti('features-settings.html'), x = cti('js/texty.js');
+let zle = 0, pocet = 0; const ok = (p, c) => { pocet++; if (!c) zle++; console.log((c ? 'ok    | ' : 'ROZBITO | ') + p); };
+const temata = (c.match(/\{ k: '[a-z]+', nazev: '[^']+', soubor: '\/features-[a-z]+\.html', zmena: '[^']+'(?:, snimky: '[0-9]+')? \}/g) || []);
+ok('the Guide has seven topics (me673: Links)', temata.length === 7);
+ok('Collections comes right after Posts in the Guide', /k: 'posts'[^\n]*\n\s*\{ k: 'collections', nazev: 'Collections', soubor: '\/features-collections\.html'/.test(c));
+temata.forEach(t => { const s = t.match(/soubor: '\/([^']+)'/)[1]; ok('the file of a Guide topic exists: ' + s, fs.existsSync(ME + s)); });
+ok('the address /features/collections is served', n.includes('from = "/features/collections"\n  to = "/features-collections.html"\n  status = 200'));
+ok('the page is never kept stale', n.includes('for = "/features-collections.html"\n  [headers.values]\n    Cache-Control = "public, max-age=0, must-revalidate"'));
+ok('the hub says seven and links the new page', f.includes('Seven ways to keep a little of your life.') && f.includes('href="/features/collections"') && (f.match(/class="r-tema"/g) || []).length === 7);
+ok('the new page has its sections', ['which-is-which', 'adding-a-post', 'filling-a-collection-quickly', 'looking-through-them', 'renaming-and-tidying-up', 'a-collection-only-for-pages'].every(id => k.includes('id="' + id + '"')));
+ok('the new page leads on to Log', k.includes('href="/features/log">Next: Log'));
+ok('Posts point to the new page instead of repeating it', po.includes('href="/features/collections">More about collections and tags</a>') && !po.includes('To fill one quickly'));
+ok('Settings no longer promise one tap', !se.includes('one tap away') && se.includes('under Manage'));
+ok('no long dashes and no arrows after links in the new page', !/—/.test(k.slice(k.indexOf('<main'), k.indexOf('</main>'))) && !/→<\/a>/.test(k));
+ok('on a phone the Guide drops the second side padding', z.includes('@media (max-width:719px){.r-obal{padding-left:0!important;padding-right:0!important}}'));
+['core', 'zmeny', 'app'].forEach(s => ok(s + '.js has the new version number in app.html', (m => !!m && +m[1] >= 661)(h.match(new RegExp('/js/' + s + '\\.js\\?v=\\d{8}me(\\d+)')))));
+ok('a line on /changes', x.includes('[collections and tags](/features/collections)'));
+console.log('t-kolekce661: ' + (pocet - zle) + '/' + pocet);
+process.exit(zle ? 1 : 0);

@@ -226,6 +226,9 @@
     // me226: řídí se volbou deníku i na úvodní zdi (úvod kartám maže _adresa, proto už na ní nezáleží)
     // me435: volba platí i na telefonu, taková karta tam jde přes oba sloupce (k-s-textem, viz rozloz)
     var sTextem = !!(foto && text && e._kartyText);
+    // me645: fotka jen s nadpisem (ne odkaz) se řídí stejnou volbou, na počítači i na telefonu
+    var jenFoto = !!(foto && !clanek);
+    var schovat = jenFoto ? !e._kartyText : mobil;
     if (!foto && !nazev && !text) return null;
     var odkaz = /^https:\/\//.test(e._adresa || '');
     var k = document.createElement(odkaz ? 'a' : 'article');
@@ -254,7 +257,7 @@
       k.appendChild(i);
       if (sTextem) k.className += ' k-s-textem';
       // me146: z textu se na zdi ukáže jen fotka, značka v rohu říká, že uvnitř je i text
-      if (!sTextem && (text || (mobil && nazev))) {
+      if (!sTextem && (text || (schovat && nazev))) {
         var z = document.createElement('span');
         z.className = 'k-znacka';
         z.title = 'There is text inside';
@@ -267,7 +270,8 @@
       if (text.length <= 400 && /^["„“»]/.test(text)) k.className += ' k-citat';
     }
     // me221: na /journals fotka se schovaným textem schová i nadpis (je uvnitř), jako v deníku
-    var nazevDovnitr = !!(foto && !sTextem && (text || mobil));
+    var nazevDovnitr = !!(foto && !sTextem && (text || schovat));
+    if (jenFoto && !sTextem && !nazevDovnitr && nazev) k.className += ' k-foto-nazev';
     if (nazevDovnitr) { nazev = ''; popis = ''; } // me610: na telefonu jen fotka, jako u ostatních karet
     if (nazev || ((!foto || sTextem) && text) || popis) {
       var t = document.createElement('div');
@@ -690,7 +694,8 @@
   }
   function nacti(volby) {
     var mam = jeObnoveni() ? null : zPameti(volby);
-    if (mam) return overSouhlas(mam).then(function (v) { return v || nactiZnovu(volby); });
+    // me695: the selection comes from memory (coming back to the page within 10 minutes), so the cards do not fade in again
+    if (mam) return overSouhlas(mam).then(function (v) { if (v) { try { document.documentElement.classList.add('bez-nabehu'); } catch (e) {} } return v || nactiZnovu(volby); });
     return nactiZnovu(volby);
   }
   function nactiZnovu(volby) {

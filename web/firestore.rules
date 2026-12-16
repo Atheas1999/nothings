@@ -381,7 +381,9 @@ service cloud.firestore {
     // such a write is refused instead of quietly wiping the page type.
     function typZachovan(stary) {
       return (stary.get('now', null) == null || request.resource.data.get('now', null) != null)
-        && (stary.get('log', null) == null || request.resource.data.get('log', null) != null);
+        && (stary.get('log', null) == null || request.resource.data.get('log', null) != null)
+        // me672: and a Links page keeps its `links`
+        && (stary.get('links', null) == null || request.resource.data.get('links', null) != null);
     }
     function zdroj(jmeno, zKolekce, id) {
       return get(/databases/$(database)/documents/denik/$(jmeno)/$(zKolekce)/$(id)).data;
@@ -404,7 +406,7 @@ service cloud.firestore {
       let z = zmenenaPole(nove, stare);
       return z.hasOnly(['meta', 'credo', 'author', 'zmenyStranka', 'zmenyUvod', 'zmenyNazev',
           'kartyText', 'collections', 'updatedAt', 'securePublicRead', 'securePublicReadUpdatedAt', 'strankySeznam',
-          'feedVyber'])
+          'feedVyber', 'pruvodce'])
         && (!('strankySeznam' in z) || platnySeznamStranek(nove.strankySeznam))
         && (!('credo' in z) || textDo(nove, 'credo', 2000))
         && (!('author' in z) || textDo(nove, 'author', 300))
@@ -415,6 +417,8 @@ service cloud.firestore {
         && (!('kartyText' in z) || anoNeNeboNic(nove, 'kartyText'))
         // me599: only posts with naNothings == true go to the shared feed
         && (!('feedVyber' in z) || anoNeNeboNic(nove, 'feedVyber'))
+        // me640: the nothings guide in the owner's menu (vypnuto + the day each topic was last seen)
+        && (!('pruvodce' in z) || (nove.pruvodce is map && nove.pruvodce.size() <= 12))
         && (!('securePublicRead' in z) || anoNeNeboNic(nove, 'securePublicRead'))
         && (!('updatedAt' in z) || cisloNeboNic(nove, 'updatedAt'))
         && (!('securePublicReadUpdatedAt' in z) || cisloNeboNic(nove, 'securePublicReadUpdatedAt'))
@@ -489,7 +493,7 @@ service cloud.firestore {
       // me552: no English fields and no QR text (leftovers from nothings.cz, no page has them anymore)
       return d.keys().hasOnly(['slug', 'aliasy', 'nazev', 'html', 'seoTitulek', 'seoPopis',
                                'vMenu', 'vPaticce', 'poradi', 'systemova',
-                               'createdAt', 'updatedAt', 'log', 'now'])
+                               'createdAt', 'updatedAt', 'log', 'now', 'links'])
         // Required fields
         && d.slug is string && d.slug.size() > 0 && d.slug.size() <= 80
         && d.nazev is string && d.nazev.size() > 0 && d.nazev.size() <= 120
@@ -507,7 +511,35 @@ service cloud.firestore {
         // me620: a Log page carries its tabs and intro sentence
         && (!('log' in d) || d.log == null || platnyLog(d.log))
         // me627: the Now page carries its groups, intro sentence and the Log for finished lines
-        && (!('now' in d) || d.now == null || platnyNow(d.now));
+        && (!('now' in d) || d.now == null || platnyNow(d.now))
+        // me672: the Links page carries its groups, intro sentence and the Log for newly added links
+        && (!('links' in d) || d.links == null || platnyLinks(d.links));
+    }
+
+    // me672: LINKS. Up to 8 groups named by the owner (each at most 30 characters), an intro sentence
+    // (at most 300) and the id of a Log page where new links are noted (or empty). The same numbers are in js/core.js.
+    function platnyLinks(g) {
+      return g is map && g.keys().hasOnly(['uvod', 'skupiny', 'log'])
+        && (!('uvod' in g) || (g.uvod is string && g.uvod.size() <= 300))
+        && (!('log' in g) || (g.log is string && g.log.size() <= 40))
+        && (!('skupiny' in g) || (g.skupiny is list && g.skupiny.size() <= 8
+            && zalozkaLogu(g.skupiny, 0) && zalozkaLogu(g.skupiny, 1) && zalozkaLogu(g.skupiny, 2)
+            && zalozkaLogu(g.skupiny, 3) && zalozkaLogu(g.skupiny, 4) && zalozkaLogu(g.skupiny, 5)
+            && zalozkaLogu(g.skupiny, 6) && zalozkaLogu(g.skupiny, 7)));
+    }
+    // One link of the Links page: ids o1..o200 bound the number of links per page. A name, an http(s) address
+    // and an optional note. createdAt is the server time of adding (the app marks links newer than 30 days).
+    function platnyOdkazLinks(id) {
+      let d = request.resource.data;
+      return id.matches('^o([1-9]|[1-9][0-9]|1[0-9][0-9]|200)$')
+        && d.keys().hasOnly(['skupina', 'nazev', 'adresa', 'poznamka', 'poradi', 'createdAt', 'updatedAt'])
+        && d.keys().hasAll(['skupina', 'nazev', 'adresa', 'poradi', 'createdAt', 'updatedAt'])
+        && d.skupina is string && d.skupina.size() > 0 && d.skupina.size() <= 30
+        && d.nazev is string && d.nazev.size() > 0 && d.nazev.size() <= 120
+        && d.adresa is string && d.adresa.size() <= 500 && d.adresa.matches('^https?://[^ <>"]+$')
+        && (!('poznamka' in d) || (d.poznamka is string && d.poznamka.size() > 0 && d.poznamka.size() <= 200))
+        && d.poradi is number
+        && d.createdAt is timestamp && d.updatedAt == request.time;
     }
 
     // me627: NOW. Up to 6 groups named by the owner (each at most 30 characters), an intro sentence
@@ -1010,6 +1042,18 @@ service cloud.firestore {
         allow create: if smiPsat(jmeno) && logExistuje(jmeno, stranka) && platnyRadekNow(documentId, {'zmeneno': request.time})
           && request.resource.data.createdAt == request.time;
         allow update: if smiPsat(jmeno) && platnyRadekNow(documentId, resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if spravce() || pisatel(jmeno);
+      }
+
+      // me672: links of the Links page. Readable like the lines of Now (published page or the owner).
+      match /odkazy/{stranka}/radky/{documentId} {
+        allow read: if spravce() || pisatel(jmeno)
+          || (!blokovany(jmeno) && existuje(jmeno)
+              && exists(/databases/$(database)/documents/denik/$(jmeno)/stranky/$(stranka)));
+        allow create: if smiPsat(jmeno) && logExistuje(jmeno, stranka) && platnyOdkazLinks(documentId)
+          && request.resource.data.createdAt == request.time;
+        allow update: if smiPsat(jmeno) && platnyOdkazLinks(documentId)
           && request.resource.data.createdAt == resource.data.createdAt;
         allow delete: if spravce() || pisatel(jmeno);
       }

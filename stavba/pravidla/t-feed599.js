@@ -62,6 +62,11 @@ const pokus = async (popis, maProjit, akce) => { let proslo; try { await akce();
   await pokus('cizí přihlášený feedVyber nezmění', false, () => setDoc(doc(db(M), 'denik', 'alice', G, 'meta'), { meta: true, feedVyber: false }, { merge: true }));
   await pokus('nepřihlášený feedVyber nezmění', false, () => setDoc(doc(db(ANON), 'denik', 'alice', G, 'meta'), { meta: true, feedVyber: false }, { merge: true }));
   await pokus('nepřihlášený meta s feedVyber přečte (zeď ji potřebuje)', true, () => getDoc(doc(db(ANON), 'denik', 'alice', G, 'meta')));
+  console.log('\n== META: pruvodce (me640)');
+  await pokus('vlastník uloží stav průvodce', true, () => setDoc(doc(db(A), 'denik', 'alice', G, 'meta'), { meta: true, pruvodce: { vypnuto: true, posts: '2026-12-12' }, updatedAt: Date.now() }, { merge: true }));
+  await pokus('pruvodce jako text neprojde', false, () => setDoc(doc(db(A), 'denik', 'alice', G, 'meta'), { meta: true, pruvodce: 'ano' }, { merge: true }));
+  await pokus('pruvodce s 13 klíči neprojde', false, () => setDoc(doc(db(A), 'denik', 'alice', G, 'meta'), { meta: true, pruvodce: Object.fromEntries(Array.from({ length: 13 }, (_, i) => ['k' + i, '2026-12-12'])) }));
+  await pokus('cizí přihlášený pruvodce nezmění', false, () => setDoc(doc(db(M), 'denik', 'alice', G, 'meta'), { meta: true, pruvodce: { vypnuto: false } }, { merge: true }));
 
   console.log('feed599: pokusů ' + pocet + ', nesedí ' + zle);
   await env.cleanup(); process.exit(zle ? 1 : 0);

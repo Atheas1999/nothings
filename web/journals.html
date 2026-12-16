@@ -27,6 +27,10 @@
 <link rel="preload" href="/fonts/spectral-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-500-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/satoshi-400-normal.woff2?v=2" as="font" type="font/woff2" crossorigin>
+<!-- me697: the other fonts of the first screen come ahead too, so the text is not drawn twice when a page opens -->
+<link rel="preload" href="/fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/courier-prime-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/spectral-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css?v=20261130me505">
 <style>
 body{margin:0}
@@ -45,10 +49,13 @@ html{scroll-behavior:smooth}
 .k img.k-ceka{aspect-ratio:4/3;opacity:0}
 .k-znacka{position:absolute;top:8px;left:8px;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.94);border:1px solid #ede6d8;color:#7a5230;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.12);pointer-events:none}
 @media (prefers-reduced-motion:no-preference){.k img{transition:opacity .45s ease}.vyrez.je-hotovy .k{animation:kNabeh .5s ease both}}
+/* me695: a wall that comes from this tab's memory is simply there, without lighting up again */
+.bez-nabehu .vyrez.je-hotovy .k,.bez-nabehu .j-kol{animation:none}
 @keyframes kNabeh{from{opacity:0}to{opacity:1}}
 .k-telo{padding:16px 19px 14px}
 .k-bez-fotky .k-telo{padding-top:34px}
 .k-nazev{margin:0;font-size:18px;font-weight:500;line-height:1.3;text-wrap:balance;overflow-wrap:break-word}
+@media (max-width:639px){.k-foto-nazev .k-nazev{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:14.5px}}/* me671: mensi nadpis, nejvys tri radky */
 .k-text{margin:8px 0 0;font-size:13.5px;line-height:1.62;color:#7b6d5a;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}
 .k-text.k-popis{-webkit-line-clamp:3}/* me610: popis článku u karty odkazu, nejvýš 3 řádky */
 .k-text:first-child{margin-top:0;font-size:15px;color:#3a2f24}
@@ -106,28 +113,42 @@ html{scroll-behavior:smooth}
 
 
 /* me112: deníky jako řada nad zdí, stejně jako kolekce v deníku. me619: klik zase vyfiltruje zeď (me595 to změnil na otevření),
-   deník otevře odkaz „Open … →“ pod řadou. Na telefonu se řada posouvá prstem do stran; když se vejde, je na středu. */
-.j-rada-obal{max-width:1320px;margin:0 auto clamp(14px,1.8vw,22px);padding:0 clamp(12px,3vw,36px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px}
-.j-rada{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 2px;max-width:100%;min-height:36px}
+   deník otevře odkaz „Open …“ pod řadou.
+   me665: řada je všude jeden řádek bez konce, posouvá se do strany (prst, kolečko myši, tažení), na krajích zeslábne;
+   když se vejde, je na středu. Tečky před jmény pryč: hnědá tečka je jen pod tím, co právě vidíš (jako v menu).
+   Jména o stupeň větší, nevybraná tlumená, vybrané tmavé; vlastní deník hnědě. */
+.j-rada-obal{max-width:1320px;margin:0 auto clamp(14px,1.8vw,22px);padding:0 clamp(12px,3vw,36px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px}
+.j-rada{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:4px;width:100%;min-height:46px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.j-rada::-webkit-scrollbar{display:none}
+.j-rada::before,.j-rada::after{content:'';flex:1 0 0}
+.j-rada.je-tazena{cursor:grabbing;user-select:none}
+.j-rada.je-tazena .j-kol{cursor:grabbing}
 @media (prefers-reduced-motion:no-preference){.j-kol{animation:kNabeh .4s ease both}}
-.j-kol{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#7b6d5a;font:inherit;font-size:14.5px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+.j-kol{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;height:46px;padding:0 14px 6px;box-sizing:border-box;border:0;border-radius:8px;background:transparent;color:#9a8c78;font:inherit;font-size:16.5px;font-weight:500;letter-spacing:-.005em;white-space:nowrap;cursor:pointer;transition:color .15s}
+.j-kol::after{content:'';position:absolute;left:50%;bottom:6px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:transparent;transition:background .15s}
 .j-kol:hover{color:#3a2f24}
-.j-kol:focus-visible{outline:2px solid #7a5230;outline-offset:2px}
-/* me618/me619: tlumená tečka z boku u každého jména; hnědá tečka = co právě vidíš (jako v menu). Vlastní deník má hnědé jméno. */
-.j-kol::before{content:'';width:4px;height:4px;flex:0 0 4px;border-radius:50%;background:#c9bba5;transition:background .15s}
-.j-kol:hover::before{background:#7b6d5a}
+@media (hover:hover){.j-kol:not(.on):hover::after{background:#d6c9b3}}
+.j-kol:focus-visible{outline:2px solid #7a5230;outline-offset:-2px}
 .j-kol.je-moje{color:#7a5230}
 .j-kol.on{color:#3a2f24}
-.j-kol.on::before{background:#7a5230}
-.j-otevrit{font-family:'Courier Prime','Courier New',monospace;font-size:13.5px;color:#7a5230;text-decoration:none;padding:6px 4px}
+.j-kol.je-moje.on{color:#7a5230}
+.j-kol.on::after{background:#7a5230}
+.j-rada.posuv-p{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent)}
+.j-rada.posuv-l{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent)}
+.j-rada.posuv-lp{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
+.j-otevrit{font-family:'Courier Prime','Courier New',monospace;font-size:13.5px;color:#7a5230;text-decoration:underline;text-underline-offset:3px;padding:6px 4px}
 .j-otevrit:hover{color:#3a2f24}
-.j-otevrit::after{content:' \2192'}
+/* me669: no All in the row. With nothing chosen the wall shows every journal; a second tap on the chosen name, or the quiet Show all beside Open, brings it back. */
+.j-pod{display:flex;align-items:baseline;justify-content:center;gap:14px}
+.j-pod[hidden]{display:none}
+.j-vse{border:0;background:none;cursor:pointer;color:#8a7a66;line-height:inherit;margin:0}
+/* with nothing chosen every name is equally readable; once one is chosen the others step back */
+.j-rada:not(.ma-vyber) .j-kol:not(.je-moje){color:#6b5d4b}
+.j-rada:not(.ma-vyber) .j-kol:not(.je-moje):hover{color:#3a2f24}
 @media (max-width:639px){
   .j-rada-obal{padding:0 10px}
-  .j-rada{flex-wrap:nowrap;justify-content:flex-start;width:100%;overflow-x:auto;overflow-y:hidden;padding-bottom:8px;margin-bottom:-8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
-  .j-rada::-webkit-scrollbar{display:none}
-  .j-rada::before,.j-rada::after{content:'';flex:1 0 0}
-  .j-kol{flex:0 0 auto;padding:0 10px;font-size:14px}
+  .j-rada{gap:0;min-height:44px}
+  .j-kol{height:44px;padding:0 11px 6px;font-size:15.5px}
   .j-rada.posuv-p{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 34px),transparent)}
   .j-rada.posuv-l{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 34px),transparent)}
   .j-rada.posuv-lp{-webkit-mask-image:linear-gradient(to right,transparent,#000 34px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to right,transparent,#000 34px,#000 calc(100% - 34px),transparent)}
@@ -255,7 +276,91 @@ main:has(.j-seznam[hidden]){padding-bottom:clamp(56px,8vw,104px)}
   /* me384: místo pro posuvník vždy, ať se stránky služby při přechodu mezi sebou nehýbou do strany */
 html{scrollbar-gutter:stable}
 </style>
-<script src="/js/domeny.js?v=20261130me495"></script>
+<script data-vlozeno="domeny.js">
+/* ============================================================
+   nothings.me – deníky s vlastní doménou (me86)
+
+   Deník běží na adrese jmeno.nothings.me. Vybraný deník může mít navíc
+   vlastní doménu: návštěvník pak vidí jen ji (nothings.cz), ale pod kapotou
+   je to pořád tentýž deník ve stejném systému.
+
+   Tabulka je schválně tady na jednom místě a je krátká. Načítá se jako první
+   skript na každé stránce, která skládá adresu deníku.
+   STEJNÁ TABULKA je ve Workeru (stavba/cloudflare/worker.js) – držet v souladu.
+   Úvodní stránka (index.html) má tenhle soubor vložený přímo v sobě: po změně spusť
+   node stavba/nastroje/vlozit-uvod.js web --zapis (hlídá to pust-testy.sh).
+
+   Pole:
+     domena       vlastní doména deníku (bez www, malými písmeny)
+     jazyk        jazyk rozhraní deníku ('cs' nebo 'en'); bez něj platí js/config.js
+     presmerovat  true  = doména je ostrá: jmeno.nothings.me se přesměruje na ni
+                          a odkazy na deník vedou na ni
+                  false = doména se teprve chystá (nebo je odpojená): deník se dá
+                          prohlížet na jmeno.nothings.me a nikam se nepřesměrovává
+     odpojena     true  = me494: bývalá vlastní doména, deník už neukazuje. Worker
+                          pošle její úvod na nothings.me a ostatní adresy na stejnou
+                          cestu v jmeno.nothings.me. Staré odkazy tvaru
+                          doména/#journal/<id> (mřížku Worker nevidí) skončí na
+                          nothings.me/#journal/<id> a odtud je níž pošle tenhle soubor.
+   ============================================================ */
+(function () {
+  var DENIKY = {
+    zoli: { domena: 'nothings.cz', jazyk: 'en', presmerovat: false, odpojena: true }
+  };
+
+  var ma = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  var podleDomeny = {};
+  Object.keys(DENIKY).forEach(function (j) { podleDomeny[DENIKY[j].domena] = j; });
+  var bezWww = function (host) { return String(host || '').toLowerCase().replace(/^www\./, ''); };
+
+  window.NOTHINGS_VLASTNI_DOMENY = DENIKY;
+
+  // me494: starý odkaz na záznam z odpojené domény (nothings.cz/#journal/<id>) přijde
+  // přes Worker na úvod nothings.me i s mřížkou. Pošli ho do deníku, kam záznam patří.
+  try {
+    var h0 = String(location.hostname || '').toLowerCase();
+    if ((h0 === 'nothings.me' || h0 === 'www.nothings.me') && location.pathname === '/' &&
+        /^#journal\/[A-Za-z0-9_-]+$/.test(location.hash || '')) {
+      var odp = Object.keys(DENIKY).filter(function (j) { return DENIKY[j].odpojena; });
+      // Pojistka proti kolečku: prohlížeč, který si pamatuje staré trvalé přesměrování
+      // jmeno.nothings.me -> doména, by se sem vracel pořád dokola. Pošli ho jen jednou za minutu.
+      var KLIC = 'nothings-odpojena-skok', ted = Date.now(), byl = 0;
+      try { byl = Number(sessionStorage.getItem(KLIC)) || 0; } catch (e) {}
+      if (odp.length === 1 && !(ted - byl < 60000)) {
+        try { sessionStorage.setItem(KLIC, String(ted)); } catch (e) {}
+        location.replace('https://' + odp[0] + '.nothings.me/' + location.hash);
+      }
+    }
+  } catch (e) {}
+
+  // Jméno deníku, který bydlí na téhle doméně (s www i bez), nebo ''.
+  window.nothingsDenikNaDomene = function (host) {
+    var h = bezWww(host);
+    return ma(podleDomeny, h) ? podleDomeny[h] : '';
+  };
+  // Nastavení deníku z tabulky, nebo null.
+  window.nothingsVlastniDomena = function (jmeno) {
+    return ma(DENIKY, jmeno) ? DENIKY[jmeno] : null;
+  };
+  // Hostitel, na kterém se má deník otevírat a odkazovat: ostrá vlastní
+  // doména, jinak jmeno.nothings.me.
+  window.nothingsHostDeniku = function (jmeno) {
+    var d = ma(DENIKY, jmeno) ? DENIKY[jmeno] : null;
+    return d && d.presmerovat ? d.domena : jmeno + '.nothings.me';
+  };
+  // Jméno deníku podle adresy, ze které návštěvník přišel (referrer): pozná
+  // jmeno.nothings.me i vlastní doménu. Jinak ''.
+  window.nothingsDenikZAdresy = function (adresa) {
+    var m = /^https:\/\/([a-z0-9.-]+)\//i.exec(String(adresa || ''));
+    if (!m) return '';
+    var h = m[1].toLowerCase();
+    var vlastni = window.nothingsDenikNaDomene(h);
+    if (vlastni) return vlastni;
+    var s = /^([a-z0-9-]+)\.nothings\.me$/.exec(h);
+    return s && s[1] !== 'www' ? s[1] : '';
+  };
+})();
+</script>
 </head>
 <body>
 <div id="top" style="background: #fdfbf6; color: #3a2f24; font-family: 'Satoshi', system-ui, sans-serif; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.7">
@@ -364,7 +469,7 @@ html{scrollbar-gutter:stable}
 
 <div class="j-rada-obal" id="j-rada-obal">
 <div class="j-rada" id="j-rada" role="group" aria-label="Show posts from"></div>
-<a class="j-otevrit" id="j-otevrit" hidden></a>
+<div class="j-pod" id="j-pod" hidden><a class="j-otevrit" id="j-otevrit"></a><button type="button" class="j-otevrit j-vse" id="j-vse">Show all</button></div>
 </div>
 
 <div class="j-obal">
@@ -433,7 +538,7 @@ html{scrollbar-gutter:stable}
 <script src="/js/config.js?v=20261120me403"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
-<script src="/js/sdilene.js?v=20261207me610"></script>
+<script src="/js/sdilene.js?v=20261216me695"></script>
 <script>
 /* Stránka /journals: fotky z deníků, které to dovolily, a z nothings.cz.
    Nejnovější napřed, nejvýš NEJVIC karet, žádné donačítání. */
@@ -502,11 +607,12 @@ html{scrollbar-gutter:stable}
     window.addEventListener('scroll', dalsiKdyzTreba, { passive: true }); window.addEventListener('resize', dalsiKdyzTreba);
     dalsiKdyzTreba();
 
-    // Journals on this page as a row above the wall: All first, then names (me617: no emoji).
+    // Journals on this page as a row above the wall: names only (me617: no emoji; me669: no All, nothing chosen means every journal).
     // me619: a name filters the wall again (me595 made it open the journal, then the row switched nothing);
-    // the journal opens from the "Open … →" link under the row. The side dot marks what you see, like in the menu.
+    // the journal opens from the "Open …" link under the row. me665: a brown dot under the name marks what you see, like in the menu;
+    // the row is one endless line everywhere and slides sideways (finger, mouse wheel, dragging with the mouse).
     // The owner's own journal (this browser remembers it) comes first, in brown, and opens with #moje, like My journal.
-    var obal = document.getElementById('j-rada-obal'), rada = document.getElementById('j-rada'), otevrit = document.getElementById('j-otevrit');
+    var obal = document.getElementById('j-rada-obal'), rada = document.getElementById('j-rada'), otevrit = document.getElementById('j-otevrit'), pod = document.getElementById('j-pod'), zpetVse = document.getElementById('j-vse');
     var tlacitka = [];
     var muj = '';
     try { var mj = localStorage.getItem('nothings-muj-denik') || ''; if (/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(mj)) muj = typeof window.nothingsHostDeniku === 'function' ? window.nothingsHostDeniku(mj) : mj + '.nothings.me'; } catch (e) {}
@@ -517,17 +623,25 @@ html{scrollbar-gutter:stable}
       rada.classList.remove('posuv-l', 'posuv-p', 'posuv-lp');
       if (kde) rada.classList.add('posuv-' + kde);
     }
+    // me665: the chosen name slides fully into view when it sits under a faded edge
+    function doZaberu(t) {
+      if (!t || rada.scrollWidth <= rada.clientWidth + 4) return;
+      var okraj = 48, l = t.offsetLeft - rada.offsetLeft, p = l + t.offsetWidth;
+      if (l - okraj < rada.scrollLeft) rada.scrollTo({ left: Math.max(0, l - okraj), behavior: 'smooth' });
+      else if (p + okraj > rada.scrollLeft + rada.clientWidth) rada.scrollTo({ left: p + okraj - rada.clientWidth, behavior: 'smooth' });
+    }
     function vyber(d) {
       vybrany = d ? d.popisek : '';
-      tlacitka.forEach(function (t) { var on = t._popisek === vybrany; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      tlacitka.forEach(function (t) { var on = t._popisek === vybrany; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on ? 'true' : 'false'); if (on) doZaberu(t); });
       // zeď: jen karty vybraného deníku, v původním pořadí
       Array.prototype.slice.call(kam.querySelectorAll('.k')).forEach(function (k) { k.remove(); });
       vse.forEach(function (p) { if (p.k && p.k._ukazana && !p.k._vadna && (!vybrany || p.k._popisek === vybrany)) kam.appendChild(p.k); });
       if (preskladej) preskladej();
       // fotky vybraného deníku, které ještě nepřišly na řadu, se stáhnou hned
       if (vybrany) nahraj(vse.filter(function (p) { return !p.zacato && p.e._popisek === vybrany; })); else dalsiKdyzTreba();
+      if (pod) pod.hidden = !vybrany;
+      rada.classList.toggle('ma-vyber', !!vybrany);
       if (otevrit) {
-        otevrit.hidden = !vybrany;
         if (d) { otevrit.href = d.popisek === muj ? d.adresa + '#moje' : d.adresa; otevrit.textContent = 'Open ' + d.popisek.replace(/\.nothings\.me$/, ''); }
       }
     }
@@ -536,20 +650,48 @@ html{scrollbar-gutter:stable}
       t.type = 'button'; t.className = 'j-kol'; t._popisek = popisek; t.setAttribute('aria-pressed', 'false');
       j.className = 'j'; j.textContent = text;
       t.appendChild(j);
-      t.addEventListener('click', function () { vyber(d); });
+      t.addEventListener('click', function (ev) { if (rada._tazeno) { ev.preventDefault(); return; } vyber(vybrany === popisek ? null : d); }); // me669: a second tap on the chosen name shows every journal again
       rada.appendChild(t); tlacitka.push(t);
       return t;
     }
     if (obal && rada) {
-      var vsechny = tlacitko('All', '', null);
+      if (zpetVse) zpetVse.addEventListener('click', function () { vyber(null); });
       r.deniky.filter(function (d) { return pocty[d.popisek]; })
         .sort(function (a, b) { return (a.popisek === muj ? -1 : b.popisek === muj ? 1 : 0) || (a.popisek < b.popisek ? -1 : 1); })
         .forEach(function (d) {
           var t = tlacitko(d.popisek.replace(/\.nothings\.me$/, ''), d.popisek, d);
           if (d.popisek === muj) { t.classList.add('je-moje'); t.title = 'Your journal: ' + d.popisek; } else t.title = d.popisek;
         });
-      vsechny.classList.add('on'); vsechny.setAttribute('aria-pressed', 'true');
-      if (tlacitka.length > 2) { obal.hidden = false; okraje(); rada.addEventListener('scroll', okraje, { passive: true }); window.addEventListener('resize', okraje); }
+      if (tlacitka.length > 1) {
+        obal.hidden = false; okraje(); rada.addEventListener('scroll', okraje, { passive: true }); window.addEventListener('resize', okraje);
+        // me665: a mouse wheel moves the row sideways while it can move; at either end the page scrolls as usual
+        rada.addEventListener('wheel', function (ev) {
+          if (ev.ctrlKey || Math.abs(ev.deltaX) >= Math.abs(ev.deltaY)) return;
+          var max = rada.scrollWidth - rada.clientWidth;
+          if (max <= 4) return;
+          var dal = ev.deltaY * (ev.deltaMode === 1 ? 32 : 1);
+          if ((dal < 0 && rada.scrollLeft <= 0) || (dal > 0 && rada.scrollLeft >= max - 1)) return;
+          ev.preventDefault(); rada.scrollLeft += dal;
+        }, { passive: false });
+        // me665: dragging with a mouse; a drag longer than a few pixels does not count as a click
+        var tah = null;
+        rada.addEventListener('pointerdown', function (ev) {
+          if (ev.pointerType !== 'mouse' || ev.button !== 0 || rada.scrollWidth <= rada.clientWidth + 4) return;
+          tah = { x: ev.clientX, l: rada.scrollLeft, id: ev.pointerId, pohnuto: false }; rada._tazeno = false;
+        });
+        rada.addEventListener('pointermove', function (ev) {
+          if (!tah || ev.pointerId !== tah.id) return;
+          var dx = ev.clientX - tah.x;
+          if (!tah.pohnuto && Math.abs(dx) > 5) { tah.pohnuto = true; rada.classList.add('je-tazena'); try { rada.setPointerCapture(tah.id); } catch (e) {} }
+          if (tah.pohnuto) rada.scrollLeft = tah.l - dx;
+        });
+        function pustit() {
+          if (!tah) return;
+          rada._tazeno = tah.pohnuto; tah = null; rada.classList.remove('je-tazena');
+          setTimeout(function () { rada._tazeno = false; }, 0);
+        }
+        rada.addEventListener('pointerup', pustit); rada.addEventListener('pointercancel', pustit);
+      }
     }
     });
   }).catch(function (err) { console.warn(err); uklid(); kam.classList.add('je-prazdny'); rekni('The journals could not be loaded.'); });

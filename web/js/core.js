@@ -133,7 +133,21 @@ const cleanPageSlug = value => {
 // me78: ZÁZNAM MÁ VLASTNÍ ADRESU (jmeno.nothings.me/<slug>), aby ho uměly najít
 // vyhledávače a šel sdílet samostatně. Tahle slova adresou záznamu být nesmí:
 // patří stránkám služby a souborům (stejný seznam hlídá Worker).
-const SLUG_VYHRAZENE = ['journal', 'start', 'signin', 'features', 'journals', 'admin', 'terms', 'privacy', 'refunds',
+// me640: průvodce nothings v deníku majitele (jmeno.nothings.me/guide/<tema>). Obsah se bere přímo ze stránek
+// Features (jeden zdroj, nic se nekopíruje do deníků). „zmena“ = den poslední důležité změny dané stránky Features;
+// při přepisu Features ho zvednout, majitel pak u tématu uvidí tichý štítek „updated“.
+const PRUVODCE_SLUG = 'guide';
+// me643: posts and pages rewritten later the same day, so '2026-12-12b' (compared as text) marks them updated again.
+const PRUVODCE = [
+  { k: 'posts', nazev: 'Posts', soubor: '/features-posts.html', zmena: '2026-12-15', snimky: '699' },
+  { k: 'collections', nazev: 'Collections', soubor: '/features-collections.html', zmena: '2026-12-15', snimky: '699' }, // me661
+  { k: 'pages', nazev: 'Pages', soubor: '/features-pages.html', zmena: '2026-12-16', snimky: '699' },
+  { k: 'settings', nazev: 'Settings', soubor: '/features-settings.html', zmena: '2026-12-15', snimky: '699' }, // me691, me692: wording only, reloads without the dot
+  { k: 'log', nazev: 'Log', soubor: '/features-log.html', zmena: '2026-12-15b', snimky: '699' }, // me663: one Log per journal
+  { k: 'now', nazev: 'Now', soubor: '/features-now.html', zmena: '2026-12-15b', snimky: '699' },
+  { k: 'links', nazev: 'Links', soubor: '/features-links.html', zmena: '2026-12-16b' } // me673; me678: + Link
+];
+const SLUG_VYHRAZENE = ['journal', 'guide', 'start', 'signin', 'features', 'journals', 'admin', 'terms', 'privacy', 'refunds',
   'js', 'netlify', 'app', 'index', 'sitemap', 'robots', 'favicon', 'manifest', 'feed', 'rss'];
 // Z chtěného textu (název nebo ručně zadaná adresa) udělá adresu, která v deníku
 // ještě není: nekryje se s jiným záznamem, se stránkou ani s vyhrazeným slovem.
@@ -878,7 +892,7 @@ const PROFILY_MAX = 5;
 const vycistiProfily = text => String(text || '').split(/[\s,]+/)
   .map(x => x.trim()).filter(x => /^https:\/\/[^\s"'<>]{3,200}$/i.test(x))
   .filter((x, i, vse) => vse.indexOf(x) === i).slice(0, PROFILY_MAX).join('\n');
-const APP_VERSION = 'build 20261211me635'; // zobrazuje se v Nastavení a u tlačítek LUMEN – pro kontrolu, jaká verze běží
+const APP_VERSION = 'build 20261216me680'; // zobrazuje se v Nastavení a u tlačítek LUMEN – pro kontrolu, jaká verze běží
 const PREF_KEY = 'galerie-prefs-v2';
 const JOURNAL_KEY = 'galerie-eshop-v1';
 const loadJournal = () => {
@@ -1217,6 +1231,7 @@ const smazPrispevek = (zakladDeniku, id) => _vRade(() => {
 // me620: u Logu nejdřív jeho zápisy (u obyčejné stránky je podkolekce prázdná, stojí to jedno čtení)
 const smazStranku = (zakladDeniku, id) => _smazKolekciDeniku(zakladDeniku + '/logy/' + id + '/zapisy').catch(() => 0)
   .then(() => _smazKolekciDeniku(zakladDeniku + '/nyni/' + id + '/radky').catch(() => 0)) // me627: lines of the Now page
+  .then(() => _smazKolekciDeniku(zakladDeniku + '/odkazy/' + id + '/radky').catch(() => 0)) // me672: links of the Links page
   .then(() => _smazStrankuJen(zakladDeniku, id));
 const _smazStrankuJen = (zakladDeniku, id) => _vRade(() => {
   const refy = KOLEKCE_STRANEK.map(k => fbDb.doc(zakladDeniku + '/' + k + '/' + id));
@@ -1408,10 +1423,44 @@ const cistyNow = x => {
     log: typeof x.log === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.log) ? x.log : ''
   };
 };
+// me672: LINKS (jmeno.nothings.me/links). One page per journal: a kept list of links in groups the owner names
+// (at most 8, the page field links: {uvod, skupiny, log}). Every link is its own document in the subcollection
+// odkazy/<page id>/radky with fixed ids o1..o200, so the rules bound their number without a counter
+// (at most 30 per group is kept by the app). A link has a name, an address and an optional note.
+// The same numbers are in firestore.rules (platnyLinks, platnyOdkazLinks).
+const LINKS_RADKY_COL = idStranky => DENIK_DATA + 'odkazy/' + idStranky + '/radky';
+const LINKS_SLUG = 'links';
+const LINKS_SKUPIN_MAX = 8;
+const LINKS_VE_SKUPINE = 30;
+const LINKS_CELKEM = 200;        // ids o1..o200
+const LINKS_NAZEV_MAX = 120;
+const LINKS_POZNAMKA_MAX = 200;
+const LINKS_ADRESA_MAX = 500;
+const LINKS_UVOD_MAX = 300;
+const LINKS_NOVE_DNU = 30;       // a link added in the last 30 days carries a small dot
+const cistaSkupinaLinks = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, NOW_SKUPINA_MAX);
+// An address someone typed or pasted: https:// is added when missing; anything but http(s) is refused.
+const cistaAdresaLinks = v => {
+  let u = String(v == null ? '' : v).trim();
+  if (!u) return '';
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u;
+  if (!/^https?:\/\/[^\s<>"]+\.[^\s<>"]+$/i.test(u) || u.length > LINKS_ADRESA_MAX) return '';
+  try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.indexOf('.') !== -1 ? u : ''; } catch (e) { return ''; }
+};
+const cistyLinks = x => {
+  if (!x || typeof x !== 'object') return null;
+  const skupiny = [];
+  (Array.isArray(x.skupiny) ? x.skupiny : []).forEach(z => { const c = cistaSkupinaLinks(z); if (c && skupiny.indexOf(c) === -1 && skupiny.length < LINKS_SKUPIN_MAX) skupiny.push(c); });
+  return {
+    uvod: typeof x.uvod === 'string' ? x.uvod.replace(/\s+/g, ' ').trim().slice(0, LINKS_UVOD_MAX) : '',
+    skupiny: skupiny,
+    log: typeof x.log === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.log) ? x.log : ''
+  };
+};
 const STRANKA_HTML_MAX = 700000;  // limit obsahu (musí sedět s pravidly Firestore)
-// V menu deníku jsou nejvýš tři stránky: lišta má vlevo adresu, uprostřed nápis a vpravo nástroje,
-// víc odkazů by se do ní čistě nevešlo. Ostatní stránky mohou být v patičce.
-const NEJVIC_V_MENU = 3;
+// V menu deníku je nejvýš pět stránek (me644, dřív tři). Na užší obrazovce jsou v nabídce ≡,
+// ostatní stránky mohou být v patičce. Guide a ukázky Now/Log majitele se nepočítají.
+const NEJVIC_V_MENU = 5;
 const STRANKA_NAZEV_MAX = 120;
 
 // Adresy, které patří appce nebo skutečným souborům – ty si stránka vzít nesmí.
@@ -1448,6 +1497,7 @@ const normalizujStranku = (id, data, stav) => {
     systemova: d.systemova === 'about' || d.systemova === 'jinde' ? d.systemova : '',
     log: cistyLog(d.log), // me620: null = obyčejná stránka
     now: cistyNow(d.now), // me627: null = not the Now page
+    links: cistyLinks(d.links), // me672: null = not the Links page
     createdAt: typeof d.createdAt === 'number' ? d.createdAt : 0,
     updatedAt: typeof d.updatedAt === 'number' ? d.updatedAt : 0,
     stav: stav // 'publikovano' | 'koncept' | 'kos' – podle kolekce, ne podle pole
@@ -1469,7 +1519,8 @@ const strankaKZapisu = s => ({
   createdAt: typeof s.createdAt === 'number' && s.createdAt ? s.createdAt : Date.now(),
   updatedAt: Date.now(),
   ...(s.log ? { log: cistyLog(s.log) } : {}), // me620
-  ...(s.now ? { now: cistyNow(s.now) } : {}) // me627
+  ...(s.now ? { now: cistyNow(s.now) } : {}), // me627
+  ...(s.links ? { links: cistyLinks(s.links) } : {}) // me672
 });
 
 // Sedí adresa v prohlížeči na tuhle stránku? Bere i staré adresy (aliasy).

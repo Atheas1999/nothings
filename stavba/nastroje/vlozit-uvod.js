@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-/* nothings.me – vložení malých souborů přímo do úvodní stránky (me245) a do deníku (me390, app.html: domeny.js a denik.js).
+/* nothings.me – vložení malých souborů přímo do úvodní stránky (me245), do deníku (me390, app.html: domeny.js a denik.js)
+   a do ostatních stránek služby (me698: domeny.js).
    Kvůli rychlosti prvního vykreslení (PageSpeed) je úvod nestahuje zvlášť:
      - js/domeny.js       → <script data-vlozeno="domeny.js">…</script>
      - fonts/fonts.css    → <style data-vlozeno="fonts.css">…</style>  (jen písma, která úvod používá)
@@ -49,5 +50,11 @@ const aDomeny = vloz('domeny.js', domeny), aDenik = vloz('denik.js', denik);
 zpracuj('app.html',
   s => s.replace(vzor('domeny.js'), () => aDomeny).replace(vzor('denik.js'), () => aDenik),
   n => n.includes(aDomeny) && n.includes(aDenik));
+// me698: the other pages of the site carry domeny.js inside too. As a separate file it was fetched again on every
+// click (the /js/ files are revalidated each time) and held back the first paint by about a quarter of a second.
+// The Features subpages and terms, privacy, changes, refunds are generated from features.html and stranka.html.
+for (const soubor of ['features.html', 'journals.html', 'pricing.html', 'stranka.html', 'start.html', 'report.html']) {
+  zpracuj(soubor, s => s.replace(vzor('domeny.js'), () => aDomeny), n => n.includes(aDomeny));
+}
 if (spatne) process.exit(1);
 console.log(zmeny.length ? 'vlozit-uvod: zapsáno do ' + zmeny.join(', ') : 'vlozit-uvod: ok, vložené kopie odpovídají souborům');
