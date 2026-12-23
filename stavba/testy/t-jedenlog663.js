@@ -15,7 +15,7 @@ const css = (h.match(/@media \(max-width: 639px\) \{\s*\.lg-stranka \.lg-rada \{
 ok('phone CSS: one line that scrolls sideways', /flex-wrap: nowrap !important; overflow-x: auto/.test(css));
 ok('phone CSS: no scrollbar, tabs keep their width', css.includes('.lg-rada::-webkit-scrollbar { display: none; }') && css.includes('.lg-rada > * { flex-shrink: 0; white-space: nowrap; }'));
 ok('phone CSS: fading edges for all three positions', ['posuv-p', 'posuv-l', 'posuv-lp'].every(k => css.includes('.lg-rada.' + k + ' {')));
-ok('Features Log: one per journal, no more "More than one"', f.includes('A journal has one Log') && !f.includes('More than one') && f.includes('swipe through'));
+ok('Features Log: one to start with (me787), no more "More than one"', f.includes('A journal starts with one Log') && !f.includes('One per journal') && !f.includes('More than one') && f.includes('swipe through'));
 ok('the guide marks Log as updated', (m => !!m && m[1] >= '2026-12-15')(core.match(/\{ k: 'log', nazev: 'Log', soubor: '\/features-log\.html', zmena: '([0-9a-z-]+)'(?:, snimky: '[0-9]+')? \}/)));
 ['jazyk', 'core', 'components', 'gallery', 'zmeny'].forEach(n => ok(n + '.js has me663 or newer in app.html', (m => !!m && +m[1] >= 663)(h.match(new RegExp('/js/' + n + '\\.js\\?v=\\d{8}me(\\d+)')))));
 console.log('t-jedenlog663: ' + (pocet - zle) + '/' + pocet);

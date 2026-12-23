@@ -27,7 +27,7 @@ function run(url,{exists=true,docs=[],authUid=null}={}){
   ev(read(ME+'js/denik.js'),'denik');libs.forEach((l,i)=>ev(l,'lib'+i));
   ev(read(ME+'js/config.js').replace(/PASTE_API_KEY/,'k').replace(/"PASTE/g,'"x'),'config');
   // jeden společný rozsah jako u klasických <script>: slepit do jednoho eval nejde kvůli const, proto přes script elementy
-  ['jazyk','security','core','emoji','components','gallery','zmeny','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
+  ['jazyk','security','core','emoji','components','gallery','zmeny','odkazy','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   global.OKNO=w;
   return new Promise(r=>setTimeout(()=>{const d=w.document;
@@ -59,7 +59,8 @@ const dnes=(()=>{const d=new Date();const p=n=>String(n).padStart(2,'0');return 
   ok('dva dny',d.querySelectorAll('.lg-stranka .f-sekce').length===2);
   const radky=[...d.querySelectorAll('.lg-radek')];
   ok('tři zápisy',radky.length===3);
-  ok('štítek záložky u zápisu',/^Watched:/.test(radky[0].textContent));
+  const st=radky[0].querySelector('.lg-stitek');
+  ok('me782: záložka stojí nad zápisem jako štítek, bez dvojtečky',!!st&&st.textContent==='Watched'&&radky[0].firstChild===st&&!/Watched:/.test(radky[0].textContent));
   ok('nový řádek v textu zůstal',/Perfect Days\.\nQuiet/.test(radky[0].textContent));
   const stary=radky.find(x=>/Old tab note/.test(x.textContent)),col=radky.find(x=>/Columbus/.test(x.textContent));
   ok('zápis smazané záložky bez štítku',!!stary&&stary.textContent.indexOf('Gone')===-1);
@@ -68,6 +69,9 @@ const dnes=(()=>{const d=new Date();const p=n=>String(n).padStart(2,'0');return 
   ok('návštěvník nemá pole ani tužky',!d.querySelector('.lg-pole')&&!d.querySelector('.zm-tuzka'));
   const lov=[...d.querySelectorAll('.lg-filtr button')].find(b=>b.textContent==='Loved');lov&&lov.click();await w8(50);
   ok('filtr Loved ukáže jen jeden zápis',d.querySelectorAll('.lg-radek').length===1);
+  ok('me783: štítek zůstává i ve vybrané záložce',(d.querySelector('.lg-stitek')||{}).textContent==='Loved'&&/Columbus/.test(d.querySelector('.lg-radek').textContent));
+  const vse=[...d.querySelectorAll('.lg-filtr button')].find(b=>b.textContent==='All');vse&&vse.click();await w8(50);
+  ok('me782: po návratu na All jsou štítky u obou zápisů se záložkou',d.querySelectorAll('.lg-stitek').length===2);
   ok('bez chyb (návštěvník)',!r.errs.length||console.log(r.errs)||false);
   // 2) majitel
   global.ZAPSANO=[];

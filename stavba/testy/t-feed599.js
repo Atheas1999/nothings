@@ -101,7 +101,7 @@ mnoho[45].naNothings = true; mnoho[48].naNothings = true; mnoho[3].naNothings = 
   ['Které příspěvky', 'Jen vybrané', 'Ukázat tenhle příspěvek na nothings.me', 'Je na nothings.me. Kliknutím ho odebereš.', 'Na nothings.me'].forEach(t => ok(j.indexOf("'" + t + "':") !== -1 && (c.indexOf(t) !== -1 || g.indexOf(t) !== -1), 'Přeloženo a použito: ' + t));
   const pr = fs.readFileSync(path.join(ME, 'firestore.rules'), 'utf8');
   ok(/'naNothings'\]\)/.test(pr) && /anoNeNeboNic\(nove, 'naNothings'\)/.test(pr), 'Pravidla: naNothings povolené jen jako ano/ne');
-  ok(/'feedVyber'(, 'pruvodce')?\]\)/.test(pr) && /anoNeNeboNic\(nove, 'feedVyber'\)/.test(pr), 'Pravidla: feedVyber povolené jen jako ano/ne');
+  ok(/'feedVyber'(, 'pruvodce')?(, 'everything')?(, 'everythingKde')?(, 'pismoNadpisu', 'pismoTextu')?\]\)/.test(pr) && /anoNeNeboNic\(nove, 'feedVyber'\)/.test(pr), 'Pravidla: feedVyber povolené jen jako ano/ne');
   console.log('špatně: ' + spatne);
   process.exitCode = spatne ? 1 : 0;
 })();

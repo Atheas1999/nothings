@@ -12,10 +12,12 @@ const dir = process.argv[2], zapis = process.argv.includes('--zapis');
 if (!dir) { console.error('usage: uvod-seznam.js <web> [--zapis]'); process.exit(2); }
 
 const SKUPINY = [
-  ['write', 'Write', ['posts', 'log', 'now', 'links']],
+  ['write', 'Write', ['posts', 'log', 'now', 'links', 'me']],
   ['keep', 'Keep', ['collections', 'pages']],
   ['yours', 'Yours', ['settings']]
 ];
+// me785: topics that are only in Features and the Guide; the front page list ends with eight (decided 20 December 2026)
+const JEN_FEATURES = ['backlinks'];
 const CISLA = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 const OD = '<!-- uvod-seznam: from features.html, do not edit by hand (stavba/nastroje/uvod-seznam.js) -->';
 const DO = '<!-- uvod-seznam: end -->';
@@ -25,6 +27,7 @@ const temata = {};
 const re = /<a class="r-tema" href="\/features\/([a-z]+)">\s*<div>\s*<h2>([\s\S]*?)<\/h2>\s*<p>([\s\S]*?)<\/p>\s*<span class="f-tl">([\s\S]*?)<\/span>/g;
 let m;
 while ((m = re.exec(feat))) {
+  if (JEN_FEATURES.indexOf(m[1]) !== -1) continue;
   const nazev = m[2].replace(/<span class="f-e"[^>]*>[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '').trim();
   temata[m[1]] = { nazev: nazev, veta: m[3].trim(), vic: m[4].replace(/<[^>]+>/g, '').trim() };
 }

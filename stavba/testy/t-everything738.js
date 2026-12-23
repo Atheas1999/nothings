@@ -1,0 +1,22 @@
+// me738: nothings.me/everything says its rules plainly, in parts with quiet labels.
+const fs = require('fs');
+const ME = (process.env.ME_DIR || '/home/claude/me') + '/';
+const r = f => fs.readFileSync(ME + f, 'utf8');
+const t = r('js/texty.js'), p = r('everything.html'), c = r('js/core.js'), ev = r('js/everything.js'), ch = r('changes.html'), s = r('stranka.html');
+let zle = 0, pocet = 0; const ok = (x, v) => { pocet++; if (!v) zle++; console.log((v ? 'ok    | ' : 'ROZBITO | ') + x); };
+const text = p.slice(p.indexOf('<div id="text"'));
+const min = (/const EVERYTHING_MIN_FOTEK = (\d+);/.exec(c) || [])[1], max = (/const PHOTOS_MAX = (\d+);/.exec(ev) || [])[1];
+ok('the page names the same number of photo posts as the code', !!min && text.includes('once your journal has ' + min + ' published posts with a photo') && text.includes('drops below ' + min + ','));
+ok('the page names the same number of photos as the code', !!max && text.includes('the newest ' + max + '.'));
+ok('it says drafts and the Trash never appear and do not count', text.includes('Drafts and the Trash never appear in it.') && text.includes('drafts and the Trash do not count.'));
+ok('four parts with labels, in order', ['in your journal', 'what goes in', 'turning it on', 'in the picture on this page'].every((n, i, a) => text.includes('<h2>' + n + '</h2>') && (!i || text.indexOf('<h2>' + n) > text.indexOf('<h2>' + a[i - 1]))) && (text.match(/<h2>/g) || []).length === 4);
+ok('how to stop and leave comes before the parts', text.indexOf('Stop calms it down') > 0 && text.indexOf('Stop calms it down') < text.indexOf('<h2>'));
+ok('the last lines stand on their own after the parts', /<\/section><\/div><div class="f-po"><p>I made Everything on <a href="https:\/\/blog\.nothings\.me\/paincoding-everything-in-nothings"[^>]*>a day when I was not doing well<\/a>\. That is why it has a Stop\. You can stop the chaos whenever you want\.<\/p><\/div>/.test(text));
+ok('me745: the only link in the last lines goes to the blog post, and no words were added', (text.slice(text.indexOf('<div class="f-po"'), text.indexOf('</main>')).match(/<a /g) || []).length === 1 && text.slice(text.indexOf('<div class="f-po"'), text.indexOf('</main>')).replace(/<[^>]+>/g, '').startsWith('I made Everything on a day when I was not doing well. That is why it has a Stop. You can stop the chaos whenever you want.'));
+ok('the old ending and the link to one journal are gone', !p.includes('Not every day is quiet.') && !p.slice(0, p.indexOf('<footer')).includes('zoli.nothings.me') && !t.slice(t.indexOf('  everything: {'), t.indexOf('  refunds: {')).includes('zoli'));
+ok('no long dashes', !/\u2014/.test(t.slice(t.indexOf('  everything: {'), t.indexOf('  refunds: {'))));
+ok('the labels are quiet: no numbers, mono, only on this page', s.includes('html[data-stranka="everything"] .f-cislo{display:none}') && s.includes("html[data-stranka=\"everything\"] .f-sekce h2{margin:0 0 14px;font-family:'Courier Prime'"));
+ok('three dashes change nothing on the other pages', ['terms', 'privacy', 'refunds', 'changes'].every(f => !r(f + '.html').includes('class="f-po"')));
+ok('it is on changes under 19 December', ch.includes('19 December 2026') && ch.indexOf('19 December 2026') < ch.indexOf('18 December 2026') && ch.includes('12 published posts with a photo'));
+console.log('t-everything738: ' + (pocet - zle) + '/' + pocet);
+process.exit(zle ? 1 : 0);

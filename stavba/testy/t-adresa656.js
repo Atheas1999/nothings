@@ -27,7 +27,7 @@ function run(url,{exists=true,docs=[],authUid=null}={}){
   ev(read(ME+'js/denik.js'),'denik');libs.forEach((l,i)=>ev(l,'lib'+i));
   ev(read(ME+'js/config.js').replace(/PASTE_API_KEY/,'k').replace(/"PASTE/g,'"x'),'config');
   // jeden společný rozsah jako u klasických <script>: slepit do jednoho eval nejde kvůli const, proto přes script elementy
-  ['jazyk','security','core','emoji','components','gallery','zmeny','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
+  ['jazyk','security','core','emoji','components','gallery','zmeny','odkazy','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   global.OKNO=w;
   return new Promise(r=>setTimeout(()=>{const d=w.document;
@@ -84,7 +84,7 @@ const w8=ms=>new Promise(k=>setTimeout(k,ms));
   ok('koncept Logu řádek s adresou nemá',!!d.querySelector('.lg-stranka')&&!!d.querySelector('.lg-koncept')&&!d.querySelector('.lg-adresa'));
   // přehled stránek: věta říká, co v něm je
   const fs2=require('fs');const comp=fs2.readFileSync(ME+'js/components.js','utf8'),jaz=fs2.readFileSync(ME+'js/jazyk.js','utf8');
-  ok('přehled: věta zmiňuje Log, Now a Links (me672) a má anglický překlad',/Stránky, tvůj Log, Now a Links\. Kliknutím otevřeš, přetažením změníš pořadí\./.test(comp)&&/Pages, your Log, Now and Links\. Click one to open it\. Drag to change the order\./.test(jaz));
+  ok('přehled: věta zmiňuje Log, Now a Links (me672) a má anglický překlad',/Stránky, tvůj Log, Now, Links a Me\. Kliknutím otevřeš, přetažením změníš pořadí\./.test(comp)&&/Pages, your Log, Now, Links and Me\. Click one to open it\. Drag to change the order\./.test(jaz));
   ok('přehled: stará věta už se nepoužívá',!/T\("Klikni na stránku a uprav ji/.test(comp));
   console.log('t-adresa656: pokusů '+pocet+', nesedí '+zle);
   process.exit(zle?1:0);

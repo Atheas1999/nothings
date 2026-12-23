@@ -137,18 +137,32 @@ const cleanPageSlug = value => {
 // Features (jeden zdroj, nic se nekopíruje do deníků). „zmena“ = den poslední důležité změny dané stránky Features;
 // při přepisu Features ho zvednout, majitel pak u tématu uvidí tichý štítek „updated“.
 const PRUVODCE_SLUG = 'guide';
+/* me721: everything, the opposite of nothings (js/everything.js, loaded only at /everything).
+   The owner switches it on in Settings (meta.everything). The switch is offered only to a journal with
+   enough in it: at least EVERYTHING_MIN_FOTEK published posts with a photo. The number is never shown
+   anywhere, nothing says how much is missing; the switch simply is there once there is enough to tear. */
+const EVERYTHING_SLUG = 'everything';
+const EVERYTHING_MIN_FOTEK = 12;
+const EVERYTHING_JS = '/js/everything.js?v=20261220me758';
+const maFotkuProEverything = e => !!e && !e.deleted && !e.purged && !e.koncept && !e.meta && !e.page
+  && (/^https:\/\//i.test(e.cover || e.photo || '') || /<img[^>]+src=/i.test(String(e.notes || '').replace(/<img[^>]*(?:lc-fav|s2\/favicons)[^>]*>/ig, '')));
+const dostNaEverything = zaznamy => (zaznamy || []).filter(maFotkuProEverything).length >= EVERYTHING_MIN_FOTEK;
+// me722: where everything sits among the pages (menu, footer, order)
+const cisteEverythingKde = x => { const o = x && typeof x === 'object' ? x : {}; return { vMenu: o.vMenu === true, vPaticce: o.vPaticce === true, poradi: typeof o.poradi === 'number' && isFinite(o.poradi) ? o.poradi : 999 }; };
 // me643: posts and pages rewritten later the same day, so '2026-12-12b' (compared as text) marks them updated again.
 const PRUVODCE = [
-  { k: 'posts', nazev: 'Posts', soubor: '/features-posts.html', zmena: '2026-12-15', snimky: '699' },
-  { k: 'collections', nazev: 'Collections', soubor: '/features-collections.html', zmena: '2026-12-15', snimky: '699' }, // me661
-  { k: 'pages', nazev: 'Pages', soubor: '/features-pages.html', zmena: '2026-12-16', snimky: '699' },
-  { k: 'settings', nazev: 'Settings', soubor: '/features-settings.html', zmena: '2026-12-15', snimky: '699' }, // me691, me692: wording only, reloads without the dot
-  { k: 'log', nazev: 'Log', soubor: '/features-log.html', zmena: '2026-12-15b', snimky: '699' }, // me663: one Log per journal
-  { k: 'now', nazev: 'Now', soubor: '/features-now.html', zmena: '2026-12-15b', snimky: '699' },
-  { k: 'links', nazev: 'Links', soubor: '/features-links.html', zmena: '2026-12-16b' } // me673; me678: + Link
+  { k: 'posts', nazev: 'Posts', soubor: '/features-posts.html', zmena: '2026-12-23', snimky: '785' },
+  { k: 'collections', nazev: 'Collections', soubor: '/features-collections.html', zmena: '2026-12-15', snimky: '779' }, // me661
+  { k: 'backlinks', nazev: 'Backlinks', soubor: '/features-backlinks.html', zmena: '2026-12-23', snimky: '785' }, // me785
+  { k: 'pages', nazev: 'Pages', soubor: '/features-pages.html', zmena: '2026-12-17', snimky: '757' },
+  { k: 'settings', nazev: 'Settings', soubor: '/features-settings.html', zmena: '2026-12-23', snimky: '781' }, // me691, me692: wording only, reloads without the dot
+  { k: 'log', nazev: 'Log', soubor: '/features-log.html', zmena: '2026-12-23c', snimky: '789' }, // me663: one Log per journal
+  { k: 'now', nazev: 'Now', soubor: '/features-now.html', zmena: '2026-12-20b', snimky: '788' }, // me788: wording and picture, reloads without the dot
+  { k: 'links', nazev: 'Links', soubor: '/features-links.html', zmena: '2026-12-16b', snimky: '777' }, // me673; me678: + Link
+  { k: 'me', nazev: 'Me', soubor: '/features-me.html', zmena: '2026-12-23', snimky: '791' } // me757
 ];
 const SLUG_VYHRAZENE = ['journal', 'guide', 'start', 'signin', 'features', 'journals', 'admin', 'terms', 'privacy', 'refunds',
-  'js', 'netlify', 'app', 'index', 'sitemap', 'robots', 'favicon', 'manifest', 'feed', 'rss'];
+  'js', 'netlify', 'app', 'index', 'sitemap', 'robots', 'favicon', 'manifest', 'feed', 'rss', 'everything'];
 // Z chtěného textu (název nebo ručně zadaná adresa) udělá adresu, která v deníku
 // ještě není: nekryje se s jiným záznamem, se stránkou ani s vyhrazeným slovem.
 // Když je obsazeno, přidá -2, -3… Prázdný text = žádná adresa.
@@ -365,7 +379,7 @@ const ukazChybejiciDenik = () => {
   if (document.getElementById('denik-neni')) return;
   const obal = document.createElement('div');
   obal.id = 'denik-neni';
-  obal.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1rem;padding:1.5rem;text-align:center;background:#fdfbf6;color:#3a2f24;';
+  obal.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1rem;padding:1.5rem;text-align:center;background:#ffffff;color:#3a2f24;';
   const h = document.createElement('h1');
   h.textContent = 'There is no journal at this address.';
   h.style.cssText = "margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;font-size:clamp(28px,5vw,48px);line-height:1.1;letter-spacing:-.02em;";
@@ -892,7 +906,7 @@ const PROFILY_MAX = 5;
 const vycistiProfily = text => String(text || '').split(/[\s,]+/)
   .map(x => x.trim()).filter(x => /^https:\/\/[^\s"'<>]{3,200}$/i.test(x))
   .filter((x, i, vse) => vse.indexOf(x) === i).slice(0, PROFILY_MAX).join('\n');
-const APP_VERSION = 'build 20261216me680'; // zobrazuje se v Nastavení a u tlačítek LUMEN – pro kontrolu, jaká verze běží
+const APP_VERSION = 'build 20261223me791'; // zobrazuje se v Nastavení a u tlačítek LUMEN – pro kontrolu, jaká verze běží
 const PREF_KEY = 'galerie-prefs-v2';
 const JOURNAL_KEY = 'galerie-eshop-v1';
 const loadJournal = () => {
@@ -974,6 +988,7 @@ const smazCelyDenik = async prubeh => {
   d.set(fbDb.doc('odchody/' + u.uid), Object.assign({ jmeno: jmeno, zalozeno: stara.exists ? stara.data().zalozeno : zalozeno, zaznamu: zaznamu, prispevku: prispevku, stranek: stranek }, _beze({ obdobi: zdroj.obdobi, obdobiOd: zdroj.obdobiOd })));
   d.set(fbDb.doc('stara-jmena/' + jmeno), { uid: u.uid });
   d.delete(fbDb.doc('sdilene/' + jmeno));
+  d.delete(fbDb.doc('sdilene-everything/' + jmeno)); // me730: the second yes goes with it
   d.delete(fbDb.doc('vyhledavace/' + jmeno)); // me549: souhlas s vyhledávači nezůstane
   d.delete(fbDb.doc('zaznamy/' + jmeno));
   d.delete(fbDb.doc('predplatne/' + jmeno));
@@ -1071,7 +1086,8 @@ const _rezervujFotkuJednou = jmenoSouboru => uidFotek().then(uid => {
     const pocet = d.exists ? (Number((d.data() || {}).pocet) || 0) : 0;
     if (pocet >= limit) throw Object.assign(new Error('limit fotek'), { code: 'limit-fotek', limit: limit });
     tx.set(citac, { pocet: pocet + 1, posledni: jmenoSouboru });
-    tx.set(fbDb.doc('fotky/' + uid + '/soubory/' + jmenoSouboru), { createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    // me701: kdo = who reserved the slot; Storage rules let only that account upload into it
+    tx.set(fbDb.doc('fotky/' + uid + '/soubory/' + jmenoSouboru), { createdAt: firebase.firestore.FieldValue.serverTimestamp(), kdo: fbAuth.currentUser.uid });
   }));
   });
 });
@@ -1299,7 +1315,8 @@ const ukazNahravani = o => {
     } else if (n) n.remove();
   } catch (e) {}
 };
-const uploadImageGetUrl = (file, cbPuvodni) => {
+// me751: cbChyba (optional) is called when the upload fails, so the place that waits for it can say so
+const uploadImageGetUrl = (file, cbPuvodni, cbChyba) => {
   // ukazatel se schová přesně jednou: po úspěchu, po chybě, nebo nejdéle za 90 s
   let bezi = true;
   const konec = () => { if (bezi) { bezi = false; clearTimeout(pojistka); ukazNahravani(-1); } };
@@ -1307,7 +1324,7 @@ const uploadImageGetUrl = (file, cbPuvodni) => {
   ukazNahravani(1);
   const cb = url => { konec(); cbPuvodni(url); };
   const ohlasFotkuPuvodni = ohlasFotku;
-  const ohlasFotkuAKonec = e => { konec(); ohlasFotkuPuvodni(e); };
+  const ohlasFotkuAKonec = e => { konec(); ohlasFotkuPuvodni(e); if (cbChyba) cbChyba(e); };
   shrinkImageFile(file, dataUrl => {
     if (!fbAuth || !fbAuth.currentUser) { ohlasFotkuAKonec(); return; }
     // nahrání do úložiště je zápis – App Check má být zapnutý dřív než ono
@@ -1396,7 +1413,9 @@ const cistyLog = x => {
   if (!x || typeof x !== 'object') return null;
   const zalozky = [];
   (Array.isArray(x.zalozky) ? x.zalozky : []).forEach(z => { const c = cistaZalozka(z); if (c && zalozky.indexOf(c) === -1 && zalozky.length < LOG_ZALOZEK_MAX) zalozky.push(c); });
-  return { zalozky: zalozky, uvod: typeof x.uvod === 'string' ? x.uvod.replace(/\s+/g, ' ').trim().slice(0, LOG_UVOD_MAX) : '' };
+  // me786: z = the Log this one grew out of (Make a log), tise = that Log does not mention it
+  const z = typeof x.z === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.z) ? x.z : '';
+  return Object.assign({ zalozky: zalozky, uvod: typeof x.uvod === 'string' ? x.uvod.replace(/\s+/g, ' ').trim().slice(0, LOG_UVOD_MAX) : '' }, z ? { z: z } : {}, z && x.tise === true ? { tise: true } : {});
 };
 // me627: NOW (jmeno.nothings.me/now). One page per journal with groups the owner names
 // (at most 6, the page field now: {uvod, skupiny, log}) and short lines in them (at most 5 per group,
@@ -1412,6 +1431,21 @@ const NOW_RADKU_CELKEM = 30;      // ids r1..r30
 const NOW_TEXT_MAX = 200;
 const NOW_UVOD_MAX = 300;   // me633: was 160, too short for two sentences
 const NOW_SKUPINA_MAX = 30;
+// me751: up to three photos on Now, kept in the page field now.fotky: [{url, kdy}], kdy = when the photo was put there (ms).
+// A photo fades for seven days, then only the owner sees it; a new one takes the place of the oldest one (me760: even before its seven days are over).
+// The same numbers are in firestore.rules (platnaFotkaNow).
+const NOW_FOTEK_MAX = 3;
+const NOW_FOTKA_DNI = 7;
+const cisteFotkyNow = l => (Array.isArray(l) ? l : [])
+  .map(f => f && typeof f === 'object' ? { url: cistaFotkaMe(f.url), kdy: typeof f.kdy === 'number' && isFinite(f.kdy) && f.kdy > 0 ? Math.round(f.kdy) : 0 } : null)
+  .filter(f => f && f.url && f.kdy).sort((a, b) => b.kdy - a.kdy).slice(0, NOW_FOTEK_MAX);
+// whole calendar days, like the ages of the lines
+const stariFotkyNow = f => { const a = new Date(f.kdy), b = new Date(); a.setHours(12, 0, 0, 0); b.setHours(12, 0, 0, 0); return Math.max(0, Math.round((b - a) / 86400000)); };
+const jeZivaFotkaNow = f => stariFotkyNow(f) < NOW_FOTKA_DNI;
+const silaFotkyNow = d => [1, 1, .92, .84, .74, .62, .48][d] || .42;
+const fotkaNowMala = src => JE_FOTKA_Z_ULOZISTE.test(src || '')
+  ? 'https://wsrv.nl/?url=' + encodeURIComponent(src) + '&w=480&h=480&fit=cover&a=attention&output=webp&q=82&maxage=1y'
+  : src;
 const cistaSkupinaNow = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, NOW_SKUPINA_MAX);
 const cistyNow = x => {
   if (!x || typeof x !== 'object') return null;
@@ -1420,7 +1454,8 @@ const cistyNow = x => {
   return {
     uvod: typeof x.uvod === 'string' ? x.uvod.replace(/\s+/g, ' ').trim().slice(0, NOW_UVOD_MAX) : '',
     skupiny: skupiny,
-    log: typeof x.log === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.log) ? x.log : ''
+    log: typeof x.log === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.log) ? x.log : '',
+    fotky: cisteFotkyNow(x.fotky) // me751
   };
 };
 // me672: LINKS (jmeno.nothings.me/links). One page per journal: a kept list of links in groups the owner names
@@ -1437,7 +1472,6 @@ const LINKS_NAZEV_MAX = 120;
 const LINKS_POZNAMKA_MAX = 200;
 const LINKS_ADRESA_MAX = 500;
 const LINKS_UVOD_MAX = 300;
-const LINKS_NOVE_DNU = 30;       // a link added in the last 30 days carries a small dot
 const cistaSkupinaLinks = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, NOW_SKUPINA_MAX);
 // An address someone typed or pasted: https:// is added when missing; anything but http(s) is refused.
 const cistaAdresaLinks = v => {
@@ -1457,10 +1491,131 @@ const cistyLinks = x => {
     log: typeof x.log === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.log) ? x.log : ''
   };
 };
+// me748: ME (jmeno.nothings.me/me). One page per journal, the fourth fixed page beside Log, Now and Links: a photo
+// in a circle and a few sentences about the owner; under them (me749) the page puts itself together from the
+// journal's Now, Log and Links, and (me790) the newest photos from the wall. Everything stored lives in the page field
+// me: {jmeno, text, foto, skryt, email, odkazy}; jmeno is the owner's name in the heading, empty = the name of the page;
+// skryt lists the parts the owner hid, email and odkazy are the quiet row under the text (me762). The same numbers are in firestore.rules (platnyMe).
+const ME_SLUG = 'me';
+const ME_TEXT_MAX = 600;          // characters the reader sees
+const ME_TEXT_HTML_MAX = 3000;    // the stored text with its marks and links
+const ME_FOTO_MAX = 600;
+const ME_JMENO_MAX = 60;          // me790
+const ME_FOTEK_ZE_ZDI = 3, ME_SKUPIN_NOW = 3; // me790: photos from the wall and groups of Now on Me; the rest is one tap away
+const _meEsc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const _meAdresa = u => {
+  const a = String(u || '').trim();
+  return /^(https?:\/\/[^\s<>"']+|mailto:[^\s<>"']+@[^\s<>"']+)$/i.test(a) && a.length <= 500 ? a : '';
+};
+// The text about the owner as a list of pieces: {t: text, b: bold, i: italic, u: address} or {br: true}.
+// Whatever comes in (the editor's own markup, pasted text, a stored value), only words, bold, italic,
+// links to http(s) and mailto addresses and line breaks come out; nothing else is ever kept or run.
+const kusyTextuMe = html => {
+  const kusy = [];
+  if (!html || typeof document === 'undefined') return kusy;
+  const tpl = document.createElement('template');
+  tpl.innerHTML = String(html).slice(0, 20000);
+  let zbyva = ME_TEXT_MAX;
+  const zlom = () => { if (kusy.length && !kusy[kusy.length - 1].br) kusy.push({ br: true }); };
+  const jdi = (uzel, st) => {
+    uzel.childNodes.forEach(n => {
+      if (n.nodeType === 3) {
+        const t = n.nodeValue.replace(/\s+/g, ' ').slice(0, zbyva);
+        if (!t || (t === ' ' && (!kusy.length || kusy[kusy.length - 1].br))) return;
+        zbyva -= t.length;
+        const p = kusy[kusy.length - 1];
+        if (p && !p.br && !!p.b === !!st.b && !!p.i === !!st.i && (p.u || '') === (st.u || '')) p.t += t;
+        else kusy.push({ t: t, ...(st.b ? { b: true } : {}), ...(st.i ? { i: true } : {}), ...(st.u ? { u: st.u } : {}) });
+        return;
+      }
+      if (n.nodeType !== 1) return;
+      const tag = n.tagName.toUpperCase();
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEMPLATE' || tag === 'IFRAME' || tag === 'OBJECT' || tag === 'SVG') return;
+      if (tag === 'BR') { if (kusy.length) kusy.push({ br: true }); return; }
+      const blok = tag === 'P' || tag === 'DIV' || tag === 'LI' || /^H[1-6]$/.test(tag);
+      if (blok) zlom();
+      const dal = Object.assign({}, st);
+      if (tag === 'B' || tag === 'STRONG') dal.b = true;
+      if (tag === 'I' || tag === 'EM') dal.i = true;
+      if (tag === 'A') { const u = _meAdresa(n.getAttribute('href')); if (u) dal.u = u; }
+      jdi(n, dal);
+      if (blok) zlom();
+    });
+  };
+  jdi(tpl.content, {});
+  // at most two line breaks in a row, none at the ends, no spaces around a break
+  const ven = [];
+  kusy.forEach(k => {
+    if (k.br) { if (ven.length && !(ven.length > 1 && ven[ven.length - 1].br && ven[ven.length - 2].br)) ven.push(k); return; }
+    ven.push(k);
+  });
+  while (ven.length && ven[ven.length - 1].br) ven.pop();
+  ven.forEach((k, i) => { if (k.br) return; if (i === 0 || ven[i - 1].br) k.t = k.t.replace(/^ +/, ''); if (i === ven.length - 1 || ven[i + 1].br) k.t = k.t.replace(/ +$/, ''); });
+  return ven.filter(k => k.br || k.t);
+};
+const htmlZKusuMe = kusy => kusy.map(k => {
+  if (k.br) return '<br>';
+  let h = _meEsc(k.t);
+  if (k.i) h = '<i>' + h + '</i>';
+  if (k.b) h = '<b>' + h + '</b>';
+  if (k.u) h = '<a href="' + _meEsc(k.u).replace(/"/g, '&quot;') + '">' + h + '</a>';
+  return h;
+}).join('');
+const cistyTextMe = html => { const h = htmlZKusuMe(kusyTextuMe(html)); return h.length <= ME_TEXT_HTML_MAX ? h : _meEsc(kusyTextuMe(html).map(k => k.br ? ' ' : k.t).join('').slice(0, ME_TEXT_MAX)); };
+const delkaTextuMe = html => kusyTextuMe(html).reduce((n, k) => n + (k.br ? 1 : k.t.length), 0);
+const slovaTextuMe = html => kusyTextuMe(html).map(k => k.br ? ' ' : k.t).join('').replace(/\s+/g, ' ').trim();
+const cistaFotkaMe = v => typeof v === 'string' && /^https:\/\/[^\s<>"']+$/.test(v) && v.length <= ME_FOTO_MAX ? v : '';
+// me762: the row under the text: one e-mail and up to five links to anywhere, https only. The name is the owner's;
+// until it is typed, it comes from the address (instagram.com/anna is "instagram").
+const ME_ODKAZU_MAX = 5, ME_ODKAZ_NAZEV_MAX = 40, ME_EMAIL_MAX = 200;
+const cistyEmailMe = v => {
+  const e = String(v == null ? '' : v).trim().replace(/^mailto:/i, '');
+  return e.length <= ME_EMAIL_MAX && /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(e) ? e : '';
+};
+const cistaAdresaMe = v => {
+  const u = cistaAdresaLinks(String(v == null ? '' : v).trim().replace(/^http:/i, 'https:'));
+  return /^https:\/\//.test(u) && !/['\\]/.test(u) ? u : '';
+};
+const SITE_ME = { 'instagram.com': 'instagram', 'facebook.com': 'facebook', 'threads.net': 'threads', 'threads.com': 'threads', 'x.com': 'x', 'twitter.com': 'x',
+  'youtube.com': 'youtube', 'youtu.be': 'youtube', 'tiktok.com': 'tiktok', 'github.com': 'github', 'gitlab.com': 'gitlab', 'linkedin.com': 'linkedin',
+  'bsky.app': 'bluesky', 'mastodon.social': 'mastodon', 'mastodon.online': 'mastodon', 'goodreads.com': 'goodreads', 'letterboxd.com': 'letterboxd',
+  'open.spotify.com': 'spotify', 'last.fm': 'last.fm', 'discogs.com': 'discogs', 'flickr.com': 'flickr', 'pinterest.com': 'pinterest', 'reddit.com': 'reddit',
+  'medium.com': 'medium', 'strava.com': 'strava', 'twitch.tv': 'twitch', 't.me': 'telegram', 'wa.me': 'whatsapp' };
+const nazevOdkazuMe = adresa => {
+  try {
+    const x = new URL(adresa), h = x.hostname.toLowerCase().replace(/^(www|m)\./, '');
+    return SITE_ME[h] || (/^\/@[^/]+\/?$/.test(x.pathname) ? 'mastodon' : h.slice(0, ME_ODKAZ_NAZEV_MAX));
+  } catch (e) { return ''; }
+};
+const cisteOdkazyMe = l => {
+  const ven = [];
+  (Array.isArray(l) ? l : []).forEach(o => {
+    const adresa = cistaAdresaMe(o && o.adresa);
+    if (!adresa || ven.length >= ME_ODKAZU_MAX || ven.some(x => x.adresa === adresa)) return;
+    const nazev = String((o && o.nazev) || '').replace(/\s+/g, ' ').trim().slice(0, ME_ODKAZ_NAZEV_MAX).trim();
+    ven.push({ nazev: nazev || nazevOdkazuMe(adresa), adresa: adresa });
+  });
+  return ven;
+};
+const cistyMe = x => {
+  if (!x || typeof x !== 'object') return null;
+  const skryt = ['wall', 'now', 'log', 'links'].filter(k => Array.isArray(x.skryt) && x.skryt.indexOf(k) >= 0);
+  return { jmeno: String(x.jmeno == null ? '' : x.jmeno).replace(/\s+/g, ' ').trim().slice(0, ME_JMENO_MAX).trim(), text: typeof x.text === 'string' ? cistyTextMe(x.text) : '', foto: cistaFotkaMe(x.foto), skryt: skryt, email: cistyEmailMe(x.email), odkazy: cisteOdkazyMe(x.odkazy) };
+};
+// The photo in the circle, small: through wsrv.nl like the photos of posts.
+const fotkaMeMala = src => JE_FOTKA_Z_ULOZISTE.test(src || '')
+  ? 'https://wsrv.nl/?url=' + encodeURIComponent(src) + '&w=264&h=264&fit=cover&a=attention&output=webp&q=82&maxage=1y'
+  : src;
+// me750: the same photo large, for the moment a visitor taps the circle (whole, not cut to a circle)
+const fotkaMeVelka = src => JE_FOTKA_Z_ULOZISTE.test(src || '')
+  ? 'https://wsrv.nl/?url=' + encodeURIComponent(src) + '&w=1400&fit=inside&output=webp&q=85&maxage=1y'
+  : src;
 const STRANKA_HTML_MAX = 700000;  // limit obsahu (musí sedět s pravidly Firestore)
 // V menu deníku je nejvýš pět stránek (me644, dřív tři). Na užší obrazovce jsou v nabídce ≡,
 // ostatní stránky mohou být v patičce. Guide a ukázky Now/Log majitele se nepočítají.
 const NEJVIC_V_MENU = 5;
+// me763: when another page is the journal's home, the wall has this address and its own place in the menu
+const ZED_SLUG = 'wall';
 const STRANKA_NAZEV_MAX = 120;
 
 // Adresy, které patří appce nebo skutečným souborům – ty si stránka vzít nesmí.
@@ -1468,7 +1623,8 @@ const REZERVOVANE_SLUGY = [
   '', 'index', 'index-html', 'robots', 'robots-txt', 'sitemap', 'sitemap-xml',
   'manifest', 'manifest-webmanifest', 'js', 'netlify', 'assets', 'api',
   'nothings-kod', 'nothings-kod-zip', 'qr-prispevek', 'favicon', 'admin',
-  'navod' // navod.html leží vedle appky a má vlastní vzhled
+  'navod', // navod.html leží vedle appky a má vlastní vzhled
+  'everything' // me721: the opposite of nothings lives at /everything
   // me621: 'changes' už vyhrazené není, What changed nahradil Log a ten na /changes může být
 ];
 const jeRezervovanySlug = slug => REZERVOVANE_SLUGY.indexOf(cleanPageSlug(slug)) !== -1;
@@ -1493,11 +1649,14 @@ const normalizujStranku = (id, data, stav) => {
     seoPopis: String(d.seoPopis || '').slice(0, 180),
     vMenu: d.vMenu === true,
     vPaticce: d.vPaticce === true,
+    domov: d.domov === true, // me763: this page opens at the journal's own address
     poradi: typeof d.poradi === 'number' ? d.poradi : 100,
     systemova: d.systemova === 'about' || d.systemova === 'jinde' ? d.systemova : '',
     log: cistyLog(d.log), // me620: null = obyčejná stránka
     now: cistyNow(d.now), // me627: null = not the Now page
     links: cistyLinks(d.links), // me672: null = not the Links page
+    me: cistyMe(d.me), // me748: null = not the Me page
+    odkaz: cistaAdresaLinks(d.odkaz), // me707: '' = a page; otherwise a link to another site, shown in the menu or the footer like a page
     createdAt: typeof d.createdAt === 'number' ? d.createdAt : 0,
     updatedAt: typeof d.updatedAt === 'number' ? d.updatedAt : 0,
     stav: stav // 'publikovano' | 'koncept' | 'kos' – podle kolekce, ne podle pole
@@ -1520,7 +1679,10 @@ const strankaKZapisu = s => ({
   updatedAt: Date.now(),
   ...(s.log ? { log: cistyLog(s.log) } : {}), // me620
   ...(s.now ? { now: cistyNow(s.now) } : {}), // me627
-  ...(s.links ? { links: cistyLinks(s.links) } : {}) // me672
+  ...(s.links ? { links: cistyLinks(s.links) } : {}), // me672
+  ...(s.me ? { me: cistyMe(s.me) } : {}), // me748
+  ...(s.domov === true && !cistaAdresaLinks(s.odkaz) ? { domov: true } : {}), // me763: the journal's home
+  ...(cistaAdresaLinks(s.odkaz) ? { odkaz: cistaAdresaLinks(s.odkaz), html: '' } : {}) // me707
 });
 
 // Sedí adresa v prohlížeči na tuhle stránku? Bere i staré adresy (aliasy).

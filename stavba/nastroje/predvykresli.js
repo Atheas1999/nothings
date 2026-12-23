@@ -62,9 +62,15 @@ for (const slug of Object.keys(TEXTY)) {
   nahrad('<html lang="en">', '<html lang="en" data-stranka="' + slug + '">');
   // patička se neschovává, text už na místě je
   nahrad("<script>document.documentElement.classList.add('ceka-text');</script>\n", '');
+  if (html.indexOf('<a href="/' + slug + '">') !== -1) html = html.replace('<a href="/' + slug + '">', '<a href="/' + slug + '" class="je-tu" aria-current="page">'); // me725: the page's own link in the menu
   if (t.stitek) nahrad('<p class="stitek">the small print</p>', '<p class="stitek">' + esc(t.stitek) + '</p>');
   nahrad('<h1 id="nazev"></h1>', '<h1 id="nazev">' + esc(t.nazev) + '</h1>');
   nahrad('<div id="text"></div>', '<div id="text" data-otisk="' + otisk(t.text) + '">' + doladeno(slug, otisk(t.text), obsah) + '</div>');
+  // me730: a page with obraz (nothings.me/everything) carries the shared Everything above its text; the scripts come only here
+  if (t.obraz) {
+    nahrad('<div id="text" data-otisk', '<div id="everything-vsech" class="ev-vsech" aria-label="Everything"></div>\n  <div id="text" data-otisk');
+    nahrad('<script src="/js/kontakt.js', '<script src="/js/sdilene.js?v=' + t.obraz + '" defer></script>\n<script src="/js/everything.js?v=' + t.obraz + '" defer></script>\n<script src="/js/everything-vsech.js?v=' + t.obraz + '" defer></script>\n<script src="/js/kontakt.js');
+  }
   html = html.replace('<!DOCTYPE html>', '<!DOCTYPE html>\n<!-- Vyrobeno nástrojem stavba/nastroje/predvykresli.js ze stranka.html a js/texty.js. Neupravovat ručně. -->');
   const soubor = path.join(slozka, slug + '.html');
   const ted = fs.existsSync(soubor) ? fs.readFileSync(soubor, 'utf8') : '';

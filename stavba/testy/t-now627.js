@@ -27,7 +27,7 @@ function run(url,{exists=true,docs=[],authUid=null}={}){
   ev(read(ME+'js/denik.js'),'denik');libs.forEach((l,i)=>ev(l,'lib'+i));
   ev(read(ME+'js/config.js').replace(/PASTE_API_KEY/,'k').replace(/"PASTE/g,'"x'),'config');
   // jeden společný rozsah jako u klasických <script>: slepit do jednoho eval nejde kvůli const, proto přes script elementy
-  ['jazyk','security','core','emoji','components','gallery','zmeny','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
+  ['jazyk','security','core','emoji','components','gallery','zmeny','odkazy','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   global.OKNO=w;
   return new Promise(r=>setTimeout(()=>{const d=w.document;
@@ -69,12 +69,12 @@ const tlac=(koren,re)=>[...koren.querySelectorAll('button')].find(b=>re.test(b.t
   ok('tři řádky',radky.length===3);
   ok('pořadí ve skupině podle poradi',/Hare/.test(radky[1].textContent)&&/Stoner/.test(radky[2].textContent));
   ok('stáří od začátku: for 2 months',/for 2 months/.test(radky[2].querySelector('.nw-jak-dlouho').textContent));
+  ok('me788: stáří stojí nad textem jako první věc řádku',radky.every(x=>x.firstElementChild===x.querySelector('.nw-jak-dlouho')&&x.firstChild===x.firstElementChild)&&!d.querySelector('.nw-mezera'));
   ok('dnešní řádek: since today',/since today/.test(radky[0].textContent));
-  ok('starý řádek vybledl jen do čitelné barvy',radky[2].style.color==='rgb(123, 109, 90)');
+  ok('starý řádek vybledl jen do čitelné barvy',radky[2].style.color==='rgb(130, 115, 96)');
   ok('čerstvý řádek tmavý',radky[0].style.color==='rgb(79, 67, 54)');
   ok('odkaz na slovech',!!radky[2].querySelector('a.zm-odkaz.je-ven'));
-  ok('odkaz na Log jen názvem (me630)',[...d.querySelectorAll('.nw-pata a')].some(a=>a.textContent==='kultura →')&&![...d.querySelectorAll('.nw-pata a')].some(a=>/Earlier/.test(a.textContent)));
-  ok('odkaz na vysvětlení now stránky',!!d.querySelector('.nw-pata a[href="https://nownownow.com/about"]'));
+  ok('dole jen sousedé z menu, odkaz na Log ani na vysvětlení now stránky už ne (me755)',[...d.querySelectorAll('.ss-pata a')].map(a=>a.textContent).join()==='← About'&&!d.querySelector('.nw-pata')&&!d.querySelector('main a[href*="nownownow"]'));
   ok('návštěvník nemá úpravy',!d.querySelector('.zm-tuzka')&&!d.querySelector('.nw-plus')&&!d.querySelector('.nw-log-volba')&&!d.querySelector('.nw-uchop'));
   ok('bez chyb (návštěvník)',!r.errs.length||console.log(r.errs)||false);
   // 2) owner
@@ -82,7 +82,7 @@ const tlac=(koren,re)=>[...koren.querySelectorAll('button')].find(b=>re.test(b.t
   r=await run('https://mercatino.nothings.me/now',{docs:[],authUid:'U1'});
   d=global.OKNO.document;await w8(200);
   ok('majitel vidí i prázdnou skupinu',[...d.querySelectorAll('.nw-skupina h2')].some(x=>/Empty/.test(x.textContent)));
-  ok('majitel má tužky a + Line',d.querySelectorAll('.nw-radek .zm-tuzka').length===3&&d.querySelectorAll('.nw-plus').length===3);
+  ok('majitel má tužky a + Line',d.querySelectorAll('.nw-radek .zm-tuzka').length===3&&d.querySelectorAll('.nw-skupina .nw-plus').length===3);
   ok('úchyt jen ve skupině s víc řádky',d.querySelectorAll('.nw-uchop').length===2);
   const navrhy=[...d.querySelectorAll('.nw-navrhy button')].map(b=>b.textContent);
   ok('+ Group nabízí jen nepoužité názvy',navrhy.indexOf('Reading')===-1&&navrhy.indexOf('Watching')!==-1&&/Your own/.test(navrhy.join(',')));
@@ -139,7 +139,7 @@ const tlac=(koren,re)=>[...koren.querySelectorAll('button')].find(b=>re.test(b.t
   global.ZAPSANO=[];global.UPRAVENO=[];
   const W=global.OKNO;
   ok('core: cistyNow ořízne skupiny na 6 a zahodí špatné id Logu',(()=>{const c=W.eval("cistyNow({skupiny:['a','b','c','d','e','f','g','a'],uvod:'x',log:'bad id!'})");return c.skupiny.length===6&&c.log==='';})());
-  ok('core: strankaKZapisu nese now',W.eval("JSON.stringify(strankaKZapisu({nazev:'Now',slug:'now',now:{skupiny:['A'],uvod:'',log:''}}).now)")==='{"uvod":"","skupiny":["A"],"log":""}');
+  ok('core: strankaKZapisu nese now',W.eval("JSON.stringify(strankaKZapisu({nazev:'Now',slug:'now',now:{skupiny:['A'],uvod:'',log:''}}).now)")==='{"uvod":"","skupiny":["A"],"log":"","fotky":[]}');
   ok('bez chyb (majitel)',!r.errs.length||console.log(r.errs)||false);
   console.log('t-now627: pokusů '+pocet+', nesedí '+zle);
   process.exit(zle?1:0);

@@ -5,7 +5,7 @@ const g = fs.readFileSync(ME + 'js/gallery.js', 'utf8'), a = fs.readFileSync(ME 
 let zle = 0, pocet = 0; const ok = (p, c) => { pocet++; if (!c) zle++; console.log((c ? 'ok    | ' : 'ROZBITO | ') + p); };
 const kolik = (s, co) => s.split(co).length - 1;
 ok('both menus put the hint on Edit pages (three places: wall menu, page menu active and not)', kolik(g, '"data-dovetek": dovetekStranek()') === 3);
-ok('the hint is not part of the text of the button', g.includes('function dovetekStranek() {') && g.includes('return T("stránky, log, Now, Links");') && kolik(g, 'T("Upravit stránky")),') >= 2);
+ok('the hint is not part of the text of the button', g.includes('function dovetekStranek() {') && g.includes('return T("stránky, log, Now, Links, Me");') && kolik(g, 'T("Upravit stránky")),') >= 2);
 ok('English text of the hint', j.includes("'stránky, log, Now, Links': 'pages, Log, Now, Links'"));
 ok('the hint has its style', h.includes('.mym-mobile-menu-pop button[data-dovetek]::after { content: attr(data-dovetek);'));
 ok('the start of a journal and Open share one creation', a.includes("await zalozJednou('log');") && a.includes('const nova = await zalozJednou(druh);'));

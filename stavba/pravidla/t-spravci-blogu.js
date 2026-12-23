@@ -52,11 +52,12 @@ const ano = (p, a) => pokus(p, true, a), ne = (p, a) => pokus(p, false, a);
     b.set(doc(db(c), 'denik', jmeno, 'galerie-v2', id), zaznam(id));
     return b.commit();
   };
-  const rezervuj = async (c, uid, soubor) => {
+  // me701: kdo = who reserved the slot (the app writes it; Storage checks it for editors)
+  const rezervuj = async (c, uid, soubor, kdo) => {
     const p = await cti('fotky', uid);
     const b = writeBatch(db(c));
     b.set(doc(db(c), 'fotky', uid), { pocet: p ? p.pocet + 1 : 1, posledni: soubor });
-    b.set(doc(db(c), 'fotky', uid, 'soubory', soubor), { createdAt: serverTimestamp() });
+    b.set(doc(db(c), 'fotky', uid, 'soubory', soubor), kdo ? { createdAt: serverTimestamp(), kdo: kdo } : { createdAt: serverTimestamp() });
     return b.commit();
   };
   const jpg = new Uint8Array(2000), meta = { contentType: 'image/jpeg' };
@@ -105,15 +106,23 @@ const ano = (p, a) => pokus(p, true, a), ne = (p, a) => pokus(p, false, a);
   await ne('cizí do blogu dál nepíše', () => novy(M, 'blog', 'x2'));
 
   // Fotky: editor nahrává do složky vlastníka blogu, počítá se blogu.
-  await ano('editor rezervuje fotku ve složce vlastníka blogu', () => rezervuj(ED, 'uidVl', 'e1.jpg'));
+  await ano('editor rezervuje fotku ve složce vlastníka blogu', () => rezervuj(ED, 'uidVl', 'e1.jpg', 'uidEd'));
   await ano('editor nahraje fotku do složky vlastníka blogu', () => uploadBytes(ref(st(ED), 'u/uidVl/e1.jpg'), jpg, meta));
   await ano('editor smaže fotku blogu', () => deleteObject(ref(st(ED), 'u/uidVl/e1.jpg')));
-  await ne('editor nerezervuje fotku v cizí složce', () => rezervuj(ED, 'uidM', 'e2.jpg'));
+  await ne('editor nerezervuje fotku v cizí složce', () => rezervuj(ED, 'uidM', 'e2.jpg', 'uidEd'));
+  // me701: the slot must name the account that reserved it, and only that account uploads into it
+  await ne('editor nezapíše do rezervace cizí jméno', () => rezervuj(ED, 'uidVl', 'e3.jpg', 'uidVl'));
+  await ano('vlastník blogu rezervuje bez jména (starší aplikace)', () => rezervuj(VL, 'uidVl', 'v1.jpg'));
+  await ne('editor nenahraje do rezervace, kterou neudělal', () => uploadBytes(ref(st(ED), 'u/uidVl/v1.jpg'), jpg, meta));
+  await ano('vlastník nahraje do své rezervace bez jména', () => uploadBytes(ref(st(VL), 'u/uidVl/v1.jpg'), jpg, meta));
+  await ne('editor nesmaže fotku, kterou nerezervoval', () => deleteObject(ref(st(ED), 'u/uidVl/v1.jpg')));
+  await ano('vlastník rezervuje se svým jménem', () => rezervuj(VL, 'uidVl', 'v2.jpg', 'uidVl'));
+  await ano('vlastník nahraje do rezervace se svým jménem', () => uploadBytes(ref(st(VL), 'u/uidVl/v2.jpg'), jpg, meta));
   await ne('editor nenahraje do cizí složky', () => uploadBytes(ref(st(ED), 'u/uidM/e2.jpg'), jpg, meta));
-  await ne('heslem přihlášený nerezervuje ve složce blogu', () => rezervuj(EDH, 'uidVl', 'h2.jpg'));
-  await ne('cizí nerezervuje ve složce blogu', () => rezervuj(M, 'uidVl', 'm2.jpg'));
+  await ne('heslem přihlášený nerezervuje ve složce blogu', () => rezervuj(EDH, 'uidVl', 'h2.jpg', 'uidEdH'));
+  await ne('cizí nerezervuje ve složce blogu', () => rezervuj(M, 'uidVl', 'm2.jpg', 'uidM'));
   await ne('cizí nenahraje do složky blogu', () => uploadBytes(ref(st(M), 'u/uidVl/m2.jpg'), jpg, meta));
-  await ano('editor dál nahrává do své vlastní složky', async () => { await rezervuj(ED, 'uidEd', 'own.jpg'); await uploadBytes(ref(st(ED), 'u/uidEd/own.jpg'), jpg, meta); });
+  await ano('editor dál nahrává do své vlastní složky', async () => { await rezervuj(ED, 'uidEd', 'own.jpg', 'uidEd'); await uploadBytes(ref(st(ED), 'u/uidEd/own.jpg'), jpg, meta); });
 
   // Zablokovaný blog: editor nepíše.
   await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'blokovane', 'blog'), { createdAt: Date.now() }));
@@ -124,7 +133,7 @@ const ano = (p, a) => pokus(p, true, a), ne = (p, a) => pokus(p, false, a);
   // Odebraný ze seznamu už nepíše.
   await ano('správce odebere editora', () => setDoc(doc(db(SP), 'nastaveni', 'blog'), { editori: [], updatedAt: Date.now() }));
   await ne('odebraný editor do blogu nepíše', () => novy(ED, 'blog', 'e10'));
-  await ne('odebraný editor nerezervuje fotku blogu', () => rezervuj(ED, 'uidVl', 'e10.jpg'));
+  await ne('odebraný editor nerezervuje fotku blogu', () => rezervuj(ED, 'uidVl', 'e10.jpg', 'uidEd'));
 
   console.log('správci blogu: pokusů ' + pocet + ', nesedí ' + zle);
   await env.cleanup(); process.exit(zle ? 1 : 0);

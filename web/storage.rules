@@ -32,29 +32,30 @@ service firebase.storage {
     }
 
     // me547: a blog editor (e-mail in nastaveni/blog.editori, signed in with Google) uploads
-    // blog photos into the blog owner's folder. The SAME conditions are in firestore.rules (editorSlozky).
-    function editorSlozky(uid) {
-      return overeny()
-        && request.auth.token.firebase.sign_in_provider == 'google.com'
-        && firestore.get(/databases/(default)/documents/denik/blog).data.uid == uid
-        && request.auth.token.email in firestore.get(/databases/(default)/documents/nastaveni/blog).data.editori
-        && !firestore.exists(/databases/(default)/documents/blokovane/blog);
+    // blog photos into the blog owner's folder.
+    // me701: Storage rules may read at most two Firestore documents per request, so the editor
+    // checks (owner of the blog, list of editors, blocked blog) cannot be repeated here. Firestore
+    // rules already check them when the slot is reserved and write the uploader's uid into it (kdo).
+    // Here one document is enough: the slot exists and was reserved by whoever uploads now.
+    function rezervoval(uid, soubor) {
+      return firestore.get(/databases/(default)/documents/fotky/$(uid)/soubory/$(soubor)).data.get('kdo', '') == request.auth.uid;
     }
 
     match /u/{uid}/{soubor} {
       allow get: if true;
       // The owner may list their folder so they can delete all photos when deleting the journal.
-      allow list: if spravce() || (overeny() && request.auth.uid == uid) || editorSlozky(uid);
+      allow list: if spravce() || (overeny() && request.auth.uid == uid);
       // resource == null: there is no file at this path yet. Overwriting a finished
       // photo therefore cannot pass as a "new upload" either.
       allow create: if overeny()
         && resource == null
-        && (request.auth.uid == uid || editorSlozky(uid))
         && request.resource.size < 1536 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp|gif)')
-        && firestore.exists(/databases/(default)/documents/fotky/$(uid)/soubory/$(soubor));
+        && (request.auth.uid == uid
+              ? firestore.exists(/databases/(default)/documents/fotky/$(uid)/soubory/$(soubor))
+              : rezervoval(uid, soubor));
       allow update: if false;
-      allow delete: if spravce() || (overeny() && request.auth.uid == uid) || editorSlozky(uid);
+      allow delete: if spravce() || (overeny() && (request.auth.uid == uid || rezervoval(uid, soubor)));
     }
     match /{allPaths=**} {
       allow read, write: if false;

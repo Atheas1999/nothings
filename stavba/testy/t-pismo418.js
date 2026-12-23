@@ -32,6 +32,6 @@ k = V.karta({ ...z, _kusy: [{ t: 'jiný text', f: 'spectral' }] }, true);
 ok(k.querySelector('.k-text').textContent === 'ahoj světe' && !k.querySelector('.k-text span'), 'Nesedící paměť: čistý text');
 
 const verze = s => (s.match(/fonts\/fonts\.css\?v=([^"']+)/) || [])[1];
-ok(verze(fs.readFileSync(path.join(ME, 'js/sdilene.js'), 'utf8')) === verze(fs.readFileSync(path.join(ME, 'journals.html'), 'utf8')), 'Verze fonts.css v sdilene.js sedí s journals.html');
+ok(verze(fs.readFileSync(path.join(ME, 'js/sdilene.js'), 'utf8')) === verze(fs.readFileSync(path.join(ME, 'features.html'), 'utf8')), 'Verze fonts.css v sdilene.js sedí s features.html');
 console.log('špatně: ' + spatne);
 process.exitCode = spatne ? 1 : 0;

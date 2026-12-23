@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 const { initializeTestEnvironment } = require('@firebase/rules-unit-testing');
 const { setLogLevel } = require('firebase/app'); setLogLevel('silent');
-const { doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, collection, serverTimestamp, Timestamp } = require('firebase/firestore');
+const { doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, collection, serverTimestamp, Timestamp, writeBatch } = require('firebase/firestore');
 const SLOZKA = path.join(__dirname, 'pravidla-pod-testem');
 let zle = 0, pocet = 0;
 const pokus = async (popis, maProjit, akce) => { let proslo; try { await akce(); proslo = true; } catch (e) { proslo = false; } pocet++; if (proslo !== maProjit) zle++; console.log((proslo === maProjit ? 'ok    | ' : (proslo ? 'DÍRA   | ' : 'ROZBITO | ')) + popis); };
@@ -45,6 +45,15 @@ const denPred = dni => { const d = new Date(Date.now() - dni * 86400000); return
   await pokus('úvod 161 znaků neprojde', false, () => setDoc(P(A, 'pverej'), strana({ log: { uvod: 'x'.repeat(161) } })));
   await pokus('pole navíc v log neprojde', false, () => setDoc(P(A, 'pverej'), strana({ log: { zalozky: [], html: '<b>' } })));
   await pokus('Log nejde uložit bez pole log (me632)', false, () => setDoc(P(A, 'pverej'), strana()));
+  // me786: Log ze záložky jiného Logu
+  await pokus('log se z a tise projde', true, () => setDoc(P(A, 'pverej'), strana({ log: { zalozky: ['Watched'], uvod: '', z: 'pjiny', tise: true } })));
+  await pokus('z nejde ztratit', false, () => setDoc(P(A, 'pverej'), strana({ log: { zalozky: ['Watched'], uvod: '' } })));
+  await pokus('tise jde vypnout, z zůstává', true, () => setDoc(P(A, 'pverej'), strana({ log: { zalozky: ['Watched'], uvod: '', z: 'pjiny' } })));
+  await pokus('z s lomítkem neprojde', false, () => setDoc(P(A, 'pverej'), strana({ log: { zalozky: [], z: '../x' } })));
+  await pokus('z jako číslo neprojde', false, () => setDoc(P(A, 'pverej'), strana({ log: { zalozky: [], z: 5 } })));
+  await pokus('tise false neprojde', false, () => setDoc(P(A, 'pverej'), strana({ log: { zalozky: [], z: 'pjiny', tise: false } })));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), 'denik', 'alice', 'stranky', 'pverej'), strana({ log: { zalozky: ['Watched'] } })));
+  await pokus('tise bez z neprojde', false, () => setDoc(P(A, 'pverej'), strana({ log: { zalozky: [], tise: true } })));
   await pokus('stránka s log vrácená zpět', true, () => setDoc(P(A, 'pverej'), strana({ log: { zalozky: ['Watched'] } })));
 
   console.log('\n== LOG: ZÁPIS');
@@ -70,6 +79,11 @@ const denPred = dni => { const d = new Date(Date.now() - dni * 86400000); return
   await pokus('odkaz javascript: neprojde', false, () => setDoc(Z(A, 'alice', 'pverej', dnes + '-8'), zapis({ odkazy: [{ t: 'Perfect', u: 'javascript:alert(1)' }] })));
   await pokus('cizí přihlášený nezapíše', false, () => setDoc(Z(M, 'alice', 'pverej', dnes + '-9'), zapis()));
   await pokus('nepřihlášený nezapíše', false, () => setDoc(Z(ANON, 'alice', 'pverej', dnes + '-9'), zapis()));
+
+  // me786: stěhování záložky zapisuje i maže po dávkách, i se starými dny
+  const davka = (n, od) => { const b = writeBatch(db(A)); for (let i = 0; i < n; i++) { const den = denPred(od + i); b.set(Z(A, 'alice', 'pverej', den + '-1'), zapis({ den: den, odkazy: [{ t: 'Perfect Days', u: 'https://example.com/a' }, { t: 'Quiet', u: '/post' }] })); } return b.commit(); };
+  await pokus('dávka 100 zápisů projde', true, () => davka(100, 1000));
+  await pokus('smazání 200 zápisů v dávce projde', true, async () => { await davka(100, 1100); const b = writeBatch(db(A)); for (let i = 0; i < 200; i++) b.delete(Z(A, 'alice', 'pverej', denPred(1000 + i) + '-1')); await b.commit(); });
 
   console.log('\n== LOG: ÚPRAVA A MAZÁNÍ');
   await pokus('vlastník změní záložku a text', true, () => updateDoc(Z(A, 'alice', 'pverej', dnes + '-1'), { zalozka: 'Loved', text: 'Changed.', updatedAt: serverTimestamp() }));

@@ -16,6 +16,7 @@ rules_version = '2';
 //   predplatne/{jmeno}            until when the journal is paid for
 //   web/{stranka}                 texts of the service pages (terms, privacy…)
 //   sdilene/{jmeno}               journals whose owner allowed them on the front page and feed
+//   sdilene-everything/{jmeno}    journals whose owner also allowed them in the shared Everything on nothings.me (me730)
 //   fotky/{uid}                   counter of uploaded photos (hidden cap 200 / 300 / 10,000)
 //   zaznamy/{jmeno}               counter of documents, posts, pages and daily additions (me500)
 //   fotky/{uid}/soubory/{soubor}  reserved slot for one photo
@@ -68,6 +69,17 @@ service cloud.firestore {
     function registraceOtevrena() {
       return exists(/databases/$(database)/documents/nastaveni/registrace)
         && get(/databases/$(database)/documents/nastaveni/registrace).data.otevrena == true;
+    }
+
+    // me704: MAILBOXES MADE FOR AI AGENTS. nastaveni/agenti.domeny lists the e-mail domains that may not
+    // start a journal (lowercase; a subdomain of a listed domain counts too, e.g. name@app.nylas.email).
+    // Edited on the /admin page. Existing journals are not affected, and an invitation (pozvani) overrides it.
+    function schrankaAgenta() {
+      let domena = request.auth.token.email.lower().split('@')[1];
+      let casti = domena.split('[.]');
+      return exists(/databases/$(database)/documents/nastaveni/agenti)
+        && (domena in get(/databases/$(database)/documents/nastaveni/agenti).data.domeny
+          || casti[1:casti.size()].join('.') in get(/databases/$(database)/documents/nastaveni/agenti).data.domeny);
     }
 
     function blokovany(jmeno) {
@@ -381,9 +393,22 @@ service cloud.firestore {
     // such a write is refused instead of quietly wiping the page type.
     function typZachovan(stary) {
       return (stary.get('now', null) == null || request.resource.data.get('now', null) != null)
+        // me751: and its list of photos (an app version that does not know it would drop the photos)
+        && (stary.get('now', null) == null || !('fotky' in stary.now) || 'fotky' in request.resource.data.now)
         && (stary.get('log', null) == null || request.resource.data.get('log', null) != null)
+        // me786: and a Log made from a tab remembers which Log it came from
+        && (stary.get('log', null) == null || !('z' in stary.log) || 'z' in request.resource.data.log)
         // me672: and a Links page keeps its `links`
-        && (stary.get('links', null) == null || request.resource.data.get('links', null) != null);
+        && (stary.get('links', null) == null || request.resource.data.get('links', null) != null)
+        // me707: and a link to another site keeps its address
+        && (stary.get('odkaz', null) == null || request.resource.data.get('odkaz', null) != null)
+        // me748: and a Me page keeps its `me`
+        && (stary.get('me', null) == null || request.resource.data.get('me', null) != null)
+        // me762: and its e-mail and links (an app version that does not know them would drop them)
+        && (stary.get('me', null) == null || !('email' in stary.me) || 'email' in request.resource.data.me)
+        && (stary.get('me', null) == null || !('odkazy' in stary.me) || 'odkazy' in request.resource.data.me)
+        // me790: and the owner's name in its heading
+        && (stary.get('me', null) == null || !('jmeno' in stary.me) || 'jmeno' in request.resource.data.me);
     }
     function zdroj(jmeno, zKolekce, id) {
       return get(/databases/$(database)/documents/denik/$(jmeno)/$(zKolekce)/$(id)).data;
@@ -401,12 +426,18 @@ service cloud.firestore {
         && (!('skupiny' in s) || (s.skupiny is map && s.skupiny.size() <= 300))
         && (!('naSeznamu' in s) || (s.naSeznamu is map && s.naSeznamu.size() <= 300)));
     }
+    function platneEverythingKde(k) {
+      return k is map && k.keys().hasOnly(['vMenu', 'vPaticce', 'poradi'])
+        && (!('vMenu' in k) || k.vMenu is bool)
+        && (!('vPaticce' in k) || k.vPaticce is bool)
+        && (!('poradi' in k) || k.poradi is number);
+    }
     // Meta document of a journal (quote, collections, What changed page settings).
     function platnaMeta(nove, stare) {
       let z = zmenenaPole(nove, stare);
       return z.hasOnly(['meta', 'credo', 'author', 'zmenyStranka', 'zmenyUvod', 'zmenyNazev',
           'kartyText', 'collections', 'updatedAt', 'securePublicRead', 'securePublicReadUpdatedAt', 'strankySeznam',
-          'feedVyber', 'pruvodce'])
+          'feedVyber', 'pruvodce', 'everything', 'everythingKde', 'pismoNadpisu', 'pismoTextu'])
         && (!('strankySeznam' in z) || platnySeznamStranek(nove.strankySeznam))
         && (!('credo' in z) || textDo(nove, 'credo', 2000))
         && (!('author' in z) || textDo(nove, 'author', 300))
@@ -417,6 +448,13 @@ service cloud.firestore {
         && (!('kartyText' in z) || anoNeNeboNic(nove, 'kartyText'))
         // me599: only posts with naNothings == true go to the shared feed
         && (!('feedVyber' in z) || anoNeNeboNic(nove, 'feedVyber'))
+        // me779: the font of the headings and of the text
+        && (!('pismoNadpisu' in z) || nove.pismoNadpisu in ['spectral', 'satoshi', 'mono'])
+        && (!('pismoTextu' in z) || nove.pismoTextu in ['spectral', 'satoshi', 'mono'])
+        // me721: everything, the opposite of nothings, is on or off
+        && (!('everything' in z) || anoNeNeboNic(nove, 'everything'))
+        // me722: where everything sits among the pages: menu, footer, order
+        && (!('everythingKde' in z) || platneEverythingKde(nove.everythingKde))
         // me640: the nothings guide in the owner's menu (vypnuto + the day each topic was last seen)
         && (!('pruvodce' in z) || (nove.pruvodce is map && nove.pruvodce.size() <= 12))
         && (!('securePublicRead' in z) || anoNeNeboNic(nove, 'securePublicRead'))
@@ -434,7 +472,7 @@ service cloud.firestore {
     // Name format and reserved words. The SAME list is in js/denik.js and start.html.
     function platneJmeno(jmeno) {
       return jmeno.matches('^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$')
-        && !(jmeno in ['js', 'netlify', 'start', 'app', 'index', 'admin', 'api', 'journals', 'pricing', 'terms', 'privacy', 'about', 'help', 'support', 'signin', 'login', 'signup', 'account', 'settings', 'blog', 'www', 'nothings', 'static', 'assets', 'u', 'denik', 'navod', 'robots', 'sitemap', 'favicon', 'manifest', 'root', 'administrator', 'moderator', 'refunds', 'mail', 'imap', 'pop3', 'smtp', 'webmail', 'autoconfig', 'autodiscover', 'dbadmin', 'ftp', 'ns1', 'ns2', 'cdn', 'email', 'status', 'dev', 'features', 'billing', 'payment', 'payments', 'pay', 'checkout', 'subscribe', 'subscription', 'security', 'secure', 'abuse', 'postmaster', 'hostmaster', 'webmaster', 'noreply', 'no-reply', 'contact', 'info', 'team', 'staff', 'official', 'auth', 'oauth', 'sso', 'password', 'verify', 'verification', 'news', 'press', 'legal', 'dmca', 'docs', 'download', 'downloads', 'shop', 'store', 'sign-in', 'log-in', 'sign-up', 'register', 'registration', 'premium', 'upgrade', 'invoice', 'invoices', 'paypal', 'stripe', 'paddle', 'google', 'firebase', 'cloudflare', 'nothingsme', 'owner', 'system', 'service', 'server', 'pop', 'mx', 'ns', 'ns3', 'ns4', 'vpn', 'img', 'images', 'media', 'files', 'upload', 'uploads', 'storage', 'backup', 'beta', 'staging', 'preview', 'localhost', 'well-known', 'report', 'changes']);
+        && !(jmeno in ['js', 'netlify', 'start', 'app', 'index', 'admin', 'api', 'journals', 'pricing', 'terms', 'privacy', 'about', 'help', 'support', 'signin', 'login', 'signup', 'account', 'settings', 'blog', 'www', 'nothings', 'static', 'assets', 'u', 'denik', 'navod', 'robots', 'sitemap', 'favicon', 'manifest', 'root', 'administrator', 'moderator', 'refunds', 'everything', 'mail', 'imap', 'pop3', 'smtp', 'webmail', 'autoconfig', 'autodiscover', 'dbadmin', 'ftp', 'ns1', 'ns2', 'cdn', 'email', 'status', 'dev', 'features', 'billing', 'payment', 'payments', 'pay', 'checkout', 'subscribe', 'subscription', 'security', 'secure', 'abuse', 'postmaster', 'hostmaster', 'webmaster', 'noreply', 'no-reply', 'contact', 'info', 'team', 'staff', 'official', 'auth', 'oauth', 'sso', 'password', 'verify', 'verification', 'news', 'press', 'legal', 'dmca', 'docs', 'download', 'downloads', 'shop', 'store', 'sign-in', 'log-in', 'sign-up', 'register', 'registration', 'premium', 'upgrade', 'invoice', 'invoices', 'paypal', 'stripe', 'paddle', 'google', 'firebase', 'cloudflare', 'nothingsme', 'owner', 'system', 'service', 'server', 'pop', 'mx', 'ns', 'ns3', 'ns4', 'vpn', 'img', 'images', 'media', 'files', 'upload', 'uploads', 'storage', 'backup', 'beta', 'staging', 'preview', 'localhost', 'well-known', 'report', 'changes']);
     }
 
     // SERVICE BLOG: blog.nothings.me is a journal like any other, only its name is
@@ -493,7 +531,7 @@ service cloud.firestore {
       // me552: no English fields and no QR text (leftovers from nothings.cz, no page has them anymore)
       return d.keys().hasOnly(['slug', 'aliasy', 'nazev', 'html', 'seoTitulek', 'seoPopis',
                                'vMenu', 'vPaticce', 'poradi', 'systemova',
-                               'createdAt', 'updatedAt', 'log', 'now', 'links'])
+                               'createdAt', 'updatedAt', 'log', 'now', 'links', 'odkaz', 'me', 'domov'])
         // Required fields
         && d.slug is string && d.slug.size() > 0 && d.slug.size() <= 80
         && d.nazev is string && d.nazev.size() > 0 && d.nazev.size() <= 120
@@ -508,12 +546,39 @@ service cloud.firestore {
         && (!('vPaticce' in d) || d.vPaticce == null || d.vPaticce is bool)
         && (!('poradi' in d) || d.poradi == null || d.poradi is number)
         && (!('systemova' in d) || d.systemova == null || (d.systemova is string && d.systemova.size() <= 20))
+        // me763: the page that opens at the journal's own address; only true, and never a link to another site
+        && (!('domov' in d) || (d.domov == true && !('odkaz' in d)))
         // me620: a Log page carries its tabs and intro sentence
         && (!('log' in d) || d.log == null || platnyLog(d.log))
         // me627: the Now page carries its groups, intro sentence and the Log for finished lines
         && (!('now' in d) || d.now == null || platnyNow(d.now))
         // me672: the Links page carries its groups, intro sentence and the Log for newly added links
-        && (!('links' in d) || d.links == null || platnyLinks(d.links));
+        && (!('links' in d) || d.links == null || platnyLinks(d.links))
+        // me707: a link to another site in the menu or the footer: an http(s) address and no text of its own
+        && (!('odkaz' in d) || (d.odkaz is string && d.odkaz.size() <= 500 && d.odkaz.matches('^https?://[^ <>"]+$')
+            && d.html.size() == 0 && !d.keys().hasAny(['log', 'now', 'links', 'me'])))
+        // me748: the Me page carries the text about the owner and the photo (me749: and the parts it hides)
+        && (!('me' in d) || d.me == null || platnyMe(d.me));
+    }
+    function platnyMe(g) {
+      // me749: {text, foto, skryt}; skryt lists the parts the owner hid (now, log, links; me790: wall)
+      // me762: email and odkazy, the row under the text: one e-mail, up to five https links {nazev, adresa}
+      // me790: jmeno, the owner's name in the heading (empty = the name of the page)
+      return g is map && g.keys().hasOnly(['jmeno', 'text', 'foto', 'skryt', 'email', 'odkazy'])
+        && (!('jmeno' in g) || (g.jmeno is string && g.jmeno.size() <= 60))
+        && (!('text' in g) || (g.text is string && g.text.size() <= 3000))
+        && (!('foto' in g) || (g.foto is string && g.foto.size() <= 600 && (g.foto.size() == 0 || g.foto.matches('^https://[^ <>"]+$'))))
+        && (!('skryt' in g) || (g.skryt is list && g.skryt.size() <= 4 && g.skryt.hasOnly(['wall', 'now', 'log', 'links'])))
+        && (!('email' in g) || (g.email is string && g.email.size() <= 200
+            && (g.email.size() == 0 || g.email.matches('^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z0-9-]+$'))))
+        && (!('odkazy' in g) || (g.odkazy is list && g.odkazy.size() <= 5
+            && platnyOdkazMe(g.odkazy, 0) && platnyOdkazMe(g.odkazy, 1) && platnyOdkazMe(g.odkazy, 2)
+            && platnyOdkazMe(g.odkazy, 3) && platnyOdkazMe(g.odkazy, 4)));
+    }
+    function platnyOdkazMe(l, i) {
+      return l.size() <= i || (l[i] is map && l[i].keys().hasOnly(['nazev', 'adresa']) && l[i].keys().hasAll(['nazev', 'adresa'])
+        && l[i].nazev is string && l[i].nazev.size() > 0 && l[i].nazev.size() <= 40
+        && l[i].adresa is string && l[i].adresa.size() <= 500 && l[i].adresa.matches('^https://[^ <>"]+$'));
     }
 
     // me672: LINKS. Up to 8 groups named by the owner (each at most 30 characters), an intro sentence
@@ -545,12 +610,20 @@ service cloud.firestore {
     // me627: NOW. Up to 6 groups named by the owner (each at most 30 characters), an intro sentence
     // (at most 160) and the id of a Log page for finished lines (or empty). The same numbers are in js/core.js.
     function platnyNow(g) {
-      return g is map && g.keys().hasOnly(['uvod', 'skupiny', 'log'])
+      return g is map && g.keys().hasOnly(['uvod', 'skupiny', 'log', 'fotky'])
         && (!('uvod' in g) || (g.uvod is string && g.uvod.size() <= 300))
         && (!('log' in g) || (g.log is string && g.log.size() <= 40))
+        // me751: up to three photos that fade for seven days
+        && (!('fotky' in g) || (g.fotky is list && g.fotky.size() <= 3
+            && platnaFotkaNow(g.fotky, 0) && platnaFotkaNow(g.fotky, 1) && platnaFotkaNow(g.fotky, 2)))
         && (!('skupiny' in g) || (g.skupiny is list && g.skupiny.size() <= 6
             && zalozkaLogu(g.skupiny, 0) && zalozkaLogu(g.skupiny, 1) && zalozkaLogu(g.skupiny, 2)
             && zalozkaLogu(g.skupiny, 3) && zalozkaLogu(g.skupiny, 4) && zalozkaLogu(g.skupiny, 5)));
+    }
+    function platnaFotkaNow(l, i) {
+      return l.size() <= i || (l[i] is map && l[i].keys().hasOnly(['url', 'kdy']) && l[i].keys().hasAll(['url', 'kdy'])
+        && l[i].url is string && l[i].url.size() <= 600 && l[i].url.matches('^https://[^ <>"]+$')
+        && l[i].kdy is number && l[i].kdy > 0 && l[i].kdy < request.time.toMillis() + 86400000);
     }
     // A line of the Now page: text at most 200 characters, group name, start day (not in the future),
     // order, links like in a Log. Ids r1..r30 only, so a page cannot hold more than 30 lines.
@@ -577,7 +650,10 @@ service cloud.firestore {
       return l.size() <= i || (l[i] is string && l[i].size() > 0 && l[i].size() <= 30);
     }
     function platnyLog(g) {
-      return g is map && g.keys().hasOnly(['zalozky', 'uvod'])
+      return g is map && g.keys().hasOnly(['zalozky', 'uvod', 'z', 'tise'])
+        // me786: a Log made from a tab of another Log: the id of that Log, and whether the sentence there is hidden
+        && (!('z' in g) || (g.z is string && g.z.matches('^[A-Za-z0-9_-]{1,40}$')))
+        && (!('tise' in g) || (g.tise == true && 'z' in g))
         && (!('uvod' in g) || (g.uvod is string && g.uvod.size() <= 160))
         && (!('zalozky' in g) || (g.zalozky is list && g.zalozky.size() <= 12
             && zalozkaLogu(g.zalozky, 0) && zalozkaLogu(g.zalozky, 1) && zalozkaLogu(g.zalozky, 2)
@@ -605,7 +681,7 @@ service cloud.firestore {
         || exists(/databases/$(database)/documents/denik/$(jmeno)/stranky-koncepty/$(stranka));
     }
 
-    // Service settings: registrace {otevrena}, seo {titulek, popis}, kontakt {popis, email, telefon}, paticka {odkazy, vlastnik}, blog {editori}.
+    // Service settings: registrace {otevrena}, seo {titulek, popis}, kontakt {popis, email, telefon}, paticka {odkazy, vlastnik}, blog {editori}, agenti {domeny}.
     // Anyone may read them (the /start page picks its message from them),
     // only admins may change them. me549: the list of blog editors (e-mails) is readable only by service admins
     // and by whoever is on the list; the app asks only after signing in on the blog.
@@ -636,6 +712,12 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['odkazy', 'vlastnik', 'updatedAt'])
           && request.resource.data.odkazy is string && request.resource.data.odkazy.size() <= 1500
           && request.resource.data.vlastnik is string && request.resource.data.vlastnik.size() <= 80
+          && request.resource.data.updatedAt is number)
+        // me704: e-mail domains of AI agents that may not start a journal, edited in /admin
+        || (co == 'agenti'
+          && request.resource.data.keys().hasOnly(['domeny', 'updatedAt'])
+          && request.resource.data.domeny is list
+          && request.resource.data.domeny.size() <= 200
           && request.resource.data.updatedAt is number)
         // me547: blog editors (lowercase e-mails, at most 10), edited in /admin
         || (co == 'blog'
@@ -696,7 +778,11 @@ service cloud.firestore {
         allow create: if prihlasen() && (request.auth.uid == uid || editorSlozky(uid))
           && soubor.matches('^[a-z0-9_]{1,60}[.]jpg$')
           && smiPsat(get(/databases/$(database)/documents/ucty/$(uid)).data.jmeno)
-          && request.resource.data.keys().hasOnly(['createdAt'])
+          // me701: the slot names who reserved it (kdo). Storage rules may read only two
+          // Firestore documents, so they check the uploader against this one document
+          // instead of repeating the blog editor checks. Older apps send no kdo (owner only).
+          && request.resource.data.keys().hasOnly(['createdAt', 'kdo'])
+          && (!('kdo' in request.resource.data) || request.resource.data.kdo == request.auth.uid)
           && request.resource.data.createdAt == request.time
           && getAfter(/databases/$(database)/documents/fotky/$(uid)).data.posledni == soubor
           && getAfter(/databases/$(database)/documents/fotky/$(uid)).data.pocet
@@ -787,6 +873,19 @@ service cloud.firestore {
         && ((vlastnik(jmeno) && request.resource.data.uid == request.auth.uid)
           || (spravce() && exists(/databases/$(database)/documents/denik/$(jmeno))
             && request.resource.data.uid == get(/databases/$(database)/documents/denik/$(jmeno)).data.uid));
+      allow update: if false;
+      allow delete: if spravce() || vlastnik(jmeno);
+    }
+
+    // me730: the second yes, for the shared Everything on nothings.me/everything. The same shape as sdilene,
+    // and only for a journal that is already on the wall (the first yes). Readable by anyone: the page reads it.
+    match /sdilene-everything/{jmeno} {
+      allow get, list: if true;
+      allow create: if !blokovany(jmeno)
+        && exists(/databases/$(database)/documents/sdilene/$(jmeno))
+        && request.resource.data.keys().hasOnly(['uid', 'od'])
+        && request.resource.data.od == request.time
+        && vlastnik(jmeno) && request.resource.data.uid == request.auth.uid;
       allow update: if false;
       allow delete: if spravce() || vlastnik(jmeno);
     }
@@ -916,7 +1015,7 @@ service cloud.firestore {
         && !existsAfter(/databases/$(database)/documents/ucty/$(request.auth.uid)));
       // Creation: the name is free (otherwise it would be an update), has a valid format,
       // the account has no journal yet and ucty/{uid} is created in the same write.
-      allow create: if (pozvany() || (prihlasen() && registraceOtevrena()))
+      allow create: if (pozvany() || (prihlasen() && registraceOtevrena() && !schrankaAgenta()))
         && jmenoKZalozeni(jmeno) && !blokovany(jmeno)
         && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
         && request.resource.data.uid == request.auth.uid

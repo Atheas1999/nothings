@@ -1,0 +1,20 @@
+// me728: Everything can be stopped. The picture calms down, opened things stay and can be moved; Go on takes them back.
+const fs = require('fs');
+const ME = (process.env.ME_DIR || '/home/claude/me') + '/';
+const r = f => fs.readFileSync(ME + f, 'utf8');
+const ev = r('js/everything.js'), core = r('js/core.js'), h = r('app.html'), texty = r('js/texty.js');
+let zle = 0, pocet = 0; const ok = (x, v) => { pocet++; if (!v) zle++; console.log((v ? 'ok    | ' : 'ROZBITO | ') + x); };
+ok('Stop sits in the row beside nothings and turns into Go on', ev.includes("run = h('button', 'ev-run', 'Stop')") && ev.includes("bar.append(run, out)") && ev.includes("run.textContent = stopped ? 'Go on' : 'Stop'"));
+ok('while it is stopped nobody takes, buries or raids', /function take\(el,quick\)\{if\(stopped\|\|/.test(ev) && /function bury\(el\)\{if\(stopped\|\|/.test(ev) && /function raid\(\)\{if\(stopped\|\|/.test(ev));
+ok('the loop rests while it is stopped', ev.includes('still||stopped||document.hidden?200'));
+ok('stopping calms the colours in steps, never in one flash', ev.includes("EV.calm=()=>{") && ev.includes("globalCompositeOperation='saturation'") && /setInterval\([\s\S]*?,65\)/.test(ev));
+ok('an opened thing in the stopped picture arrives quietly and is not scheduled to be taken', ev.includes("el.style.setProperty('--a','ev-rest')") && ev.includes('@keyframes ev-rest') && /if\(stopped\)\{[\s\S]*?handy\(el\);box\.append\(el\);bigs\.push\(el\);big=el;return\}/.test(ev));
+ok('every card can be dragged once stopped, and the photo inside is not dragged by the browser', ev.includes('function handy(el)') && (ev.match(/handy\(el\)/g) || []).length >= 3 && ev.includes('.ev-big img{display:block;pointer-events:none;-webkit-user-drag:none') && ev.includes("el.onlostpointercapture"));
+ok('a card comes to the top by z-index, not by being put into the page again', ev.includes('el.style.zIndex=++zTop') && !/onpointerdown=w=>\{[^}]*box\.append\(el\)/.test(ev));
+ok('Go on lets the storm take back what was left open', /else \{ box\.classList\.remove\('ev-still'\); clearInterval\(calming\);[\s\S]*?take\(el\) : bury\(el\)/.test(ev));
+ok('people who asked for less motion do not see Stop', ev.includes('run.hidden = still;'));
+ok('Escape closes the last card in the stopped picture, otherwise as before', ev.includes("big ? (stopped ? gone(big) : close()) : leave()"));
+ok('the page on nothings.me and What changed know about Stop', texty.includes('Stop calms it down') && !texty.includes('It cannot be stopped, only left') && texty.includes('Better: Everything can be stopped.'));
+ok('everything.js carries this version', +core.match(/EVERYTHING_JS = '\/js\/everything\.js\?v=\d{8}me(\d+)'/)[1] >= 728 && (m => !!m && +m[1] >= 728)(h.match(/\/js\/core\.js\?v=\d{8}me(\d+)/)));
+console.log('t-everything728: ' + (pocet - zle) + '/' + pocet);
+process.exit(zle ? 1 : 0);

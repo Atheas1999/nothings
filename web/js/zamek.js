@@ -305,7 +305,7 @@
   /* ---------- vzhled ---------- */
   var CSS = [
     'html.nz-zamceno, html.nz-zamceno body { overflow: hidden !important; }',
-    '.nz-zamek { position: fixed; inset: 0; z-index: 2147483000; background: #fdfbf6; color: #3a2f24; display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 24px; box-sizing: border-box; font-family: "Satoshi", system-ui, sans-serif; -webkit-user-select: none; user-select: none; opacity: 1; transition: opacity .18s ease; }',
+    '.nz-zamek { position: fixed; inset: 0; z-index: 2147483000; background: #ffffff; color: #3a2f24; display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 24px; box-sizing: border-box; font-family: "Satoshi", system-ui, sans-serif; -webkit-user-select: none; user-select: none; opacity: 1; transition: opacity .18s ease; }',
     '.nz-zamek.nz-pryc { opacity: 0; pointer-events: none; }',
     '.nz-in { margin: auto 0; width: 100%; max-width: 300px; display: flex; flex-direction: column; align-items: center; text-align: center; }',
     '.nz-ikona { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin-bottom: 16px; border-radius: 50%; background: #f1e8d8; color: #7a5230; }',
@@ -326,10 +326,10 @@
     '.nz-klav button:focus-visible, .nz-odkaz:focus-visible, .nz-bio:focus-visible { outline: 2px solid #7a5230; outline-offset: 2px; }',
     '.nz-klav .nz-zpet, .nz-klav .nz-zpet:hover { background: none; font-size: 20px; color: #6b5d4b; }',
     '.nz-klav .nz-prazdne { visibility: hidden; }',
-    '.nz-bio { margin-top: 24px; min-height: 44px; padding: 0 20px; border: 1px solid #d9cdb8; border-radius: 999px; background: #fffdf9; color: #3a2f24; font: inherit; font-size: 15px; cursor: pointer; }',
-    '.nz-prohlizet { margin-top: 22px; min-height: 44px; padding: 0 20px; border: 1px solid #d9cdb8; border-radius: 999px; background: #fffdf9; color: #3a2f24; font: inherit; font-size: 15px; cursor: pointer; }',
+    '.nz-bio { margin-top: 24px; min-height: 44px; padding: 0 20px; border: 1px solid #d9cdb8; border-radius: 999px; background: #ffffff; color: #3a2f24; font: inherit; font-size: 15px; cursor: pointer; }',
+    '.nz-prohlizet { margin-top: 22px; min-height: 44px; padding: 0 20px; border: 1px solid #d9cdb8; border-radius: 999px; background: #ffffff; color: #3a2f24; font: inherit; font-size: 15px; cursor: pointer; }',
     '.nz-prohlizet:focus-visible { outline: 2px solid #7a5230; outline-offset: 2px; }',
-    '.nz-upravit { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 2147482000; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px 0 14px; border: 1px solid #d9cdb8; border-radius: 999px; background: rgba(255,253,249,.96); color: #3a2f24; font-family: "Satoshi", system-ui, sans-serif; font-size: 14.5px; font-weight: 600; box-shadow: 0 6px 20px -10px rgba(58,47,36,.45); cursor: pointer; -webkit-tap-highlight-color: transparent; }',
+    '.nz-upravit { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 2147482000; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px 0 14px; border: 1px solid #d9cdb8; border-radius: 999px; background: rgba(255,255,255,.96); color: #3a2f24; font-family: "Satoshi", system-ui, sans-serif; font-size: 14.5px; font-weight: 600; box-shadow: 0 6px 20px -10px rgba(58,47,36,.45); cursor: pointer; -webkit-tap-highlight-color: transparent; }',
     '.nz-upravit svg { width: 16px; height: 16px; color: #7a5230; }',
     '.nz-upravit:hover { background: #fff; border-color: #c9b89c; }',
     '.nz-upravit:focus-visible { outline: 2px solid #7a5230; outline-offset: 2px; }',

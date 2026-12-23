@@ -36,12 +36,12 @@ a{color:#3a2f24}a:hover{color:#7a5230}
 ::selection{background:#efdcc0;color:#3a2f24}
 html{scroll-behavior:smooth}
 /* Vyrez deniku: karty se skladaji do sloupcu jako v aplikaci (3 / 2 sloupce). */
-.vyrez{column-count:3;column-gap:20px;min-height:420px}
+.vyrez{column-count:3;column-gap:16px;min-height:420px}
 @media (max-width:999px){.vyrez{column-count:2}}
-@media (max-width:639px){.vyrez{column-gap:13px}}
+@media (max-width:639px){.vyrez{column-gap:10px}}
 .vyrez.je-prazdny{min-height:0}
-.k{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;break-inside:avoid;margin:0 0 20px;background:#fffdf9;border:1px solid #ede6d8;border-radius:10px;overflow:hidden;box-shadow:0 1px 2px rgba(58,47,36,.035);position:relative}
-@media (max-width:639px){.k{margin-bottom:13px;border-radius:16px}}
+.k{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;break-inside:avoid;margin:0 0 16px;background:#ffffff;border:1px solid #ede6d8;border-radius:6px;overflow:hidden;box-shadow:0 1px 2px rgba(58,47,36,.035);position:relative}
+@media (max-width:639px){.k{margin-bottom:10px}}
 .k img{display:block;width:100%;height:auto;max-height:460px;object-fit:cover;background:#f5f0e5}
 .k-telo{padding:16px 19px 14px}
 .k-bez-fotky .k-telo{padding-top:34px}
@@ -73,26 +73,26 @@ html{scroll-behavior:smooth}
 .menu-tl{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-8px;padding:0;border:0;background:none;color:#3a2f24;border-radius:10px;cursor:pointer}
 .menu-tl:focus-visible,.menu a:focus-visible{outline:2px solid #7a5230;outline-offset:2px}
 .menu-tl .zavrit{display:none}
-.tl-prihlasit{display:inline-flex;align-items:center;min-height:40px;padding:0 6px;box-sizing:border-box;color:#3a2f24;text-decoration:none;font-size:15px;font-weight:500;transition:color .15s ease}.lista .tl-prihlasit{color:#3a2f24}.tl-prihlasit:hover,.lista .tl-prihlasit:hover{color:#7a5230}@media (max-width:639px){.lista .menu a.jen-pc{display:none}}.tl-prihlasit,.lista-pravo .tl-start,.znacka{white-space:nowrap}@media (max-width:639px){.lista-pravo{gap:2px}.lista-pravo .tl-prihlasit,.lista-pravo .tl-start{padding:0 5px}}@media (max-width:369px){.znacka>span{display:none}}.muj-sipka{display:inline-block;margin-left:5px;font-size:10px;vertical-align:1px}.muj-nab{position:absolute;right:clamp(12px,3vw,36px);top:calc(100% - 6px);z-index:30;display:flex;flex-direction:column;min-width:200px;padding:6px;box-sizing:border-box;background:#fffdf9;border:1px solid #ede6d8;border-radius:12px;box-shadow:0 12px 32px rgba(58,47,36,.12)}.muj-nab[hidden]{display:none}.lista .muj-nab a{display:block;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;color:#3a2f24;text-decoration:none}.lista .muj-nab a:hover,.lista .muj-nab a:focus-visible{background:#f6f0e3;color:#7a5230}@media (min-width:640px){.lista .menu a.jen-mobil{display:none}}@media (max-width:639px){.lista .muj-nab{display:none}.muj-sipka{display:none}}
+.tl-prihlasit{display:inline-flex;align-items:center;min-height:40px;padding:0 6px;box-sizing:border-box;color:#3a2f24;text-decoration:none;font-size:15px;font-weight:500;transition:color .15s ease}.lista .tl-prihlasit{color:#3a2f24}.tl-prihlasit:hover,.lista .tl-prihlasit:hover{color:#7a5230}@media (max-width:639px){.lista .menu a.jen-pc{display:none}}.tl-prihlasit,.lista-pravo .tl-start,.znacka{white-space:nowrap}@media (min-width:640px) and (max-width:819px){.lista .menu{gap:4px 13px}.lista .menu a{white-space:nowrap}.znacka span[style*="999px"]{display:none}}@media (max-width:639px){.lista-pravo{gap:2px}.lista-pravo .tl-prihlasit,.lista-pravo .tl-start{padding:0 5px}}@media (max-width:369px){.znacka>span{display:none}}.muj-sipka{display:inline-block;margin-left:5px;font-size:10px;vertical-align:1px}.muj-nab{position:absolute;right:clamp(12px,3vw,36px);top:calc(100% - 6px);z-index:30;display:flex;flex-direction:column;min-width:200px;padding:6px;box-sizing:border-box;background:#ffffff;border:1px solid #ede6d8;border-radius:12px;box-shadow:0 12px 32px rgba(58,47,36,.12)}.muj-nab[hidden]{display:none}.lista .muj-nab a{display:block;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;color:#3a2f24;text-decoration:none}.lista .muj-nab a:hover,.lista .muj-nab a:focus-visible{background:#f6f0e3;color:#7a5230}@media (min-width:640px){.lista .menu a.jen-mobil{display:none}}@media (max-width:639px){.lista .muj-nab{display:none}.muj-sipka{display:none}}
 .menu-tl[aria-expanded="true"] .otevrit{display:none}
 .menu-tl[aria-expanded="true"] .zavrit{display:block}
 @media (max-width:639px){
   .lista-pravo{display:flex}
-  .menu{display:none;position:absolute;left:10px;right:10px;top:calc(100% + 6px);z-index:20;flex-direction:column;align-items:stretch;gap:0;padding:6px 18px 16px;background:#fffdf9;border:1px solid #ede6d8;border-radius:16px;box-shadow:0 12px 32px rgba(58,47,36,.12);font-size:17px}
+  .menu{display:none;position:absolute;left:10px;right:10px;top:calc(100% + 6px);z-index:20;flex-direction:column;align-items:stretch;gap:0;padding:6px 18px 16px;background:#ffffff;border:1px solid #ede6d8;border-radius:16px;box-shadow:0 12px 32px rgba(58,47,36,.12);font-size:17px}
   .menu.je-otevrene{display:flex}
   .menu a{padding:15px 2px;border-bottom:1px solid #ede6d8}
   .menu a.tl{margin-top:14px;justify-content:center;min-height:48px;border-bottom:0;font-size:16px}
 }
 /* Bloky stranky jako ramecky: kazdy ma okraj, vlastni podklad a stitek nahore. */
 .ramy{max-width:1128px;margin:0 auto;padding:clamp(40px,7vw,88px) clamp(10px,3vw,24px) clamp(40px,6vw,72px);box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(16px,2.4vw,28px)}
-.ram{background:#fffdf9;border:1px solid #ede6d8;border-radius:16px;box-shadow:0 1px 2px rgba(58,47,36,.035);padding:clamp(26px,5vw,60px) clamp(20px,5vw,60px);box-sizing:border-box}
+.ram{background:#ffffff;border:1px solid #ede6d8;border-radius:16px;box-shadow:0 1px 2px rgba(58,47,36,.035);padding:clamp(26px,5vw,60px) clamp(20px,5vw,60px);box-sizing:border-box}
 .ram-tmavy{background:#f6f0e3;border-color:#e6dcc8}
 .stitek{margin:0 0 clamp(18px,3vw,30px);font-family:'Courier Prime','Courier New',monospace;font-size:13px;font-weight:400;color:#6b5d4b;display:flex;align-items:center;gap:12px}
 .stitek::after{content:'';flex:1;height:1px;background:#ede6d8}
 .ram-tmavy .stitek::after{background:#e0d5bf}
 .cenik{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:16px;align-items:stretch}
-.cena{background:#fdfbf6;border:1px solid #ede6d8;border-radius:12px;padding:26px 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
-.cena-hlavni{border-color:#7a5230;background:#fffdf9}
+.cena{background:#ffffff;border:1px solid #ede6d8;border-radius:12px;padding:26px 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
+.cena-hlavni{border-color:#7a5230;background:#ffffff}
 
 
 /* Stranka Features: jako obsah male knihy. Zadne ramecky ani stiny, jen
@@ -123,7 +123,7 @@ html{scroll-behavior:smooth}
 .f-uvod .stitek{margin:0 0 clamp(18px,3vw,30px);max-width:none}
 .f-uvod h1{margin-bottom:22px}.f-uvod h1+p{margin-top:0}
 /* Features: jeden ramecek, v nem sedm sekci pod sebou. Nadpis a pod nim odstavec s obrazky v textu. */
-.f-sekce-vse{background:#fffdf9;border:1px solid #ede6d8;border-radius:18px;box-shadow:0 1px 2px rgba(58,47,36,.035);padding:0 clamp(20px,5vw,60px)}
+.f-sekce-vse{background:#ffffff;border:1px solid #ede6d8;border-radius:18px;box-shadow:0 1px 2px rgba(58,47,36,.035);padding:0 clamp(20px,5vw,60px)}
 .f-sekce{padding:clamp(28px,4.2vw,48px) 0;border-top:1px solid #ede6d8}
 .f-sekce:first-child{border-top:0}
 .f-cislo{margin:0 0 10px;font-family:'Courier Prime','Courier New',monospace;font-size:13px;color:#9a8c78}
@@ -153,7 +153,7 @@ html{scroll-behavior:smooth}
 .f-snimek img{display:block;width:100%;height:auto;border:1px solid #ede6d8;border-radius:14px;background:#fcfaf6}
 .f-snimek.f-uzky img{max-width:320px;margin:0 auto}
 @media (max-width:639px){.f-snimek{margin-top:20px}.f-snimek img{border-radius:12px}.f-snimek.f-uzky img{max-width:260px}}
-html{background:#fdfbf6}
+html{background:#ffffff}
 
 /* me488: Features živěji. Hlavní věci jako střídající se řádky (text a skutečný snímek s tenkou linkou a stínem, bez podložky),
    drobnosti jako dlaždice po třech, „co jsme vynechali“ přeškrtnutými slovy. Snímky z deníků nothings.cz a mercatino. */
@@ -174,16 +174,16 @@ html{background:#fdfbf6}
 .n-siroky .n-scena{position:static}
 .n-vlevo .n-slova{text-align:left;max-width:684px}
 .n-slova .f-text,.n-slova .f-druhy{font-size:17px}
-.n-scena{margin:0;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px rgba(90,70,40,.10),0 30px 60px -30px rgba(70,45,20,.45);background:#fdfbf6}
+.n-scena{margin:0;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px rgba(90,70,40,.10),0 30px 60px -30px rgba(70,45,20,.45);background:#ffffff}
 .n-scena img{display:block;width:100%;height:auto}
 .zv-lze{cursor:zoom-in}
 .zv-lze:focus-visible{outline:2px solid #7a5230;outline-offset:4px}
 .zv-zamceno,.zv-zamceno body{overflow:hidden}
 .zv-ov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:clamp(12px,3vw,40px);background:rgba(40,30,20,.72);opacity:0;transition:opacity .18s;cursor:zoom-out;overscroll-behavior:contain}
 .zv-ov.je-videt{opacity:1}
-.zv-img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;border-radius:12px;box-shadow:0 30px 80px -20px rgba(0,0,0,.55);background:#fdfbf6;transform:scale(.98);transition:transform .18s}
+.zv-img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;border-radius:12px;box-shadow:0 30px 80px -20px rgba(0,0,0,.55);background:#ffffff;transform:scale(.98);transition:transform .18s}
 .zv-ov.je-videt .zv-img{transform:none}
-.zv-zavrit{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgba(255,253,249,.92);color:#3a2f24;cursor:pointer}
+.zv-zavrit{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#3a2f24;cursor:pointer}
 .zv-zavrit:hover{background:#fff}
 @media (prefers-reduced-motion:reduce){.zv-ov,.zv-img{transition:none}}
 @media (max-width:700px) and (orientation:portrait){.zv-ov{justify-content:flex-start;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding:0 16px}.zv-img{max-width:none;max-height:none;height:min(78vh,620px);width:auto;flex:0 0 auto;border-radius:10px}.zv-ov::after{content:'';flex:0 0 16px}}
@@ -225,9 +225,10 @@ html{background:#fdfbf6}
     /* me558: on phones the footer links sit in a grid of four columns, so no link is left alone on the last row; me559: rows closer together. */
     @media (max-width: 480px) { [data-pata-odkazy] { display: grid !important; grid-template-columns: repeat(4, auto); justify-content: start; gap: 0 22px !important; } [data-pata-odkazy] a { padding: 5px 0 !important; } }
   /* me384: místo pro posuvník vždy, ať se stránky služby při přechodu mezi sebou nehýbou do strany */
-html{scrollbar-gutter:stable}
+html{scrollbar-gutter:stable;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 /* me573: Features hub + topic pages */
 .r-obal{max-width:1000px;margin:0 auto;padding:0 24px;box-sizing:border-box}
+@media (max-width:639px){.r-obal{padding:0 clamp(16px,3vw,24px)}}
 .r-obal .f-uvod{max-width:760px;margin:0 auto;text-align:center}
 .r-obal .f-uvod h1,.r-obal .f-uvod p{margin-left:auto;margin-right:auto}
 .r-obal h2{margin:0;font-family:'Spectral',Georgia,serif;font-weight:500;letter-spacing:-.018em}
@@ -246,7 +247,7 @@ html{scrollbar-gutter:stable}
 .r-tema:hover h2{color:#7a5230}
 .r-tema:hover .f-tl{color:#5c3d22}
 .r-tema:hover .f-tl::after{transform:translateX(3px)}
-.r-tema .r-nahled{margin:0;border-radius:12px;overflow:hidden;aspect-ratio:16/10;background:#fdfbf6;box-shadow:0 0 0 1px rgba(90,70,40,.10),0 18px 40px -26px rgba(70,45,20,.45)}
+.r-tema .r-nahled{margin:0;border-radius:12px;overflow:hidden;aspect-ratio:16/10;background:#ffffff;box-shadow:0 0 0 1px rgba(90,70,40,.10),0 18px 40px -26px rgba(70,45,20,.45)}
 .r-tema .r-nahled img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
 .r-tema:hover .f-e{transform:rotate(-8deg) scale(1.15)}
 .r-tema:focus-visible{outline:2px solid #7a5230;outline-offset:6px;border-radius:8px}
@@ -271,10 +272,11 @@ html{scrollbar-gutter:stable}
 .r-oddil .f-druhy{margin-top:0;font-size:17px}
 .r-oddil i{color:#7d6e5a}
 .r-oddil a{color:#7a5230;text-underline-offset:3px}
-.r-oddil .r-snimek{margin:18px 0 0;max-width:560px;border-radius:12px;overflow:hidden;background:#fdfbf6;box-shadow:0 0 0 1px rgba(90,70,40,.10),0 18px 40px -26px rgba(70,45,20,.45)}
+.r-oddil .r-snimek{margin:18px 0 0;max-width:560px;border-radius:12px;overflow:hidden;background:#ffffff;box-shadow:0 0 0 1px rgba(90,70,40,.10),0 18px 40px -26px rgba(70,45,20,.45)}
 .r-oddil .r-snimek img{display:block;width:100%;height:auto}
 .r-dalsi{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:clamp(24px,3.4vw,36px) 0 clamp(48px,7vw,80px);border-top:1px solid #ede6d8}
 .r-dalsi .r-zpet{margin:0;font-size:15px}
+.r-dalsi .r-vpred{margin-left:auto}
 @media (max-width:719px){.r-oddil{grid-template-columns:1fr}}
 </style>
 <script data-vlozeno="domeny.js">
@@ -364,7 +366,7 @@ html{scrollbar-gutter:stable}
 </script>
 </head>
 <body>
-<div id="top" style="background: #fdfbf6; color: #3a2f24; font-family: 'Satoshi', system-ui, sans-serif; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.7">
+<div id="top" style="background: #ffffff; color: #3a2f24; font-family: 'Satoshi', system-ui, sans-serif; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.7">
 
 <header style="border-bottom: 1px solid #ede6d8; position: relative; z-index: 10">
 <div class="lista">
@@ -385,6 +387,7 @@ html{scrollbar-gutter:stable}
 <a class="jen-pc" href="/signin">Sign in</a>
 <!-- me180: stejně jako na úvodu, v liště obyčejný odkaz „Start“ -->
 <a class="jen-pc" href="/start">Start<span class="jen-ctecka"> your journal</span></a>
+<a href="/everything">Everything</a>
 </nav>
 </div>
 </header>
@@ -467,7 +470,7 @@ html{scrollbar-gutter:stable}
 <h1>One small thing at a time.</h1>
 <p>Tap the pencil, put something in, and it becomes a card on your wall.</p>
 </div>
-<figure class="r-velky n-scena"><img src="/img/f-zed-699.webp" width="1600" height="1078" loading="lazy" decoding="async" alt="The wall of the journal anna: the line Books, films, the cats. at the top, collections Books, Cats, Evenings and Films, then photos of a cat asleep on a sofa, an old book, a corner bar and a film on the TV, between short notes on colored cards."></figure>
+<figure class="r-velky n-scena"><img src="/img/f-zed-779.webp" width="1600" height="1078" loading="lazy" decoding="async" alt="The wall of the journal anna: the line Books, films, the cats. at the top, collections Books, Cats, Evenings and Films, then photos of a cat asleep on a sofa, an old book, a corner bar and a film on the TV, between short notes on colored cards."></figure>
 
 <section class="r-oddil" id="the-quickest-way-in"><h2>The quickest way in</h2><div>
 <p>Type a note or paste a link into the line at the top of your journal. It opens in the editor as a draft, so you can add more before anyone sees it.</p>
@@ -500,11 +503,15 @@ html{scrollbar-gutter:stable}
 
 <section class="r-oddil" id="finding-it-again"><h2>Finding it again</h2><div>
 <p>Stick a tag on a post, like <i>garden</i> or <i>kids</i>, or keep posts in collections with an emoji of your choice, say Recipes or Trips. In the editor, press <b>+ Add</b> at the bottom. <a href="/features/collections">More about collections and tags</a></p>
-<p>Search everything, or press / on a computer.</p>
+<p>Search everything on your wall. On a computer, press / there to start.</p>
 </div></section>
 
 <section class="r-oddil" id="reading-later"><h2>Reading later</h2><div>
-<p>Paste a link to an article and you keep a copy of it without the ads. It stays readable even offline. Select the lines that matter to highlight them, and write your own note to any highlight. When one post links to another, the other one shows it.</p>
+<p>Paste a link to an article and you keep a copy of it without the ads. It stays readable even offline. Select the lines that matter to highlight them, and write your own note to any highlight.</p>
+</div></section>
+
+<section class="r-oddil" id="links-between-posts"><h2>Links between posts</h2><div>
+<p>Type <b>/</b> while you write to link to another post, a page or a note in your Log. The post you link to then shows where it is mentioned. <a href="/features/backlinks">More about backlinks</a></p>
 </div></section>
 
 <section class="r-oddil" id="moving-between-posts"><h2>Moving between posts</h2><div>
@@ -521,13 +528,13 @@ html{scrollbar-gutter:stable}
 <p>If you want a post to be found on Google, give it your own title and description and see a small preview as you type. It shows up in search engines only when you turn them on in Settings.</p>
 </div></section>
 
-<div class="r-dalsi"><a class="r-zpet" href="/features">&larr; all features</a><a class="f-tl" href="/features/collections">Next: Collections and tags</a></div>
+<div class="r-dalsi"><a class="r-zpet" href="/features">&larr; all features</a><a class="r-zpet r-vpred" href="/features/collections">next: collections &rarr;</a></div>
 </main>
 
 <footer style="border-top: 1px solid #ede6d8">
 <div style="max-width: 1320px; margin: 0 auto; padding: 22px clamp(12px, 3vw, 36px) 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; line-height: 1.7; font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: #6b5d4b">
 <span data-pata-popis style="flex: 1 0 100%">nothings.me, an independent personal publishing project</span>
-<span><span data-pata-copyright>© 2026 Zoltán Kollárovič</span><span data-kontakt> · <a href="mailto:info@nothings.me" style="color: #6b5d4b; white-space: nowrap">info@nothings.me</a></span></span>
+<span><span data-pata-copyright>© 2026 by <a href="https://zoli.nothings.me/">zoli</a></span><span data-kontakt> · <a href="mailto:info@nothings.me" style="color: #6b5d4b; white-space: nowrap">info@nothings.me</a></span></span>
 <nav aria-label="Footer" data-pata-odkazy style="display: flex; flex-wrap: wrap; gap: 0 22px">
 <a href="https://blog.nothings.me/about" style="color: #6b5d4b; padding: 12px 0">about</a>
 <a href="/terms" style="color: #6b5d4b; padding: 12px 0">terms</a>
@@ -556,7 +563,7 @@ html{scrollbar-gutter:stable}
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { nastav(false); } });
 })();
 </script>
-<script src="/js/kontakt.js?v=20261120me403" defer></script>
+<script src="/js/kontakt.js?v=20261221me769" defer></script>
 <script src="/js/zvetseni.js?v=20261130me530" defer></script>
 <!-- me82: počítání návštěv stránek služby (Cloudflare Web Analytics, bez cookies). Jen tyhle stránky,
      deníky uživatelů se neměří: aplikace deníku (app.html) tenhle kód nemá. -->

@@ -116,7 +116,7 @@ const ano = (p, a) => pokus(p, true, a), ne = (p, a) => pokus(p, false, a);
   await ne('nesprávce zapíše nastaveni/paticka', () => setDoc(doc(db(A), 'nastaveni', 'paticka'), { odkazy: 'x | https://zlo.example', vlastnik: 'x', updatedAt: ted }));
   await ne('neověřený e-mail založí deník', () => { const b = writeBatch(db(U)); b.set(doc(db(U), 'denik', 'neover'), { uid: 'uidU', createdAt: Timestamp.now() }); b.set(doc(db(U), 'ucty', 'uidU'), { jmeno: 'neover', email: 'neover@example.com', createdAt: ted }); return b.commit(); });
   const zabrat = (j) => { const N = kdo('uid-' + j, j + '@example.com'); const b = writeBatch(db(N)); b.set(doc(db(N), 'denik', j), { uid: 'uid-' + j, createdAt: Timestamp.now() }); b.set(doc(db(N), 'ucty', 'uid-' + j), { jmeno: j, email: j + '@example.com', createdAt: ted }); return b.commit(); };
-  for (const j of ['changes', 'blog', 'admin', 'paddle']) await ne('zabrat vyhrazené jméno ' + j, () => zabrat(j));
+  for (const j of ['changes', 'blog', 'admin', 'paddle', 'everything']) await ne('zabrat vyhrazené jméno ' + j, () => zabrat(j));
   await ne('cizí zapíše „What changed“ do deníku mallory', () => setDoc(doc(db(A), 'denik', 'mallory', 'zmeny', '2026-11-20-1'), { druh: 'New', text: 'x', den: '2026-11-20', createdAt: Timestamp.now(), updatedAt: Timestamp.now() }));
   await ne('nepřihlášený vypíše všechny účty', () => getDocs(collection(db(ANON), 'ucty')));
   await ne('nepřihlášený vypíše všechny deníky', () => getDocs(collection(db(ANON), 'denik')));

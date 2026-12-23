@@ -27,7 +27,7 @@ function run(url,{exists=true,docs=[],authUid=null,predtim=null}={}){
   ev(read(ME+'js/denik.js'),'denik');libs.forEach((l,i)=>ev(l,'lib'+i));
   ev(read(ME+'js/config.js').replace(/PASTE_API_KEY/,'k').replace(/"PASTE/g,'"x'),'config');
   // jeden společný rozsah jako u klasických <script>: slepit do jednoho eval nejde kvůli const, proto přes script elementy
-  ['jazyk','security','core','emoji','components','gallery','zmeny','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
+  ['jazyk','security','core','emoji','components','gallery','zmeny','odkazy','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   global.OKNO=w;
   return new Promise(r=>setTimeout(()=>{const d=w.document;
@@ -62,7 +62,7 @@ const texty=d=>[...d.querySelectorAll('.mym-stranky-rada button, .mym-pagemenu-p
   const pv=d.querySelector('.pv-stranka');
   ok('průvodce se otevře na /guide/pages',!!pv);
   const tab=pv&&[...pv.querySelectorAll('.pv-temata button')].map(b=>b.textContent);
-  ok('sedm témat Posts, Collections, Pages, Settings, Log, Now, Links (me673)',tab&&tab.join('|')==='Posts|Collections|Pages|Settings|Log|Now|Links');
+  ok('devět témat Posts, Collections, Backlinks, Pages, Settings, Log, Now, Links, Me (me785)',tab&&tab.join('|')==='Posts|Collections|Backlinks|Pages|Settings|Log|Now|Links|Me');
   ok('zapnuté téma Pages',pv&&pv.querySelector('.pv-temata button.on').textContent==='Pages');
   const sr=d.querySelector('.pv-obsah')&&d.querySelector('.pv-obsah').shadowRoot;
   ok('obsah ze stránky Features (The editor)',!!sr&&/The editor/.test(sr.textContent));

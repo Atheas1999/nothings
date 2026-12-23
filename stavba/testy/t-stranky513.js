@@ -27,7 +27,7 @@ function run(url,{exists=true,docs=[],authUid=null,predtim=null}={}){
   ev(read(ME+'js/denik.js'),'denik');libs.forEach((l,i)=>ev(l,'lib'+i));
   ev(read(ME+'js/config.js').replace(/PASTE_API_KEY/,'k').replace(/"PASTE/g,'"x'),'config');
   // jeden společný rozsah jako u klasických <script>: slepit do jednoho eval nejde kvůli const, proto přes script elementy
-  ['jazyk','security','core','emoji','components','gallery','zmeny','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
+  ['jazyk','security','core','emoji','components','gallery','zmeny','odkazy','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   global.OKNO=w;
   return new Promise(r=>setTimeout(()=>{const d=w.document;
@@ -60,7 +60,7 @@ let zle=0,pocet=0;const ok=(p,c)=>{pocet++;if(!c)zle++;console.log((c?'ok    | '
   ok('stav Footer a Menu',radky.length===2&&stav(radky[0])==='Footer'&&stav(radky[1])==='Menu');
   ok('bez otevření žádná nabídka',!d.querySelector('.pgs-kde-pop'));
   tl(radky[0]).click();await w(60);
-  ok('bez seznamu stránek tři volby Menu, Footer, Hidden',[...d.querySelectorAll('.pgs-kde-pop .pgs-kde-volba strong')].map(b=>b.textContent).join(',')==='Menu,Footer,Hidden');
+  ok('bez seznamu stránek tři volby Menu, Footer, Hidden',[...d.querySelectorAll('.pgs-kde-pop > .pgs-kde-volba strong')].map(b=>b.textContent).join(',')==='Menu,Footer,Hidden');
   ok('nabídka vysvětluje volby',/bottom of every page/.test((d.querySelector('.pgs-kde-pop')||{}).textContent||''));
   ok('bez seznamu stránek není sloupec skupin',!d.querySelector('.pgs-skupina-bunka')&&!!d.querySelector('.pgs-tabulka.bez-skupin'));
   ok('otevření nabídky neotevře stránku',!!d.querySelector('.pgs-ov'));

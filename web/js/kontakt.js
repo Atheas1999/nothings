@@ -55,7 +55,9 @@
   try {
     var rok = new Date().getFullYear();
     Array.prototype.slice.call(document.querySelectorAll('[data-pata-copyright]')).forEach(function (m) {
-      m.textContent = m.textContent.replace(/\b20\d\d\b/, String(rok));
+      // me769: only the text before the name, the name itself is a link
+      var t = m.firstChild;
+      if (t && t.nodeType === 3) t.nodeValue = t.nodeValue.replace(/\b20\d\d\b/, String(rok));
     });
   } catch (e) {}
   zPameti();
@@ -94,15 +96,15 @@
     var oMne = seznam.filter(function (o) { return /^about$/i.test(o[0]); })[0];
     if (vlastnik) {
       Array.prototype.slice.call(document.querySelectorAll('[data-pata-copyright]')).forEach(function (m) {
-        m.textContent = '© ' + new Date().getFullYear() + ' ';
-        if (oMne) {
+        // me769: "© 2026 by zoli": a journal name leads to that journal, anything else to the about link as before
+        m.textContent = '© ' + new Date().getFullYear() + ' by ';
+        var jeDenik = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(vlastnik);
+        var cil = jeDenik ? 'https://' + vlastnik + '.nothings.me/' : (oMne ? oMne[1] : '');
+        if (cil) {
           var a = document.createElement('a');
-          a.href = oMne[1];
+          a.href = cil;
           a.textContent = vlastnik;
           a.className = 'pata-jmeno';
-          a.style.cssText = 'color: inherit; text-decoration: none';
-          a.addEventListener('mouseenter', function () { a.style.textDecoration = 'underline'; a.style.textUnderlineOffset = '3px'; });
-          a.addEventListener('mouseleave', function () { a.style.textDecoration = 'none'; });
           m.appendChild(a);
         } else {
           m.appendChild(document.createTextNode(vlastnik));

@@ -8,7 +8,7 @@ ok('samples no longer wait for the first steps', !a.includes("prvniKroky && !men
 ok('a sample shows until the page is published or in the trash', a.includes('!stranky.some(x => x[druh]) && !strankyKos.some(x => x[druh])') && a.includes('&& strankyNacteno'));
 ok('only the owner, never the blog', a.includes("const ukazkaVMenu = druh => FIREBASE_ON && !!user && canEdit && DENIK !== 'blog'"));
 ok('both samples use it', a.includes("ukazkaVMenu('now') ? [{ id: '_uk-now'") && a.includes("ukazkaVMenu('log') ? [{ id: '_uk-log'"));
-ok('a new Log or Now goes to the menu while there is room', a.includes('if ((v.log || v.now || v.links) && strankyVMenu.length < NEJVIC_V_MENU) zaklad.vMenu = true;'));
+ok('a new Log or Now goes to the menu while there is room', a.includes('if ((v.log || v.now || v.links || v.me) && strankyVMenu.length < NEJVIC_V_MENU) zaklad.vMenu = true;'));
 ok('changes: one Log and the pale samples', t.includes('a journal now has one [Log](/features/log)') && t.includes('a pale Log and Now wait in the menu'));
 ok('Features Log and Now mention the pale sample', fl.includes('a pale <i>Log</i> waits in your menu') && fn.includes('a pale <i>Now</i> waits in your menu'));
 ['core', 'app'].forEach(n => ok(n + '.js has me664 or newer in app.html', (m => !!m && +m[1] >= 664)(h.match(new RegExp('/js/' + n + '\\.js\\?v=\\d{8}me(\\d+)')))));

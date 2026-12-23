@@ -33,7 +33,7 @@
     'courier prime': "'Courier Prime', 'Courier New', monospace"
   };
   // Úvodní stránka má v sobě jen Spectral, Courier Prime a Satoshi (vlozit-uvod.js). Ostatní písma
-  // se dotáhnou z fonts.css, až je nějaká karta opravdu potřebuje. Verze musí sedět s journals.html.
+  // se dotáhnou z fonts.css, až je nějaká karta opravdu potřebuje. Verze musí sedět s features.html (journals.html má písma v sobě od me720).
   var PISMA_CSS = '/fonts/fonts.css?v=20261130me505';
   function pismo(el) {
     var f = el.getAttribute('face') || (el.style && el.style.fontFamily) || '';
@@ -237,7 +237,8 @@
     if (e.hl && BARVY[e.hl]) k.style.background = BARVY[e.hl];
     if (foto) {
       var i = document.createElement('img');
-      i.alt = nazev; i.loading = hned ? 'eager' : 'lazy'; i.decoding = 'async';
+      // me720: a card with a photo alone is a link, so it needs a name for screen readers
+      i.alt = nazev || (odkaz ? (clanek ? 'Link from ' : 'Photo from ') + e._adresa.replace(/^https:\/\//, '').replace(/\/.*$/, '').replace(/\.nothings\.me$/, '') : ''); i.loading = hned ? 'eager' : 'lazy'; i.decoding = 'async';
       if (prednost) i.setAttribute('fetchpriority', 'high');
       // Dokud fotka není stažená, drží karta místo a fotka pak jemně naběhne.
       i.className = 'k-ceka';
@@ -317,7 +318,7 @@
 
   // me281: úvodní stránka už nestahuje knihovnu Firebase (přes 100 kB skriptu před prvním dotazem).
   // Když knihovna na stránce není, čte se stejnými dotazy přímo přes REST API Firestore (jen veřejné
-  // čtení, bez přihlášení, stejná pravidla). Stránka /journals knihovnu má (hledání), tak jede přes ni.
+  // čtení, bez přihlášení, stejná pravidla). Od me720 ji nemá ani /journals, hledání jde taky přes REST.
   var ID = '__name__';
   function restDb(cfg) {
     var KOREN = 'projects/' + cfg.projectId + '/databases/(default)/documents';
@@ -435,9 +436,9 @@
   function hledej(text) {
     var t = String(text || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30);
     var hl = NAST.firebase;
-    if (!t || typeof firebase === 'undefined' || !hl || !hl.apiKey) return Promise.resolve([]);
-    var id = firebase.firestore.FieldPath.documentId();
-    return apka(hl).firestore().collection('sdilene').where(id, '>=', t).where(id, '<', t + '\uf8ff').limit(12).get().then(function (s) {
+    if (!t || !lzeCist(hl)) return Promise.resolve([]);
+    var id = maKnihovnu() ? firebase.firestore.FieldPath.documentId() : ID;
+    return databaze(hl).collection('sdilene').orderBy(id).startAt(t).endBefore(t + '\uf8ff').limit(12).get().then(function (s) {
       var v = []; s.forEach(function (d) { if (TVAR.test(d.id)) v.push({ popisek: hostDeniku(d.id), adresa: 'https://' + hostDeniku(d.id) + '/' }); });
       return v;
     });
@@ -465,7 +466,7 @@
       var sirka = grid.clientWidth;
       if (!karty.length || !sirka) { grid.style.height = ''; return; }
       var sloupcu = sirka >= 1000 ? 3 : 2;
-      var mezera = sirka >= 640 ? 20 : 13;
+      var mezera = sirka >= 640 ? 16 : 10;
       var w = (sirka - (sloupcu - 1) * mezera) / sloupcu;
       var dna = []; for (var i = 0; i < sloupcu; i++) dna.push(0);
       // me432: na telefonu jde příspěvek bez fotky přes oba sloupce (jako v deníku od me429), v úzkém
@@ -500,7 +501,7 @@
       diry.forEach(function (h) {
         var d = document.createElement('div');
         d.className = 'k-vypln'; d.setAttribute('aria-hidden', 'true');
-        d.style.cssText = 'display:block;position:absolute;border-radius:16px;border:1px solid #efe7d6;box-sizing:border-box;pointer-events:none';
+        d.style.cssText = 'display:block;position:absolute;border-radius:6px;border:1px solid #efe7d6;box-sizing:border-box;pointer-events:none';
         d.style.left = h.x + 'px'; d.style.top = h.y + 'px'; d.style.width = w + 'px'; d.style.height = h.v + 'px';
         d.style.background = ODSTINY[Math.abs(Math.round(h.x * 131 + h.y * 7)) % ODSTINY.length];
         grid.appendChild(d);
@@ -706,5 +707,7 @@
     });
   }
 
-  window.NothingsVyrez = { nacti: nacti, karta: karta, zamichej: zamichej, podleData: podleData, poskladej: poskladej, hledej: hledej, azBudou: azBudou };
+  window.NothingsVyrez = { nacti: nacti, karta: karta, zamichej: zamichej, podleData: podleData, poskladej: poskladej, hledej: hledej, azBudou: azBudou,
+    // me730: the shared Everything (js/everything-vsech.js) reads the journals the same way the wall does
+    databaze: function () { return lzeCist(NAST.firebase) ? databaze(NAST.firebase) : null; }, data: data, kZobrazeni: kZobrazeni, skryteKolekce: skryteKolekce, jeVeSkryte: jeVeSkryte, hostDeniku: hostDeniku, rozeber: rozeber };
 })();

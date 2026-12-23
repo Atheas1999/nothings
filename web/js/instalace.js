@@ -73,7 +73,7 @@
     pruh.setAttribute('aria-label', akce ? TEXT.tlacitko : 'Tip');
     pruh.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom, 0px));z-index:60;' +
       'display:flex;align-items:center;gap:10px;max-width:520px;margin:0 auto;padding:10px 10px 10px 16px;' +
-      'background:#fffdf9;color:#3a2f24;border:1px solid #d9cdb8;border-radius:14px;box-shadow:0 8px 28px -12px rgba(58,47,36,.35);' +
+      'background:#ffffff;color:#3a2f24;border:1px solid #d9cdb8;border-radius:14px;box-shadow:0 8px 28px -12px rgba(58,47,36,.35);' +
       "font-family:'Satoshi','Schibsted Grotesk',system-ui,sans-serif;font-size:14px;line-height:1.4;";
     var p = document.createElement('span');
     p.textContent = text;

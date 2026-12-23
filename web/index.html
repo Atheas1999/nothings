@@ -75,15 +75,15 @@ a{color:#3a2f24}a:hover{color:#7a5230}
 ::selection{background:#efdcc0;color:#3a2f24}
 html{scroll-behavior:smooth}
 /* Vyrez deniku: karty se skladaji do sloupcu jako v aplikaci (3 / 2 sloupce). */
-.vyrez{column-count:3;column-gap:20px;min-height:420px}
+.vyrez{column-count:3;column-gap:16px;min-height:420px}
 @media (max-width:999px){.vyrez{column-count:2}}
-@media (max-width:639px){.vyrez{column-gap:13px}}
+@media (max-width:639px){.vyrez{column-gap:10px}}
 .vyrez.je-prazdny{min-height:0}
 /* me493: delší náhled zdi na úvodu (dřív nejvýš 1180 px) */
 .vyrez-obal{max-height:1100px !important}
 @media (max-width:639px){.vyrez-obal{max-height:1000px !important}}
-.k{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;break-inside:avoid;margin:0 0 20px;background:#fffdf9;border:1px solid #ede6d8;border-radius:10px;overflow:hidden;box-shadow:0 1px 2px rgba(58,47,36,.035);position:relative}
-@media (max-width:639px){.k{margin-bottom:13px;border-radius:16px}}
+.k{box-sizing:border-box;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;break-inside:avoid;margin:0 0 16px;background:#ffffff;border:1px solid #ede6d8;border-radius:6px;overflow:hidden;box-shadow:0 1px 2px rgba(58,47,36,.035);position:relative}
+@media (max-width:639px){.k{margin-bottom:10px}}
 .k img{display:block;width:100%;height:auto;max-height:460px;object-fit:cover;background:#f5f0e5}
 /* Nabeh: fotka drzi misto, nez se stahne, a pak jemne nabehne. Cely vyrez se ukaze najednou. */
 .k img.k-ceka{aspect-ratio:4/3;opacity:0}
@@ -102,8 +102,8 @@ html{scroll-behavior:smooth}
   .vyrez{transition:height .5s cubic-bezier(.2,.7,.2,1)}
   .vyrez.je-hotovy .k{animation-delay:calc(var(--i,0) * 55ms)}
 }
-.k-kostra{break-inside:avoid;margin:0 0 20px;border-radius:10px;border:1px solid #efe7d6;box-sizing:border-box}
-@media (max-width:639px){.k-kostra{margin-bottom:13px;border-radius:16px}}
+.k-kostra{break-inside:avoid;margin:0 0 16px;border-radius:6px;border:1px solid #efe7d6;box-sizing:border-box}
+@media (max-width:639px){.k-kostra{margin-bottom:10px}}
 @media (prefers-reduced-motion:no-preference){.k-kostra{animation:kostra 1.6s ease-in-out infinite alternate}}
 @keyframes kostra{from{opacity:.55}to{opacity:1}}
 .k-telo{padding:16px 19px 14px}
@@ -145,26 +145,26 @@ html{scroll-behavior:smooth}
 .menu-tl{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-8px;padding:0;border:0;background:none;color:#3a2f24;border-radius:10px;cursor:pointer}
 .menu-tl:focus-visible,.menu a:focus-visible{outline:2px solid #7a5230;outline-offset:2px}
 .menu-tl .zavrit{display:none}
-.tl-prihlasit{display:inline-flex;align-items:center;min-height:40px;padding:0 6px;box-sizing:border-box;color:#3a2f24;text-decoration:none;font-size:15px;font-weight:500;transition:color .15s ease}.lista .tl-prihlasit{color:#3a2f24}.tl-prihlasit:hover,.lista .tl-prihlasit:hover{color:#7a5230}@media (max-width:639px){.lista .menu a.jen-pc{display:none}}.tl-prihlasit,.lista-pravo .tl-start,.znacka{white-space:nowrap}@media (max-width:639px){.lista-pravo{gap:2px}.lista-pravo .tl-prihlasit,.lista-pravo .tl-start{padding:0 5px}}@media (max-width:369px){.znacka>span{display:none}}.muj-sipka{display:inline-block;margin-left:5px;font-size:10px;vertical-align:1px}.muj-nab{position:absolute;right:clamp(12px,3vw,36px);top:calc(100% - 6px);z-index:30;display:flex;flex-direction:column;min-width:200px;padding:6px;box-sizing:border-box;background:#fffdf9;border:1px solid #ede6d8;border-radius:12px;box-shadow:0 12px 32px rgba(58,47,36,.12)}.muj-nab[hidden]{display:none}.lista .muj-nab a{display:block;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;color:#3a2f24;text-decoration:none}.lista .muj-nab a:hover,.lista .muj-nab a:focus-visible{background:#f6f0e3;color:#7a5230}@media (min-width:640px){.lista .menu a.jen-mobil{display:none}}@media (max-width:639px){.lista .muj-nab{display:none}.muj-sipka{display:none}}
+.tl-prihlasit{display:inline-flex;align-items:center;min-height:40px;padding:0 6px;box-sizing:border-box;color:#3a2f24;text-decoration:none;font-size:15px;font-weight:500;transition:color .15s ease}.lista .tl-prihlasit{color:#3a2f24}.tl-prihlasit:hover,.lista .tl-prihlasit:hover{color:#7a5230}@media (max-width:639px){.lista .menu a.jen-pc{display:none}}.tl-prihlasit,.lista-pravo .tl-start,.znacka{white-space:nowrap}@media (min-width:640px) and (max-width:819px){.lista .menu{gap:4px 13px}.lista .menu a{white-space:nowrap}.znacka span[style*="999px"]{display:none}}@media (max-width:639px){.lista-pravo{gap:2px}.lista-pravo .tl-prihlasit,.lista-pravo .tl-start{padding:0 5px}}@media (max-width:369px){.znacka>span{display:none}}.muj-sipka{display:inline-block;margin-left:5px;font-size:10px;vertical-align:1px}.muj-nab{position:absolute;right:clamp(12px,3vw,36px);top:calc(100% - 6px);z-index:30;display:flex;flex-direction:column;min-width:200px;padding:6px;box-sizing:border-box;background:#ffffff;border:1px solid #ede6d8;border-radius:12px;box-shadow:0 12px 32px rgba(58,47,36,.12)}.muj-nab[hidden]{display:none}.lista .muj-nab a{display:block;padding:9px 12px;border-radius:8px;font-size:14px;font-weight:500;color:#3a2f24;text-decoration:none}.lista .muj-nab a:hover,.lista .muj-nab a:focus-visible{background:#f6f0e3;color:#7a5230}@media (min-width:640px){.lista .menu a.jen-mobil{display:none}}@media (max-width:639px){.lista .muj-nab{display:none}.muj-sipka{display:none}}
 .menu-tl[aria-expanded="true"] .otevrit{display:none}
 .menu-tl[aria-expanded="true"] .zavrit{display:block}
 @media (max-width:639px){
   .lista-pravo{display:flex}
-  .menu{display:none;position:absolute;left:10px;right:10px;top:calc(100% + 6px);z-index:20;flex-direction:column;align-items:stretch;gap:0;padding:6px 18px 16px;background:#fffdf9;border:1px solid #ede6d8;border-radius:16px;box-shadow:0 12px 32px rgba(58,47,36,.12);font-size:17px}
+  .menu{display:none;position:absolute;left:10px;right:10px;top:calc(100% + 6px);z-index:20;flex-direction:column;align-items:stretch;gap:0;padding:6px 18px 16px;background:#ffffff;border:1px solid #ede6d8;border-radius:16px;box-shadow:0 12px 32px rgba(58,47,36,.12);font-size:17px}
   .menu.je-otevrene{display:flex}
   .menu a{padding:15px 2px;border-bottom:1px solid #ede6d8}
   .menu a.tl{margin-top:14px;justify-content:center;min-height:48px;border-bottom:0;font-size:16px}
 }
 /* Bloky stranky jako ramecky: kazdy ma okraj, vlastni podklad a stitek nahore. */
 .ramy{max-width:1048px;margin:0 auto;padding:clamp(40px,7vw,88px) clamp(10px,3vw,24px) clamp(40px,6vw,72px);box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(16px,2.4vw,28px)}
-.ram{background:#fffdf9;border:1px solid #ede6d8;border-radius:16px;box-shadow:0 1px 2px rgba(58,47,36,.035);padding:clamp(26px,5vw,60px) clamp(20px,5vw,60px);box-sizing:border-box}
+.ram{background:#ffffff;border:1px solid #ede6d8;border-radius:16px;box-shadow:0 1px 2px rgba(58,47,36,.035);padding:clamp(26px,5vw,60px) clamp(20px,5vw,60px);box-sizing:border-box}
 .ram-tmavy{background:#f6f0e3;border-color:#e6dcc8}
 .stitek{margin:0 0 clamp(18px,3vw,30px);font-family:'Courier Prime','Courier New',monospace;font-size:13px;font-weight:400;color:#6b5d4b;display:flex;align-items:center;gap:12px}
 .stitek::after{content:'';flex:1;height:1px;background:#ede6d8}
 .ram-tmavy .stitek::after{background:#e0d5bf}
 .cenik{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:16px;align-items:stretch}
-.cena{background:#fdfbf6;border:1px solid #ede6d8;border-radius:12px;padding:26px 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
-.cena-hlavni{border-color:#7a5230;background:#fffdf9}
+.cena{background:#ffffff;border:1px solid #ede6d8;border-radius:12px;padding:26px 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
+.cena-hlavni{border-color:#7a5230;background:#ffffff}
 
 /* me106: hero. Nadpis, podtitul, volba vlastni adresy s hlavnim tlacitkem, ctyri „ne". */
 .hero{max-width:1080px;margin:0 auto;padding:clamp(44px,6.2vw,92px) 24px clamp(34px,4.4vw,60px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:0;text-align:center}
@@ -279,11 +279,11 @@ html.ma-denik .hero-rada,.hero-volba.ma-denik .hero-rada{display:none}
 @media (prefers-reduced-motion:reduce){.credo-tecky::after{animation:none;content:'...'}}
 @keyframes credoType{0%{content:''}33%{content:'.'}66%{content:'..'}100%{content:'...'}}
 /* Kratka stranka: paticka drzi dole a pod ni neni bily pruh. */
-html{background:#fdfbf6}
+html{background:#ffffff}
 #top{min-height:100vh;display:flex;flex-direction:column}
 #top>main{flex:1}
 /* me384: místo pro posuvník vždy, ať se stránky služby při přechodu mezi sebou nehýbou do strany */
-html{scrollbar-gutter:stable}
+html{scrollbar-gutter:stable;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 /* me558: on phones the footer links sit in a grid of four columns, so no link is left alone on the last row; me559: rows closer together. */
 @media (max-width: 480px) { [data-pata-odkazy] { display: grid !important; grid-template-columns: repeat(4, auto); justify-content: start; gap: 0 22px !important; } [data-pata-odkazy] a { padding: 5px 0 !important; } }
 /* me682: the front page laid out like the Pages list: one 684 px column, hero on the left,
@@ -417,7 +417,7 @@ html{scrollbar-gutter:stable}
 </script>
 </head>
 <body>
-<div id="top" style="background: #fdfbf6; color: #3a2f24; font-family: 'Satoshi', system-ui, sans-serif; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.7">
+<div id="top" style="background: #ffffff; color: #3a2f24; font-family: 'Satoshi', system-ui, sans-serif; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.7">
 
 <header style="border-bottom: 1px solid #ede6d8; position: relative; z-index: 10">
 <div class="lista">
@@ -438,6 +438,7 @@ html{scrollbar-gutter:stable}
 <a class="jen-pc" href="/signin">Sign in</a>
 <!-- me162: na úvodu je hlavní tlačítko v hero, v liště stačí obyčejný odkaz jako ostatní; me163: krátce „Start“ -->
 <a class="jen-pc" href="/start">Start<span class="jen-ctecka"> your journal</span></a>
+<a href="/everything">Everything</a>
 </nav>
 </div>
 </header>
@@ -531,17 +532,18 @@ html{scrollbar-gutter:stable}
 <!-- me688: a heading people remember; the list below is still what every journal holds -->
 <h2 id="us-nadpis" class="us-nadpis">Nothings. All yours.</h2>
 <!-- uvod-seznam: from features.html, do not edit by hand (stavba/nastroje/uvod-seznam.js) -->
-<p class="us-uvod">Seven things. Use what you like, leave the rest.</p>
+<p class="us-uvod">Eight things. Use what you like, leave the rest.</p>
 <nav class="us-zalozky" aria-label="Show" hidden><button type="button" class="on" aria-pressed="true" data-skupina="">All</button><button type="button" aria-pressed="false" data-skupina="write">Write</button><button type="button" aria-pressed="false" data-skupina="keep">Keep</button><button type="button" aria-pressed="false" data-skupina="yours">Yours</button></nav>
 <div class="us-skupina" data-skupina="write"><p class="us-stitek">Write</p>
 <div class="us-radek"><h3>Posts</h3><p>A moment worth keeping. A photo, a few words, a link or a video.</p><p class="us-vic"><a href="/features/posts">More about posts</a></p></div>
 <div class="us-radek"><h3>Log</h3><p>Books read, films watched, days lived. Keep short notes by date, organized in tabs of your own.</p><p class="us-vic"><a href="/features/log">More about logs</a></p></div>
 <div class="us-radek"><h3>Now</h3><p>A little about your life right now. Each line shows how long it has been going on, slowly fading as time passes.</p><p class="us-vic"><a href="/features/now">More about now</a></p></div>
 <div class="us-radek"><h3>Links</h3><p>Corners of the internet worth returning to. Group them and add a few words of your own.</p><p class="us-vic"><a href="/features/links">More about links</a></p></div>
+<div class="us-radek"><h3>Me</h3><p>Who is behind the journal. A photo, a few words, and what you are up to.</p><p class="us-vic"><a href="/features/me">More about me</a></p></div>
 </div>
 <div class="us-skupina" data-skupina="keep"><p class="us-stitek">Keep</p>
 <div class="us-radek"><h3>Collections and tags</h3><p>A shelf and a sticker. Two simple ways to keep things together and find them again.</p><p class="us-vic"><a href="/features/collections">More about collections and tags</a></p></div>
-<div class="us-radek"><h3>Pages</h3><p>Some things deserve a page of their own. About you, your favorite books, something useful.</p><p class="us-vic"><a href="/features/pages">More about pages</a></p></div>
+<div class="us-radek"><h3>Pages</h3><p>Some things deserve a page of their own. Your favorite books, a family recipe, something useful.</p><p class="us-vic"><a href="/features/pages">More about pages</a></p></div>
 </div>
 <div class="us-skupina" data-skupina="yours"><p class="us-stitek">Yours</p>
 <div class="us-radek"><h3>Settings and safety</h3><p>You decide what appears on the shared wall. And you can always take your journal with you.</p><p class="us-vic"><a href="/features/settings">More about settings</a></p></div>
@@ -564,7 +566,7 @@ html{scrollbar-gutter:stable}
 <div class="k-kostra" style="height:280px;background:#ede4d0"></div>
 <div class="k-kostra" style="height:320px;background:#f5efde"></div>
 </div>
-<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 160px; background: linear-gradient(to bottom, rgba(253,251,246,0), #fdfbf6 90%); pointer-events: none"></div>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 160px; background: linear-gradient(to bottom, rgba(255,255,255,0), #ffffff 90%); pointer-events: none"></div>
 </div>
 </section>
 
@@ -584,7 +586,7 @@ html{scrollbar-gutter:stable}
 <footer style="border-top: 1px solid #ede6d8">
 <div style="max-width: 1320px; margin: 0 auto; padding: 22px clamp(12px, 3vw, 36px) 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; line-height: 1.7; font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: #6b5d4b">
 <span data-pata-popis style="flex: 1 0 100%">nothings.me, an independent personal publishing project</span>
-<span><span data-pata-copyright>© 2026 Zoltán Kollárovič</span><span data-kontakt> · <a href="mailto:info@nothings.me" style="color: #6b5d4b; white-space: nowrap">info@nothings.me</a></span></span>
+<span><span data-pata-copyright>© 2026 by <a href="https://zoli.nothings.me/">zoli</a></span><span data-kontakt> · <a href="mailto:info@nothings.me" style="color: #6b5d4b; white-space: nowrap">info@nothings.me</a></span></span>
 <nav aria-label="Footer" data-pata-odkazy style="display: flex; flex-wrap: wrap; gap: 0 22px">
 <a href="https://blog.nothings.me/about" style="color: #6b5d4b; padding: 12px 0">about</a>
 <a href="/terms" style="color: #6b5d4b; padding: 12px 0">terms</a>
@@ -683,7 +685,7 @@ function nothingsPoleAdresy(idForm, idPole, idTl, idVolne, idMoje, animace) {
   });
   maJmeno(); window.addEventListener('pageshow', function () { sirka(); maJmeno(); if (pole.value) { try { pole.dispatchEvent(new Event('input')); } catch (e) {} } });
   // me208: hned při psaní se ukáže, jestli je jméno volné (čtení denik/<jméno> a stara-jmena/<jméno> povolují pravidla komukoli)
-  var VYHRAZENA = ['js', 'netlify', 'start', 'app', 'index', 'admin', 'api', 'journals', 'pricing', 'terms', 'privacy', 'about', 'help', 'support', 'signin', 'login', 'signup', 'account', 'settings', 'blog', 'www', 'nothings', 'static', 'assets', 'u', 'denik', 'navod', 'robots', 'sitemap', 'favicon', 'manifest', 'root', 'administrator', 'moderator', 'refunds', 'mail', 'imap', 'pop3', 'smtp', 'webmail', 'autoconfig', 'autodiscover', 'dbadmin', 'send', 'rsend', 'resend', 'ftp', 'ns1', 'ns2', 'cdn', 'email', 'status', 'dev', 'features', 'billing', 'payment', 'payments', 'pay', 'checkout', 'subscribe', 'subscription', 'security', 'secure', 'abuse', 'postmaster', 'hostmaster', 'webmaster', 'noreply', 'no-reply', 'contact', 'info', 'team', 'staff', 'official', 'auth', 'oauth', 'sso', 'password', 'verify', 'verification', 'news', 'press', 'legal', 'dmca', 'docs', 'download', 'downloads', 'shop', 'store', 'sign-in', 'log-in', 'sign-up', 'register', 'registration', 'premium', 'upgrade', 'invoice', 'invoices', 'paypal', 'stripe', 'paddle', 'google', 'firebase', 'cloudflare', 'nothingsme', 'owner', 'system', 'service', 'server', 'pop', 'mx', 'ns', 'ns3', 'ns4', 'vpn', 'img', 'images', 'media', 'files', 'upload', 'uploads', 'storage', 'backup', 'beta', 'staging', 'preview', 'localhost', 'well-known', 'report', 'changes'];
+  var VYHRAZENA = ['js', 'netlify', 'start', 'app', 'index', 'admin', 'api', 'journals', 'pricing', 'terms', 'privacy', 'about', 'help', 'support', 'signin', 'login', 'signup', 'account', 'settings', 'blog', 'www', 'nothings', 'static', 'assets', 'u', 'denik', 'navod', 'robots', 'sitemap', 'favicon', 'manifest', 'root', 'administrator', 'moderator', 'refunds', 'everything', 'mail', 'imap', 'pop3', 'smtp', 'webmail', 'autoconfig', 'autodiscover', 'dbadmin', 'send', 'rsend', 'resend', 'ftp', 'ns1', 'ns2', 'cdn', 'email', 'status', 'dev', 'features', 'billing', 'payment', 'payments', 'pay', 'checkout', 'subscribe', 'subscription', 'security', 'secure', 'abuse', 'postmaster', 'hostmaster', 'webmaster', 'noreply', 'no-reply', 'contact', 'info', 'team', 'staff', 'official', 'auth', 'oauth', 'sso', 'password', 'verify', 'verification', 'news', 'press', 'legal', 'dmca', 'docs', 'download', 'downloads', 'shop', 'store', 'sign-in', 'log-in', 'sign-up', 'register', 'registration', 'premium', 'upgrade', 'invoice', 'invoices', 'paypal', 'stripe', 'paddle', 'google', 'firebase', 'cloudflare', 'nothingsme', 'owner', 'system', 'service', 'server', 'pop', 'mx', 'ns', 'ns3', 'ns4', 'vpn', 'img', 'images', 'media', 'files', 'upload', 'uploads', 'storage', 'backup', 'beta', 'staging', 'preview', 'localhost', 'well-known', 'report', 'changes'];
   var volne = document.getElementById(idVolne), kontrola = 0;
   // me443: věta o nothings stojí pod adresou; při psaní ji na stejném místě vystřídá zpráva o jménu
   var VETA = volne ? volne.textContent : '';
@@ -759,7 +761,7 @@ nothingsPoleAdresy('hero-volba-dole', 'hero-jmeno-dole', 'hero-tl-dole', 'hero-v
   } catch (e) {}
 })();
 </script>
-<script src="/js/sdilene.js?v=20261216me695" defer></script>
+<script src="/js/sdilene.js?v=20261218me730" defer></script>
 <script>
 /* Výřez na úvodní stránce: pár karet z deníků, které to dovolily, a z nothings.cz.
    Náhodný výběr, žádné pořadí podle oblíbenosti. Víc je na stránce /journals. */
@@ -806,7 +808,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 <script src="/js/uvod.js?v=20261216me682" defer></script>
-<script src="/js/kontakt.js?v=20261120me403" defer></script>
+<script src="/js/kontakt.js?v=20261221me769" defer></script>
 <!-- me82: počítání návštěv stránek služby (Cloudflare Web Analytics, bez cookies). Jen tyhle stránky,
      deníky uživatelů se neměří: aplikace deníku (app.html) tenhle kód nemá. -->
 <!-- me462: async, jinak skript typu module odkládá DOMContentLoaded a zeď s fotkami čekala, až se stáhne z Cloudflare -->

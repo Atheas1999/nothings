@@ -1,0 +1,20 @@
+// me781: the editor as a tall sheet on a computer, the whole page on a phone; post, page and blog the same.
+const fs = require('fs');
+const ME = (process.env.ME_DIR || '/home/claude/me') + '/';
+const r = f => fs.readFileSync(ME + f, 'utf8');
+const a = r('app.html'), g = r('js/gallery.js'), p = r('js/app.js');
+let zle = 0, pocet = 0; const ok = (x, v) => { pocet++; if (!v) zle++; console.log((v ? 'ok    | ' : 'ROZBITO | ') + x); };
+const b = a.slice(a.indexOf('/* ===== me781'), a.indexOf('</style>', a.indexOf('/* ===== me781')));
+ok('the block is there and is the last one', b.length > 1500 && !/me7(7|8)\d:/.test(b.slice(60)));
+ok('height from the smallest visible window, never dvh', b.includes('min-height: 100svh') && b.includes('min(924px, 100svh)') && !/\d+dvh/.test(b));
+ok('post and page share every sheet rule', b.includes('.jrn-body, .se-papir { flex: 1 0 auto;') && b.includes('.jrn-enter, .about-shell:has(.se-lista) { min-height: min(924px, 100svh);'));
+ok('no frame below 860 px, no shadow anywhere', /max-width: 859px\) \{\s*\.jrn-body, \.se-papir \{ max-width: none; margin: 0; border: 0;/.test(b) && b.includes('box-shadow: none'));
+ok('a low window has smaller gaps', b.includes('(max-height: 760px)'));
+ok('the footer hides only under an open editor', b.includes('body:has(.jrn-enter) #mym-footer, body:has(.se-lista) #mym-footer { display: none'));
+ok('the owner has no side arrows', p.includes('journalEntry && !canEdit && !readerEntry && !showPrefs'));
+ok('cursor in the title: only an empty draft, only with a mouse', g.includes("(hover: hover) and (pointer: fine) and (min-width: 640px)").valueOf() && g.includes('if (!entry.koncept || entry.title || entry.cover') && g.includes('if (kurzorDoNadpisu() && nadpisRef.current)'));
+const papir = g.indexOf('className: "se-papir"'), telo = g.indexOf('className: "about-editor rte jrn-notes"'), seo = g.indexOf('React.createElement(SeoStranky, {'), foto = g.indexOf('onChange: onPickFiles', telo);
+ok('Address of a page stands on the sheet, after the text', papir > 0 && papir < telo && telo < seo && seo < foto);
+ok('no long dashes', !/\u2014/.test(b));
+console.log('t-editor781: ' + (pocet - zle) + '/' + pocet);
+process.exit(zle ? 1 : 0);

@@ -39,7 +39,7 @@ function app({prihlasen,odemcenoPred}){
   // kopie otisku v zařízení, jako by zámek už jednou naskočil
   w.localStorage.setItem('nothings-zamek-ucet:U1',JSON.stringify(ZAMEK));
   if(odemcenoPred!=null)w.localStorage.setItem('nothings-zamek-odemceno:U1',String(Date.now()-odemcenoPred));
-  ['jazyk','security','core','zamek','emoji','components','gallery','zmeny','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
+  ['jazyk','security','core','zamek','emoji','components','gallery','zmeny','odkazy','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   return {w,au,errs};
 }

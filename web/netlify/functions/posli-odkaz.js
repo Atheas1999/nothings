@@ -142,14 +142,14 @@ const TEXTY = {
 function sablona(typ, odkaz) {
   const t = TEXTY[typ];
   const html = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(t.predmet) + '</title></head>'
-    + '<body style="margin:0;padding:0;background:#fdfbf6;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;color:#3a2f24">'
-    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fdfbf6"><tr><td align="center" style="padding:36px 20px 40px">'
+    + '<body style="margin:0;padding:0;background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;color:#3a2f24">'
+    + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff"><tr><td align="center" style="padding:36px 20px 40px">'
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:460px">'
     + '<tr><td style="padding:0 0 28px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>'
     + '<td style="vertical-align:middle;padding-right:10px"><img src="' + WEB + '/apple-m-180.png" width="26" height="26" alt="" style="display:block;border:0;border-radius:6px"></td>'
     + '<td style="vertical-align:middle;font-family:Georgia,\'Times New Roman\',serif;font-size:19px;color:#3a2f24">nothings&zwnj;.me</td>'
     + '</tr></table></td></tr>'
-    + '<tr><td style="background:#fffdf9;border:1px solid #ede6d8;border-radius:16px;padding:34px 32px 30px">'
+    + '<tr><td style="background:#ffffff;border:1px solid #ede6d8;border-radius:16px;padding:34px 32px 30px">'
     + '<h1 style="margin:0 0 14px;font-family:Georgia,\'Times New Roman\',serif;font-weight:normal;font-size:28px;line-height:1.2;color:#3a2f24">' + esc(t.nadpis) + '</h1>'
     + '<p style="margin:0 0 26px;font-size:16px;line-height:1.65;color:#4f4336">' + esc(t.uvod) + '</p>'
     + '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:10px;background:#7a5230">'

@@ -299,6 +299,22 @@ const nadpis = t => console.log('\n== ' + t);
   await ne('správce: přepsat existující souhlas', () => setDoc(doc(db(SPRAVCE), 'sdilene', 'alice'), { uid: 'uidA', od: serverTimestamp() }));
   await ano('správce: zrušit souhlas', () => deleteDoc(doc(db(SPRAVCE), 'sdilene', 'alice')));
 
+  nadpis('Společné Everything na nothings.me (sdilene-everything, me730)');
+  await ne('vlastník: druhý souhlas bez prvního (není na zdi)', () => setDoc(doc(db(A), 'sdilene-everything', 'alice'), { uid: 'uidA', od: serverTimestamp() }));
+  await ano('vlastník: první souhlas (zeď)', () => setDoc(doc(db(A), 'sdilene', 'alice'), { uid: 'uidA', od: serverTimestamp() }));
+  await ne('cizí člověk: druhý souhlas za cizí deník', () => setDoc(doc(db(M), 'sdilene-everything', 'alice'), { uid: 'uidM', od: serverTimestamp() }));
+  await ne('vlastník: druhý souhlas s cizím uid', () => setDoc(doc(db(A), 'sdilene-everything', 'alice'), { uid: 'uidM', od: serverTimestamp() }));
+  await ne('vlastník: druhý souhlas s polem navíc', () => setDoc(doc(db(A), 'sdilene-everything', 'alice'), { uid: 'uidA', od: serverTimestamp(), text: 'x' }));
+  await ne('správce: druhý souhlas za majitele', () => setDoc(doc(db(SPRAVCE), 'sdilene-everything', 'alice'), { uid: 'uidA', od: serverTimestamp() }));
+  await ano('vlastník: řádný druhý souhlas', () => setDoc(doc(db(A), 'sdilene-everything', 'alice'), { uid: 'uidA', od: serverTimestamp() }));
+  await ne('vlastník: přepsat druhý souhlas', () => setDoc(doc(db(A), 'sdilene-everything', 'alice'), { uid: 'uidA', od: serverTimestamp() }));
+  await ano('kdokoli: přečíst seznam (stránka ho čte)', () => getDocs(collection(db(M), 'sdilene-everything')));
+  await ne('cizí člověk: zrušit cizí druhý souhlas', () => deleteDoc(doc(db(M), 'sdilene-everything', 'alice')));
+  await ano('vlastník: zrušit druhý souhlas', () => deleteDoc(doc(db(A), 'sdilene-everything', 'alice')));
+  await ano('vlastník: znovu druhý souhlas', () => setDoc(doc(db(A), 'sdilene-everything', 'alice'), { uid: 'uidA', od: serverTimestamp() }));
+  await ano('správce: zrušit druhý souhlas', () => deleteDoc(doc(db(SPRAVCE), 'sdilene-everything', 'alice')));
+  await ano('vlastník: zrušit první souhlas', () => deleteDoc(doc(db(A), 'sdilene', 'alice')));
+
   nadpis('Limit fotek (rezervace v databázi)');
   const rezervuj = async (c, uid, soubor, pocet) => {
     const b = writeBatch(db(c));

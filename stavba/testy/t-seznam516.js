@@ -27,7 +27,7 @@ function run(url,{exists=true,docs=[],authUid=null}={}){
   ev(read(ME+'js/denik.js'),'denik');libs.forEach((l,i)=>ev(l,'lib'+i));
   ev(read(ME+'js/config.js').replace(/PASTE_API_KEY/,'k').replace(/"PASTE/g,'"x'),'config');
   // jeden společný rozsah jako u klasických <script>: slepit do jednoho eval nejde kvůli const, proto přes script elementy
-  ['jazyk','security','core','emoji','components','gallery','zmeny','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
+  ['jazyk','security','core','emoji','components','gallery','zmeny','odkazy','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   global.OKNO=w;
   return new Promise(r=>setTimeout(()=>{const d=w.document;
@@ -64,7 +64,7 @@ const w8=ms=>new Promise(k=>setTimeout(k,ms));
   ok('v přehledu přibyl řádek seznamu',radky.some(x=>/list of pages/.test(x.textContent)));
   // me523: se zapnutým seznamem má nabídka čtyři volby; u samotného seznamu je volba Pages vypnutá
   const rs=radky.find(x=>/list of pages/.test(x.textContent)), rp=radky.find(x=>!/list of pages/.test(x.textContent));
-  const otevri=async x=>{x.querySelector('.pgs-kde-stav').click();await w8(60);return [...d.querySelectorAll('.pgs-kde-pop .pgs-kde-volba')];};
+  const otevri=async x=>{x.querySelector('.pgs-kde-stav').click();await w8(60);return [...d.querySelectorAll('.pgs-kde-pop > .pgs-kde-volba')];};
   let vol=rs?await otevri(rs):[];
   ok('volba se jmenuje List only (me615)',vol.some(v=>v.dataset.druh==='seznam'&&/List only/.test(v.textContent)));
   ok('u seznamu je volba Pages vypnutá',vol.length===4&&vol.find(v=>v.dataset.druh==='seznam').getAttribute('aria-disabled')==='true');

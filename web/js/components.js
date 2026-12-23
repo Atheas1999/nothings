@@ -18,31 +18,54 @@ function lightboxTarget(e) {
   if (!img) return null;
   if (img.closest && img.closest('.linkcard, .ytembed, .mapembed, .yt-thumb')) return null;
   if (/lc-fav|s2\/favicons/i.test(img.src || img.getAttribute('src') || '')) return null;
-  return img.currentSrc || img.src;
+  return fotkaKeZvetseni(img);
 }
-function PhotoLightbox({ src, onClose }) {
+/* me760: Refresh beside the version number at the bottom of Settings. A journal opened from the home screen has no
+   button of the browser; this loads the newest version by hand, once the database has confirmed every write. */
+function NacistZnovu() {
+  const [bezi, setBezi] = useState(false);
+  const nacti = () => {
+    setBezi(true);
+    const a = window.nothingsAktualizace;
+    if (a && a.ted) a.ted(); else window.location.reload();
+  };
+  return /*#__PURE__*/React.createElement("button", { type: "button", className: "mym-prefs-znovu", disabled: bezi, onClick: nacti }, bezi ? T("Načítám znovu…") : T("Načíst znovu"));
+}
+// me776: every photo of a journal grows the way it does on Me and Now: whole, over a white veil, in the middle of
+// the window. A tap anywhere, Esc or scrolling takes it back, so there is no cross. foto = { src, sirka }, sirka is
+// the width the photo has in the text.
+const fotkaKeZvetseni = (img, src) => ({ src: src || img.currentSrc || img.src, sirka: img.clientWidth || 0 });
+function PhotoLightbox({ foto, onClose }) {
+  const [velka, setVelka] = useState(false);
+  const [rozmer, setRozmer] = useState(null);
+  const konciRef = useRef(false);
+  const zavriRef = useRef(onClose); zavriRef.current = onClose;
+  const casRef = useRef(0);
+  const zpet = () => {
+    if (konciRef.current) return;
+    konciRef.current = true; setVelka(false);
+    casRef.current = setTimeout(() => zavriRef.current(), 220);
+  };
+  // As large as the window allows, at most 960 px wide. A small picture grows by half at most (it would only blur),
+  // but it is never narrower than in the text unless the window is too low for it.
+  const nacteno = e => {
+    const w0 = e.target.naturalWidth || 1, h0 = e.target.naturalHeight || 1;
+    const nejvic = Math.max(Math.min(960, window.innerWidth - 32), Math.min(foto.sirka, window.innerWidth));
+    const k = Math.min(nejvic / w0, (window.innerHeight - 64) / h0, Math.max(1.5, foto.sirka / w0));
+    setRozmer({ width: Math.round(w0 * k), height: Math.round(h0 * k) });
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (!konciRef.current) setVelka(true); }));
+  };
   useEffect(() => {
-    const onKey = e => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-    };
+    // The first Esc only takes the photo back, the post or the editor under it stays open.
+    const klavesa = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); zpet(); } };
+    // Moving around a photo enlarged by two fingers is not scrolling the page.
+    const posun = () => { if (!(window.visualViewport && window.visualViewport.scale > 1.01)) zpet(); };
+    document.addEventListener('keydown', klavesa, true);
+    window.addEventListener('scroll', posun, { passive: true });
+    return () => { clearTimeout(casRef.current); document.removeEventListener('keydown', klavesa, true); window.removeEventListener('scroll', posun); };
   }, []);
-  return /*#__PURE__*/React.createElement("div", {
-    className: "photo-lightbox",
-    onClick: onClose
-  }, /*#__PURE__*/React.createElement("button", {
-    className: "photo-lightbox-x",
-    onClick: onClose,
-    title: T("Zavřít (Esc)"),
-    "aria-label": T("Zavřít")
-  }, "\xD7"), /*#__PURE__*/React.createElement("img", {
-    src: src,
-    onClick: e => e.stopPropagation()
-  }));
+  return ReactDOM.createPortal(React.createElement("div", { className: "me-zavoj photo-lightbox" + (velka ? " je-velka" : ""), onClick: zpet },
+    React.createElement("img", { className: "me-zavoj-fotka", src: foto.src, alt: "", style: rozmer || undefined, onLoad: nacteno, onError: () => zavriRef.current() })), document.body);
 }
 
 /* ---------- Modál ---------- */
@@ -102,6 +125,8 @@ function Seg({
     key: o.v,
     onClick: () => onChange(o.v),
     title: o.title || '',
+    "data-pismo": o.pismo,
+    "aria-pressed": value === o.v,
     className: 'mym-seg-btn' + (value === o.v ? ' on' : '')
   }, o.label)));
 }
@@ -138,7 +163,7 @@ function SdileniNaUvodu({ feed = null } = {}) {
     setStav(v); ohlas(v);
     const krok = v === 'ano'
       ? ref().set({ uid: fbAuth.currentUser.uid, od: firebase.firestore.FieldValue.serverTimestamp() })
-      : ref().delete();
+      : ref().delete().then(() => fbDb.doc('sdilene-everything/' + DENIK).delete().catch(() => {})); // me730: off the wall means out of the shared Everything too
     krok.catch(() => { setStav(puvodni); ohlas(puvodni); alert(T('Změna se nepovedla. Zkus to prosím znovu.')); });
   };
   if (stav === 'chyba') return null;
@@ -204,6 +229,15 @@ function TextNaKartach({ hodnota, zmen }) {
     options: [{ v: 'schovany', label: T("Schovaný") }, { v: 'videt', label: T("Vidět") }]
   }));
 }
+// me779: two fonts of the journal, one for the headings and one for the text. Every word of the choice is set in its own font.
+function PismaDeniku({ hodnota, zmen }) {
+  const volby = poradi => poradi.map(v => ({ v: v, label: v === 'mono' ? 'Mono' : v === 'satoshi' ? 'Satoshi' : 'Spectral', pismo: v }));
+  return /*#__PURE__*/React.createElement(React.Fragment, null,
+    /*#__PURE__*/React.createElement(PRow, { id: 'pisma', label: T("Nadpisy"), hint: T("Písmo citátu a všech nadpisů, na stránkách i v příspěvcích.") },
+      /*#__PURE__*/React.createElement(Seg, { value: hodnota.nadpisy, onChange: v => zmen({ nadpisy: v }), options: volby(['spectral', 'satoshi', 'mono']) })),
+    /*#__PURE__*/React.createElement(PRow, { label: T("Text"), hint: T("Písmo všeho ostatního, co píšeš. Písmo zvolené v editoru zůstane.") },
+      /*#__PURE__*/React.createElement(Seg, { value: hodnota.text, onChange: v => zmen({ text: v }), options: volby(['satoshi', 'spectral', 'mono']) })));
+}
 // me640: průvodce nothings v menu majitele (stránky Features uvnitř deníku). Jen pro majitele.
 function PruvodceVMenu({ hodnota, zmen }) {
   return /*#__PURE__*/React.createElement(PRow, {
@@ -212,6 +246,53 @@ function PruvodceVMenu({ hodnota, zmen }) {
   }, /*#__PURE__*/React.createElement(Seg, {
     value: hodnota ? 'ano' : 'ne',
     onChange: v => zmen(v === 'ano'),
+    options: [{ v: 'ne', label: T("Ne") }, { v: 'ano', label: T("Ano") }]
+  }));
+}
+/* me721: everything, the opposite of nothings. The row is here only for a journal with enough in it. */
+function EverythingVolba({ hodnota, zmen, adresa, sdileno = false }) {
+  return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PRow, {
+    label: "Everything",
+    hint: "The opposite of nothings. Your photos and your words, all at once and loud, on a page of its own. Off until you turn it on. Edit pages puts it in the menu."
+  // me726: the switch keeps its own width (the address under it used to stretch it and take room from the text)
+  }, /*#__PURE__*/React.createElement("div", { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-end' } }, /*#__PURE__*/React.createElement(Seg, {
+    value: hodnota ? 'ano' : 'ne',
+    onChange: v => zmen(v === 'ano'),
+    options: [{ v: 'ne', label: T("Ne") }, { v: 'ano', label: T("Ano") }]
+  }), hodnota ? /*#__PURE__*/React.createElement("a", {
+    href: adresa,
+    title: location.host + adresa,
+    style: { display: 'block', marginTop: '8px', fontSize: '14px', color: '#8a5a34', textDecoration: 'underline', textUnderlineOffset: '3px', whiteSpace: 'nowrap' }
+  }, '/' + EVERYTHING_SLUG) : null)), hodnota && sdileno ? /*#__PURE__*/React.createElement(EverythingSdileni, null) : null);
+}
+/* me730: the second yes. nothings.me/everything is one picture made of many journals; a journal is in it only
+   when its owner says so here, and the row is offered only to a journal that is already on the wall and has
+   Everything on. The yes is the document sdilene-everything/<name>: on creates it, off deletes it. */
+function EverythingSdileni() {
+  const [stav, setStav] = useState('cekam'); // cekam | ano | ne | chyba
+  const ref = () => fbDb.doc('sdilene-everything/' + DENIK);
+  useEffect(() => {
+    let zije = true;
+    if (!FIREBASE_ON || !fbDb || !DENIK) { setStav('chyba'); return; }
+    ref().get().then(d => { if (zije) setStav(d.exists ? 'ano' : 'ne'); }).catch(() => { if (zije) setStav('chyba'); });
+    return () => { zije = false; };
+  }, []);
+  const zmen = v => {
+    if (v === stav || stav === 'cekam' || !fbAuth || !fbAuth.currentUser) return;
+    const puvodni = stav;
+    setStav(v);
+    const krok = v === 'ano'
+      ? ref().set({ uid: fbAuth.currentUser.uid, od: firebase.firestore.FieldValue.serverTimestamp() })
+      : ref().delete();
+    krok.catch(() => { setStav(puvodni); alert(T('Změna se nepovedla. Zkus to prosím znovu.')); });
+  };
+  if (stav === 'chyba') return null;
+  return /*#__PURE__*/React.createElement(PRow, {
+    label: "Share in Everything on nothings.me",
+    hint: "nothings.me/everything is one picture made of many journals. Say yes and yours is in it: the same posts that may appear on the front page and in Journals, nothing else. Not your Log, Now or Links. Off until you turn it on."
+  }, /*#__PURE__*/React.createElement(Seg, {
+    value: stav,
+    onChange: zmen,
     options: [{ v: 'ne', label: T("Ne") }, { v: 'ano', label: T("Ano") }]
   }));
 }
@@ -357,7 +438,7 @@ function SmazaniDeniku() {
       : /*#__PURE__*/React.createElement("div", null,
           /*#__PURE__*/React.createElement("p", { style: { margin: '0 0 10px', fontSize: '14px', lineHeight: 1.5 } }, T("Smaže se všechno: záznamy, stránky, fotky i účet. Nejde to vrátit. Zálohu si stáhni předem.")),
           /*#__PURE__*/React.createElement("label", { style: { display: 'block', margin: '0 0 6px', fontSize: '13px' } }, T("Pro potvrzení napiš jméno deníku:"), " ", /*#__PURE__*/React.createElement("strong", null, DENIK)),
-          /*#__PURE__*/React.createElement("input", { type: "text", value: psano, disabled: bezi, autoComplete: "off", autoCapitalize: "none", spellCheck: false, onChange: e => setPsano(e.target.value), style: { width: '100%', height: '44px', padding: '0 12px', boxSizing: 'border-box', border: '1px solid #d9cdb8', borderRadius: '10px', background: '#fffdf9', font: 'inherit', fontSize: '16px' } }),
+          /*#__PURE__*/React.createElement("input", { type: "text", value: psano, disabled: bezi, autoComplete: "off", autoCapitalize: "none", spellCheck: false, onChange: e => setPsano(e.target.value), style: { width: '100%', height: '44px', padding: '0 12px', boxSizing: 'border-box', border: '1px solid #d9cdb8', borderRadius: '10px', background: '#ffffff', font: 'inherit', fontSize: '16px' } }),
           /*#__PURE__*/React.createElement("div", { style: { display: 'flex', gap: '10px', alignItems: 'center', marginTop: '12px', flexWrap: 'wrap' } },
             /*#__PURE__*/React.createElement("button", { type: "button", onClick: smaz, disabled: !sedi || bezi, style: { minHeight: '44px', padding: '0 16px', border: 0, borderRadius: '10px', background: '#a23b2a', color: '#fff', font: 'inherit', fontSize: '15px', fontWeight: 600, cursor: sedi && !bezi ? 'pointer' : 'default', opacity: sedi && !bezi ? 1 : .5 } }, T("Smazat natrvalo")),
             !bezi && /*#__PURE__*/React.createElement("button", { type: "button", onClick: () => { setOtevreno(false); setPsano(''); setStav(''); }, style: { background: 'none', border: 0, padding: '10px 4px', font: 'inherit', fontSize: '14px', textDecoration: 'underline', cursor: 'pointer' } }, T("Nechat být"))),
@@ -374,12 +455,14 @@ function Prefs({
   kartyText = null,
   seznamStranek = null,
   pruvodce = null,
+  everything = null,
   spravaStranek = null,
   spravaStitku = null,
   spravaKolekci = null,
   seoWebu = null,
   profily = null,
   citat = null,
+  pisma = null,
   feed = null
 }) {
   // me539: Esc zavře nastavení (a nic pod ním)
@@ -401,9 +484,9 @@ function Prefs({
     onClick: onClose,
     className: "mym-prefs-close",
     title: T("Zav\u0159\xEDt")
-  }, "\xD7")), citat, spravaStranek ? /*#__PURE__*/React.createElement(SdileniNaUvodu, { feed: feed }) : null, spravaStranek ? /*#__PURE__*/React.createElement(VeVyhledavacich, null) : null, kartyText ? /*#__PURE__*/React.createElement(TextNaKartach, kartyText) : null, seznamStranek ? /*#__PURE__*/React.createElement(StrankaSeznamu, seznamStranek) : null, pruvodce ? /*#__PURE__*/React.createElement(PruvodceVMenu, pruvodce) : null, /* me513: stránky mají vlastní přehled (menu → Stránky) */ spravaKolekci, spravaStitku, seoWebu, profily, spravaStranek ? /*#__PURE__*/React.createElement(ZamekAplikace, null) : null, spravaStranek ? /*#__PURE__*/React.createElement(SmazaniDeniku, null) : null, /*#__PURE__*/React.createElement("div", {
+  }, "\xD7")), citat, pisma ? /*#__PURE__*/React.createElement(PismaDeniku, pisma) : null, spravaStranek ? /*#__PURE__*/React.createElement(SdileniNaUvodu, { feed: feed }) : null, spravaStranek ? /*#__PURE__*/React.createElement(VeVyhledavacich, null) : null, kartyText ? /*#__PURE__*/React.createElement(TextNaKartach, kartyText) : null, seznamStranek ? /*#__PURE__*/React.createElement(StrankaSeznamu, seznamStranek) : null, pruvodce ? /*#__PURE__*/React.createElement(PruvodceVMenu, pruvodce) : null, everything ? /*#__PURE__*/React.createElement(EverythingVolba, everything) : null, /* me513: stránky mají vlastní přehled (menu → Stránky) */ spravaKolekci, spravaStitku, seoWebu, profily, spravaStranek ? /*#__PURE__*/React.createElement(ZamekAplikace, null) : null, spravaStranek ? /*#__PURE__*/React.createElement(SmazaniDeniku, null) : null, /*#__PURE__*/React.createElement("div", {
     className: "mym-prefs-foot"
-  }, "nothings \u2022 ", APP_VERSION)));
+  }, "nothings \u2022 ", APP_VERSION, " \u00b7 ", /*#__PURE__*/React.createElement(NacistZnovu, null))));
 }
 
 /* ---------- Nastavení → Stránky ---------- */
@@ -585,7 +668,7 @@ function SkupinaStranky({ hodnota, vsechny, onUloz, onPrejmenuj = null, otevrene
         h("button", { type: "button", className: "pgs-skup-pridat", disabled: !String(text).trim(), onClick: pridej }, T("Přidat")))));
 }
 // me523: kde se stránka ukazuje. V řádku jen malé tlačítko se stavem, volby i s vysvětlením v nabídce pod ním.
-function KdeStranky({ volby, aktivni, otevrene, onOtevri, onZavri, onVyber }) {
+function KdeStranky({ volby, aktivni, otevrene, onOtevri, onZavri, onVyber, domov = null }) {
   const h = React.createElement;
   const ref = useRef(null);
   useZavriMimo(ref, otevrene, onZavri);
@@ -602,15 +685,55 @@ function KdeStranky({ volby, aktivni, otevrene, onOtevri, onZavri, onVyber }) {
           onClick: () => { if (v.duvod) return; onVyber(v.k); onZavri(); } },
         h("span", { className: "pgs-kde-bod", "aria-hidden": "true" }),
         h("span", { className: "pgs-kde-volba-text" }, h("strong", null, v.popis), h("small", null, v.duvod || v.vysvetleni)),
-        v.k === aktivni && h("svg", { className: "pgs-kde-fajfka", width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, h("path", { d: "M20 6L9 17l-5-5" }))))));
+        v.k === aktivni && h("svg", { className: "pgs-kde-fajfka", width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, h("path", { d: "M20 6L9 17l-5-5" })))),
+      // me763: one page can be the journal's home, set apart from where the page shows
+      domov && h("span", { className: "pgs-kde-domov" },
+        h("button", { type: "button", role: "menuitemcheckbox", className: "pgs-kde-volba je-domov" + (domov.je ? " je-aktivni" : ""), "aria-checked": domov.je ? "true" : "false",
+            onClick: () => { domov.onZmen(!domov.je); onZavri(); } },
+          h("span", { className: "pgs-kde-bod", "aria-hidden": "true" }),
+          h("span", { className: "pgs-kde-volba-text" }, h("strong", null, domov.je ? "Home" : "Make home"),
+            h("small", null, domov.je ? "opens at " + location.host + ", the wall is at /" + ZED_SLUG + ". Tap to give home back to the wall" : "open this page at " + location.host + ", the wall moves to /" + ZED_SLUG)),
+          domov.je && h("svg", { className: "pgs-kde-fajfka", width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, h("path", { d: "M20 6L9 17l-5-5" }))))));
 }
-function PrehledStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSmazNatrvalo, onOtevri, onZavri, seznam = null, vlastniStrankaSeznamu = false, onSeznam = null, onPrejmenujSkupinu = null, lista = null }) {
+/* me707: name and address of a link to another site, right in Edit pages (there is no page behind it to open) */
+function PoleWebu({ web = null, onUloz, onZrus }) {
+  const h = React.createElement;
+  const [nazev, setNazev] = useState(web ? web.nazev : '');
+  const [adresa, setAdresa] = useState(web ? web.odkaz : '');
+  const [uklada, setUklada] = useState(false);
+  const [chyba, setChyba] = useState('');
+  const prvni = useRef(null);
+  useEffect(() => { if (prvni.current) prvni.current.focus(); }, []);
+  const uloz = async () => {
+    if (uklada) return;
+    const n = nazev.replace(/\s+/g, ' ').trim(), u = cistaAdresaLinks(adresa);
+    if (!n) { setChyba(T('Napiš název, ukáže se v menu.')); return; }
+    if (!u) { setChyba(T('Napiš adresu webu, třeba example.com.')); return; }
+    setUklada(true); setChyba('');
+    try { await onUloz({ nazev: n, odkaz: u }); }
+    catch (e) { setChyba((e && e.message) || T('Uložení selhalo.')); setUklada(false); }
+  };
+  const klavesa = e => {
+    e.stopPropagation();
+    if (e.key === 'Escape') { e.preventDefault(); onZrus(); }
+  };
+  return h("form", { className: "pgs-web", noValidate: true, onKeyDown: klavesa, onSubmit: e => { e.preventDefault(); uloz(); } },
+    h("label", null, T("Název"), h("input", { ref: prvni, value: nazev, maxLength: 60, autoComplete: "off", onChange: e => setNazev(e.target.value) })),
+    h("label", null, T("Adresa webu"), h("input", { value: adresa, maxLength: LINKS_ADRESA_MAX, type: "text", inputMode: "url", autoCapitalize: "none", autoComplete: "off", spellCheck: false, placeholder: "example.com", onChange: e => setAdresa(e.target.value) })),
+    chyba && h("p", { className: "pgs-web-chyba", role: "alert" }, chyba),
+    h("div", { className: "pgs-web-dole" },
+      h("button", { type: "submit", disabled: uklada }, uklada ? T("Ukládám…") : web ? T("Uložit") : T("Přidat")),
+      h("button", { type: "button", className: "je-tiche", onClick: onZrus, disabled: uklada }, T("Zrušit"))));
+}
+function PrehledStranek({ stranky, kos, onNova, onNovyWeb = null, onUloz, onDoKose, onObnov, onSmazNatrvalo, onOtevri, onZavri, seznam = null, vlastniStrankaSeznamu = false, onSeznam = null, onPrejmenujSkupinu = null, lista = null, everything = null, onEverything = null }) {
   const serad = l => l.slice().sort((a, b) => a.poradi - b.poradi || String(a.nazev).localeCompare(String(b.nazev), 'cs'));
   // me516: zapnutý seznam stránek je v přehledu jako řádek, jde přesunout a dát do menu či patičky
   const sz = seznam && typeof seznam === 'object' ? seznam : null;
   const seznamJde = !!(sz && onSeznam && !vlastniStrankaSeznamu);
   const radekSeznamu = seznamJde && sz.zapnuto ? [{ id: '_seznam', slug: SEZNAM_SLUG, nazev: nazevSeznamuVMenu(sz.nazev), vMenu: sz.vMenu, vPaticce: sz.vPaticce, poradi: sz.poradi, stav: 'publikovano', jeSeznam: true }] : [];
-  const vstup = () => serad(stranky.concat(radekSeznamu));
+  // me722: everything (when it is on) is a row here too: it can go to the menu or the footer and be moved, not deleted or renamed
+  const radekEverything = everything && onEverything ? [{ id: '_everything', slug: EVERYTHING_SLUG, nazev: 'Everything', vMenu: !!everything.vMenu, vPaticce: !!everything.vPaticce, poradi: everything.poradi, stav: 'publikovano', jeEverything: true }] : [];
+  const vstup = () => serad(stranky.concat(radekSeznamu, radekEverything));
   const skupiny = (sz && sz.skupiny) || {};
   const vsechnySkupiny = Object.keys(skupiny).map(k => skupiny[k]).filter((g, i, a) => g && a.indexOf(g) === i).sort((a, b) => a.localeCompare(b, 'cs'));
   const [seznam_, setSeznam] = useState(vstup);
@@ -620,8 +743,9 @@ function PrehledStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSma
   const [zaklada, setZaklada] = useState(false);
   const [ukazKos, setUkazKos] = useState(false);
   const [kdeOtevrene, setKdeOtevrene] = useState(null);
+  const [webPole, setWebPole] = useState(null); // me707: 'novy', or the id of the link being edited
   const listRef = useRef(null);
-  const klic = stranky.concat(radekSeznamu).map(s => s.id + ':' + s.poradi + ':' + (s.vMenu ? 1 : 0) + (s.vPaticce ? 1 : 0) + ':' + s.nazev + ':' + s.slug + ':' + s.stav).join('|');
+  const klic = stranky.concat(radekSeznamu, radekEverything).map(s => s.id + ':' + s.poradi + ':' + (s.vMenu ? 1 : 0) + (s.vPaticce ? 1 : 0) + ':' + s.nazev + ':' + s.slug + ':' + s.stav + ':' + (s.odkaz || '')).join('|');
   useEffect(() => { if (!tazeny) setSeznam(vstup()); }, [klic]);
   useEffect(() => {
     // me539: Esc nejdřív zavře, co je otevřené nad přehledem (menu ≡, nastavení, nabídka u řádku), teprve další Esc přehled
@@ -638,6 +762,7 @@ function PrehledStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSma
     setChyba('');
     try {
       if (st.jeSeznam) { await onSeznam({ vMenu: !!st.vMenu, vPaticce: !!st.vPaticce, poradi: st.poradi }); return; }
+      if (st.jeEverything) { await onEverything({ vMenu: !!st.vMenu, vPaticce: !!st.vPaticce, poradi: st.poradi }); return; }
       await onUloz(st, st.stav);
     }
     catch (e) { setChyba((e && e.message) || T('Uložení selhalo.')); }
@@ -648,7 +773,7 @@ function PrehledStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSma
   const druh = s => s.vMenu ? 'menu' : s.vPaticce ? 'paticka' : jenNaSeznamu(s) ? 'seznam' : 'skryte';
   // me522: místo štítku, který se překlikával dokola, jsou čtyři viditelné volby a klik nastaví rovnou tu vybranou
   const seznamZapnuty = !!(seznamJde && sz.zapnuto);
-  const smiNaSeznam = s => seznamZapnuty && !s.jeSeznam && s.stav !== 'koncept';
+  const smiNaSeznam = s => seznamZapnuty && !s.jeSeznam && !s.jeEverything && !s.odkaz && s.stav !== 'koncept';
   const menuPlne = s => !s.vMenu && seznamRadku.filter(x => x.id !== s.id && x.vMenu).length >= NEJVIC_V_MENU;
   const nastavDruh = (s, cil) => {
     if (druh(s) === cil && !(s.vMenu && s.vPaticce)) return;
@@ -667,10 +792,11 @@ function PrehledStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSma
   // me620: druhé tlačítko zakládá Log (zápisník se záložkami, jako What changed)
   const zaloz = async (volby) => {
     setZaklada(true); setChyba('');
-    try { const nova = await onNova(volby && volby.log ? { log: true } : volby && volby.now ? { now: true } : volby && volby.links ? { links: true } : undefined); if (nova && nova.slug) onOtevri(nova.slug); }
+    try { const nova = await onNova(volby && volby.log ? { log: true } : volby && volby.now ? { now: true } : volby && volby.links ? { links: true } : volby && volby.me ? { me: true } : undefined); if (nova && nova.slug) onOtevri(nova.slug); }
     catch (e) { setChyba((e && e.message) || T('Stránku se nepodařilo založit.')); }
     finally { setZaklada(false); }
   };
+  const otevriRadek = s => { if (s.odkaz) setWebPole(w => w === s.id ? null : s.id); else onOtevri(s.slug); }; // me707
   const smaz = async s => {
     if (!window.confirm(T('Opravdu smazat stránku „') + s.nazev + T('“ natrvalo? Tohle už nejde vrátit.'))) return;
     try { await onSmazNatrvalo(s); } catch (e) { setChyba((e && e.message) || T('Smazání selhalo.')); }
@@ -713,6 +839,12 @@ function PrehledStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSma
     window.addEventListener('pointerup', konec);
     window.addEventListener('pointercancel', konec);
   };
+  // me763: only one home: making a page home takes it from the page that had it
+  const nastavDomov = async (s, chci) => {
+    const nove = seznamRadku.map(x => x.jeSeznam || x.jeEverything ? x : { ...x, domov: chci ? x.id === s.id : (x.id === s.id ? false : !!x.domov) });
+    setSeznam(nove);
+    for (const x of nove) { const p = seznamRadku.find(y => y.id === x.id); if (p && !!p.domov !== !!x.domov) await uloz(x); }
+  };
   const vMenu = seznamRadku.filter(x => x.vMenu).length;
   const h = React.createElement;
   const ikona = (d, w = 15) => h("svg", { width: w, height: w, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, d.map((p, i) => h("path", { key: i, d: p })));
@@ -721,8 +853,8 @@ function PrehledStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSma
   const volbyPro = s => [
     { k: 'menu', popis: T('Menu'), vysvetleni: T('nahoře na každé stránce, nejvýš pět') + ' (' + vMenu + ' / ' + NEJVIC_V_MENU + ')' },
     { k: 'paticka', popis: T('Patička'), vysvetleni: T('dole na každé stránce') }
-  ].concat(seznamZapnuty ? [{ k: 'seznam', popis: T('Jen na seznamu'), vysvetleni: T('jen na seznamu stránek') + ' (/' + SEZNAM_SLUG + ')' }] : [])
-   .concat([{ k: 'skryte', popis: T('Skryté'), vysvetleni: T('jen přes přímou adresu') }])
+  ].concat(seznamZapnuty && !s.odkaz && !s.jeEverything ? [{ k: 'seznam', popis: T('Jen na seznamu'), vysvetleni: T('jen na seznamu stránek') + ' (/' + SEZNAM_SLUG + ')' }] : [])
+   .concat([{ k: 'skryte', popis: T('Skryté'), vysvetleni: s.odkaz ? T('nikde se neukáže') : T('jen přes přímou adresu') }])
    .map(v => ({ ...v, duvod: proc(s, v.k) }));
   const proc = (s, k) => k === 'menu' && menuPlne(s) ? T('Menu je plné, nejdřív z něj jednu stránku vyřaď.')
     : k === 'seznam' && s.jeSeznam ? T('Tohle je sám seznam stránek.')
@@ -747,22 +879,27 @@ function PrehledStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSma
       h("div", { className: "pgs-hlava" },
         h("div", { className: "pgs-hlava-text" },
           h("h1", null, T("Stránky"), seznamRadku.length > 0 && h("span", { className: "pgs-pocet" }, seznamRadku.length)),
-          h("p", { className: "pgs-uvod" }, seznamRadku.length > 1 ? T("Stránky, tvůj Log, Now a Links. Kliknutím otevřeš, přetažením změníš pořadí.") : T("Stránky, tvůj Log, Now a Links. Kliknutím otevřeš."))),
+          h("p", { className: "pgs-uvod" }, seznamRadku.length > 1 ? T("Stránky, tvůj Log, Now, Links a Me. Kliknutím otevřeš, přetažením změníš pořadí.") : T("Stránky, tvůj Log, Now, Links a Me. Kliknutím otevřeš."))),
         h("div", { className: "pgs-nove" },
+          // me748: one Me page per journal, the button goes away once there is one (a draft or in the trash too)
+          !stranky.concat(kos || []).some(s => s.me) && h("button", { type: "button", className: "pgs-nova pgs-nova-log", onClick: () => zaloz({ me: true }), disabled: zaklada, title: T("Kdo jsi: fotka, pár vět a k tomu tvoje Now, Log a Links") }, T("+ Me")),
           // me672: one Links page per journal, the button goes away once there is one (a draft or in the trash too)
           !stranky.concat(kos || []).some(s => s.links) && h("button", { type: "button", className: "pgs-nova pgs-nova-log", onClick: () => zaloz({ links: true }), disabled: zaklada, title: T("Seznam odkazů ve skupinách") }, T("+ Links")),
           // me627: one Now page per journal, the button goes away once there is one (in the trash too)
           !stranky.concat(kos || []).some(s => s.now) && h("button", { type: "button", className: "pgs-nova pgs-nova-log", onClick: () => zaloz({ now: true }), disabled: zaklada, title: T("Co teď děláš, ve skupinách") }, T("+ Now")),
           // me663: one Log per journal, sorted with tabs. The button goes away once there is one (a draft or in the trash too)
           logJdeZalozit() && !stranky.concat(kos || []).some(s => s.log) && h("button", { type: "button", className: "pgs-nova pgs-nova-log", onClick: () => zaloz({ log: true }), disabled: zaklada, title: T("Zápisník se záložkami, jako What changed") }, T("+ Nový log")),
+          // me707: a link to another site, in the menu or the footer like a page
+          onNovyWeb && h("button", { type: "button", className: "pgs-nova pgs-nova-log", onClick: () => { setChyba(''); setWebPole('novy'); }, disabled: zaklada, title: T("Odkaz na jiný web, třeba tvůj druhý blog") }, T("+ Web")),
           h("button", { type: "button", className: "pgs-nova", onClick: () => zaloz(), disabled: zaklada }, zaklada ? T("Zakládám…") : T("+ Nová stránka")))),
       chyba && h("p", { className: "pgs-chyba", role: "alert" }, chyba),
+      webPole === 'novy' && h("div", { className: "pgs-web-novy" }, h(PoleWebu, { onZrus: () => setWebPole(null), onUloz: w => onNovyWeb(w).then(() => setWebPole(null)) })),
       seznamRadku.length ? h("div", { className: "pgs-tabulka" + (sloupecSkupin ? "" : " bez-skupin") },
         h("div", { className: "pgs-seznam", ref: listRef },
-          seznamRadku.map(s => h("div", { key: s.id, className: "pgs-radek" + (tazeny === s.id ? " je-tazeny" : "") + (s.stav === 'koncept' ? " je-koncept" : ""), role: "button", tabIndex: 0,
+          seznamRadku.map(s => h(React.Fragment, { key: s.id }, h("div", { className: "pgs-radek" + (tazeny === s.id ? " je-tazeny" : "") + (s.stav === 'koncept' ? " je-koncept" : ""), role: "button", tabIndex: 0,
               "aria-label": T("Upravit") + ' ' + (s.nazev || T("Bez názvu")),
-              onClick: () => { if (!tazeny) onOtevri(s.slug); },
-              onKeyDown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) onOtevri(s.slug); } },
+              onClick: () => { if (!tazeny) otevriRadek(s); },
+              onKeyDown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) { e.preventDefault(); otevriRadek(s); } } },
             h("span", { className: "pgs-uchop" + (seznamRadku.length > 1 ? "" : " je-sam"), title: T("Táhni a změň pořadí"), "aria-hidden": "true", onPointerDown: e => { if (seznamRadku.length > 1) zacni(e, s.id); }, onClick: e => e.stopPropagation() },
               seznamRadku.length > 1 && h("svg", { width: 10, height: 16, viewBox: "0 0 10 16", fill: "currentColor" }, [[2.5, 3], [7.5, 3], [2.5, 8], [7.5, 8], [2.5, 13], [7.5, 13]].map((b, i) => h("circle", { key: i, cx: b[0], cy: b[1], r: 1.4 })))),
             h("span", { className: "pgs-text" },
@@ -770,29 +907,34 @@ function PrehledStranek({ stranky, kos, onNova, onUloz, onDoKose, onObnov, onSma
                 h("span", { className: "pgs-nazev-t" }, s.nazev || T("Bez názvu")),
                 s.stav === 'koncept' && h("span", { className: "pgs-znak je-koncept" }, T("Koncept")),
                 s.jeSeznam && h("span", { className: "pgs-znak" }, T("seznam stránek")),
+                s.jeEverything && h("span", { className: "pgs-znak" }, "the opposite"),
                 s.log && h("span", { className: "pgs-znak" }, "log"),
                 s.now && h("span", { className: "pgs-znak" }, "now"),
-                s.links && h("span", { className: "pgs-znak" }, "links")),
-              h("span", { className: "pgs-adresa" }, location.host + "/" + s.slug)),
+                s.links && h("span", { className: "pgs-znak" }, "links"),
+                s.me && h("span", { className: "pgs-znak" }, "me"),
+                s.domov && h("span", { className: "pgs-znak je-domov" }, "home"),
+                s.odkaz && h("span", { className: "pgs-znak" }, "website")),
+              h("span", { className: "pgs-adresa" }, s.odkaz ? s.odkaz.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '') : location.host + (s.domov ? "" : "/" + s.slug))),
             sloupecSkupin && h("span", { className: "pgs-skupina-bunka" + (smiNaSeznam(s) ? "" : " je-bez"), onClick: e => e.stopPropagation() },
               smiNaSeznam(s)
                 ? h(SkupinaStranky, { hodnota: skupiny[s.id] || '', vsechny: vsechnySkupiny, onPrejmenuj: onPrejmenujSkupinu ? (a, b) => onPrejmenujSkupinu(a, b).catch(er => setChyba((er && er.message) || T('Uložení selhalo.'))) : null, otevrene: kdeOtevrene === 'sk:' + s.id, onOtevri: () => setKdeOtevrene('sk:' + s.id), onZavri: () => setKdeOtevrene(o => o === 'sk:' + s.id ? null : o), onUloz: g => onSeznam({ skupiny: { [s.id]: g } }).catch(er => setChyba((er && er.message) || T('Uložení selhalo.'))) })
                 : h("span", { className: "pgs-skupina-nic", "aria-hidden": "true" }, "–")),
             h(KdeStranky, { volby: volbyPro(s), aktivni: druh(s), otevrene: kdeOtevrene === s.id,
-              onOtevri: () => setKdeOtevrene(s.id), onZavri: () => setKdeOtevrene(o => o === s.id ? null : o), onVyber: k => nastavDruh(s, k) }),
+              onOtevri: () => setKdeOtevrene(s.id), onZavri: () => setKdeOtevrene(o => o === s.id ? null : o), onVyber: k => nastavDruh(s, k),
+              domov: !s.jeSeznam && !s.jeEverything && !s.odkaz && s.stav !== 'koncept' && DENIK !== 'blog' ? { je: !!s.domov, onZmen: chci => nastavDomov(s, chci) } : null }),
             h("span", { className: "pgs-akce" },
-              !s.jeSeznam && onDoKose ? h("button", { type: "button", className: "pgs-smazat", title: T("Do koše"), "aria-label": T("Do koše") + ' ' + (s.nazev || ''),
+              !s.jeSeznam && !s.jeEverything && onDoKose ? h("button", { type: "button", className: "pgs-smazat", title: T("Do koše"), "aria-label": T("Do koše") + ' ' + (s.nazev || ''),
                   onClick: e => { e.stopPropagation(); setChyba(''); onDoKose(s).catch(er => setChyba((er && er.message) || T('Smazání selhalo.'))); } },
                 ikona(["M3 6h18", "M8 6V4h8v2", "M19 6l-1 14H6L5 6"])) : h("span", { className: "pgs-smazat-misto", "aria-hidden": "true" }),
               h("svg", { className: "pgs-sipka", width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, h("path", { d: "M9 18l6-6-6-6" })))
-          )))
+          ), s.odkaz && webPole === s.id && h(PoleWebu, { web: s, onZrus: () => setWebPole(null), onUloz: w => onUloz({ ...s, ...w }, s.stav).then(() => setWebPole(null)) }))))
       ) : h("p", { className: "pgs-prazdno" }, T("Zatím tu žádná stránka není.")),
       kos && kos.length > 0 && h("div", { className: "pgs-kos" },
         h("div", { className: "pgs-kos-hlava" },
           h("span", { className: "pgs-kos-nadpis" }, ikona(["M3 6h18", "M8 6V4h8v2", "M19 6l-1 14H6L5 6"], 14), T("Koš (") + kos.length + ")"),
           h("button", { type: "button", onClick: () => setUkazKos(v => !v), "aria-expanded": ukazKos ? "true" : "false" }, ukazKos ? T("Skrýt") : T("Ukázat"))),
         ukazKos && kos.map(s => h("div", { key: s.id, className: "pgs-kos-radek" },
-          h("span", { className: "pgs-kos-nazev" }, s.nazev || T("Bez názvu"), h("small", null, location.host + "/" + s.slug)),
+          h("span", { className: "pgs-kos-nazev" }, s.nazev || T("Bez názvu"), h("small", null, s.odkaz ? domenaOdkazu(s.odkaz) : location.host + "/" + s.slug)),
           h("span", { className: "pgs-kos-akce" },
             h("button", { type: "button", onClick: () => onObnov(s) }, T("Obnovit")),
             h("button", { type: "button", className: "je-smazat", onClick: () => smaz(s) }, T("Smazat natrvalo"))))))
@@ -923,13 +1065,16 @@ function SpravaKolekci({ kolekce, onPrejmenuj, onEmoji, onSmaz, onNova, onJenStr
   const seznam = kolekce || [];
   const [hledat, setHledat] = useState('');
   const [nova, setNova] = useState('');
+  // me705: the icon can be chosen right when the collection is made (dřív až dodatečně v řádku)
+  const [novaIkona, setNovaIkona] = useState('');
+  const [novaVyber, setNovaVyber] = useState(false);
   const bezDiakritiky = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const q = bezDiakritiky(hledat.trim());
   const shody = q ? seznam.filter(k => bezDiakritiky(k.name).indexOf(q) !== -1)
     .sort((a, b) => (bezDiakritiky(a.name).indexOf(q) === 0 ? 0 : 1) - (bezDiakritiky(b.name).indexOf(q) === 0 ? 0 : 1)) : null;
   const videt = shody ? shody : seznam.slice(0, STITKU_BEZ_HLEDANI);
   const dalsich = shody ? 0 : seznam.length - videt.length;
-  const zaloz = () => { const nm = String(nova || '').replace(/\s+/g, ' ').trim(); if (!nm) return; if (onNova(nm) !== false) setNova(''); };
+  const zaloz = () => { const nm = String(nova || '').replace(/\s+/g, ' ').trim(); if (!nm) return; if (onNova(nm, novaIkona) !== false) { setNova(''); setNovaIkona(''); setNovaVyber(false); } };
   return /*#__PURE__*/React.createElement("section", { className: "str-sekce kolekce-sekce" },
     /*#__PURE__*/React.createElement("div", { className: "str-sekce-hlava" }, /*#__PURE__*/React.createElement("h3", null, T("Kolekce"))),
     /*#__PURE__*/React.createElement("p", { className: "str-uvod" }, seznam.length
@@ -943,8 +1088,16 @@ function SpravaKolekci({ kolekce, onPrejmenuj, onEmoji, onSmaz, onNova, onJenStr
     videt.map(k => /*#__PURE__*/React.createElement(RadekKolekce, { key: k.id, kolekce: k, onPrejmenuj: onPrejmenuj, onEmoji: onEmoji, onSmaz: onSmaz, onJenStranky: onJenStranky })),
     shody && !shody.length && /*#__PURE__*/React.createElement("p", { className: "stitky-pozn" }, T("Taková kolekce tu není.")),
     dalsich > 0 && /*#__PURE__*/React.createElement("p", { className: "stitky-pozn" }, T("Dalších kolekcí:") + ' ' + dalsich + '. ' + T("Napiš název nahoře a najdu ji.")),
-    /*#__PURE__*/React.createElement("label", { className: "stitky-hledani kol-nova" },
-      /*#__PURE__*/React.createElement("svg", { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("path", { d: "M12 5v14M5 12h14" })),
+    /*#__PURE__*/React.createElement("div", { className: "stitky-hledani kol-nova" },
+      /*#__PURE__*/React.createElement("span", { className: "kol-ikona-obal" },
+        novaVyber && /*#__PURE__*/React.createElement(VyberEmoji, {
+          hodnota: novaIkona,
+          onVyber: z => { setNovaIkona(emojiKolekce(z)); setNovaVyber(false); },
+          onSlozka: () => { setNovaIkona(''); setNovaVyber(false); },
+          onZavri: () => setNovaVyber(false)
+        }),
+        /*#__PURE__*/React.createElement("button", { type: "button", className: "kol-ikona kol-ikona-nova" + (novaVyber ? " je-otevrena" : ""), title: T("Ikona kolekce"), "aria-label": T("Ikona kolekce"), "aria-expanded": novaVyber ? "true" : "false", onClick: () => setNovaVyber(v => !v) },
+          novaIkona ? /*#__PURE__*/React.createElement("span", { "aria-hidden": "true" }, novaIkona) : /*#__PURE__*/React.createElement("svg", { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, /*#__PURE__*/React.createElement("path", { d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" })))),
       /*#__PURE__*/React.createElement("input", { type: "text", value: nova, maxLength: 60, autoComplete: "off", placeholder: T("Nová kolekce…"), "aria-label": T("Nová kolekce…"),
         onChange: e => setNova(e.target.value),
         onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); zaloz(); } else if (e.key === 'Escape' && nova) { e.preventDefault(); e.stopPropagation(); setNova(''); } } }),

@@ -18,7 +18,7 @@ window.NOTHINGS_TEXTY = {
   terms: {
     nazev: 'Terms',
     text: [
-      'Last updated: 16 December 2026',
+      'Last updated: 19 December 2026',
       '',
       'These are the terms for using Nothings. By using Nothings you agree to them. They are short on purpose. If something here is unclear, write to us and we will explain. How to reach us is right below.',
       '',
@@ -27,6 +27,8 @@ window.NOTHINGS_TEXTY = {
       '',
       '## Who can use it',
       '🙋 Anyone who is at least 16 years old. If we learn that a journal belongs to someone younger, we remove it.',
+      '',
+      'Journals are started by people. We may refuse sign-ups from email services made for AI agents. If that stops you by mistake, write to us and we will sort it out.',
       '',
       '## What you get',
       '🏡 A journal at your own address, for posts, notes, links and pages of your own. There are no ads, no likes and no comments.',
@@ -108,7 +110,7 @@ window.NOTHINGS_TEXTY = {
   privacy: {
     nazev: 'Privacy',
     text: [
-      'Last updated: 16 December 2026',
+      'Last updated: 19 December 2026',
       '',
       'The short version: we keep as little as we can, we do not track you, and we do not sell anything about you.',
       '',
@@ -116,7 +118,7 @@ window.NOTHINGS_TEXTY = {
       '👋 Zoltán Kollárovič, a sole trader registered in the Czech Republic (Company ID / IČO 87826330), 8. května 1068, 783 53 Velká Bystřice, Czech Republic. He runs Nothings and decides what happens with your data. Contact: info@nothings.me',
       '',
       '## What we store',
-      '- 🗄️ Your email address, which you give us when you sign up, or which we get from Google if you sign in with Google. We use it to know which journal is yours and to contact you about your account. You cannot have a journal without it. Reading journals needs nothing.',
+      '- 🗄️ Your email address, which you give us when you sign up, or which we get from Google if you sign in with Google. We use it to know which journal is yours and to contact you about your account. You cannot have a journal without it. When you start a journal, we check whether your address comes from an email service made for AI agents, to keep out spam. Reading journals needs nothing.',
       '- The address you chose for your journal.',
       '- Everything you put in your journal: entries, pages and photos. What you publish is public. Drafts and the trash are shown only to you. A photo has its own address that is hard to guess, but anyone who has that address can open it.',
       '- Whether your account is in its trial or paid, and until when.',
@@ -224,10 +226,53 @@ window.NOTHINGS_TEXTY = {
     text: [
       "What changed in Nothings, in plain words. Newest first.",
       "",
+      "## 23 December 2026",
+      "- Better: your Me page can carry your name. Write it with the pencil at the heading; in the menu the page is still called Me. At the bottom it now shows the three newest photos from your wall, and from Now only the first three groups. You can hide the photos like any other part. More in [Me](/features/me).",
+      "- New: link to your own posts, pages and Log notes while you write. Type / in a post, on a page or in a note, and a list opens; keep typing to search everything you have written. On a phone there is a / button above the text. The post you link to shows where it is mentioned. Links you made earlier count too. More in [Backlinks](/features/backlinks).",
+      "- New: when a tab in your Log outgrows the rest, make it a Log of its own. In Edit tabs choose Make a log: its notes move to their own address with their days and links, and there you can give them tabs of their own. You can move them back any time. More in [Log](/features/log).",
+      "- New: choose the fonts of your journal. In Settings there are two rows, Headings and Text, and each can be Spectral, Satoshi or Mono. Titles of posts now follow Headings too, so until you choose, they are set in Spectral like the headings of your pages. More in [Settings](/features/settings).",
+      "- Better: the editor has much more room to write. On a computer the sheet reaches down almost to the end of the window, on a phone you write on the whole page. A new post opens with the cursor in the title.",
+      "- Better: a new journal has a calmer welcome. Instead of a list to tick off it shows the places you might not notice, Me, Now and Log, each with one sentence. Hide takes it away for good, on all your devices.",
+      "- Better: tap a photo in a post or on a page and it opens whole, over the same white as on Me and Now. Another tap, Esc or scrolling takes it back.",
+      "",
+      "## 22 December 2026",
+      "- Better: the [pricing page](/pricing) now lists Log, Now, Links and Me, all of them free. After the beta, a front page of your choice, links to other websites in the menu, Everything and more than five extra pages will be part of Journal. Nobody pays yet, and journals started during the beta keep every feature they have today.",
+      "",
+      "## 21 December 2026",
+      "- New: your address no longer has to open on the wall. In Edit pages, open the small label next to a published page and choose Make home, your Me page for example. The wall moves to /wall and waits in your menu right after it. More in [Pages](/features/pages#where-a-page-shows).",
+      "- Better: an open post now has a quiet way back to the wall above it, and Esc returns there too. When a post is only a photo, a tap beside it is enough.",
+      "- Better: the footer of your journal now carries your journal's name instead of ours. It leads to your Me page, or to your front page if you don't have one.",
+      "- Better: lines on your Now page fade within two months instead of six, so it is easier to see what is fresh.",
+      "",
+      "## 20 December 2026",
+      "- New: [Me](/features/me), a fourth page of its own beside Log, Now and Links. A photo in a circle and a few sentences about you, and under them, on their own, the first lines of your Now, the newest entry in your Log and the groups of your Links. Nothing to fill in twice, and you can hide any part. Start it in the menu under Edit pages.",
+      "- New: say where else people can find you. Under the text on your Me page there is room for an email and five links to anywhere. The email shows only after a tap, so robots have a harder time collecting it.",
+      "- New: photos on your Now page. Up to three, each for seven days, fading a little every day. Take one in the row at the top of your wall and choose For now. When there are already three, the new one replaces the oldest. After a week only you can see it, and Keep turns it into a post.",
+      "- Better: every page in your menu now ends with quiet links to the pages next to it, so a journal can be read page by page. They follow the order you set in Edit pages.",
+      "- Better: a journal left open, on your home screen or in a tab, now gets the newest version by itself when you come back to it. It waits while you are writing or saving, and it keeps your place on the page. There is also Refresh at the very bottom of Settings.",
+      "",
+      "## 19 December 2026",
+      "- Better: the [Everything](/everything) page now says plainly when you can turn it on (once your journal has 12 published posts with a photo), what goes into the picture and what never does: drafts and the Trash.",
+      "",
+      "## 18 December 2026",
+      "- Better: Everything can be stopped. Tap Stop under the picture: the storm stops and fades like old paper, and what you open then stays, so you can look through it and move things around. Go on brings the storm back, and it takes what you left open.",
+      "- New: [Everything](/everything) on nothings.me is a picture too, made of many journals at once. Your journal is in it only if you say so in Settings: Share in Everything on nothings.me. It takes the same posts that may appear on the front page and in Journals.",
+      "- Better: Everything opens straight into the picture. The warning in front of it is gone, and a few quiet words under the picture say what it is instead.",
+      "- New: Everything, the other side of your journal. The same photos and the same words, all at once and loud, on a page of its own. It is off until you turn it on in Settings. More on [Everything](/everything).",
+      "",
+      "## 17 December 2026",
+      "- Better: the pages of your journal no longer sit in a frame either. The text starts right under the heading and has more room on a phone, and so do the photos. The same goes for [Terms](/terms), [Privacy](/privacy) and the questions under [Pricing](/pricing).",
+      "- New: a quick way to remove a line in your Log, on Now and in Links. On a computer, point at the line and press the small cross next to the pencil. Undo waits in its place for a few seconds.",
+      "- New: another site in your menu. In Edit pages press + Website, type a name and an address, and your second blog or your shop stands beside your pages, in the menu or in the footer. More in [Pages](/features/pages).",
+      "- Safety: journals are started by people. From 19 December, sign-ups from email services made for AI agents are refused, to keep out spam. The [Terms](/terms) and [Privacy](/privacy) say so too from that day. Nothing changes for the journal you already have.",
+      "",
       "## 16 December 2026",
+      "- Better: on [Journals](/journals) the row of names has no All any more. Tap a name to see only that journal, tap it again or use Show all to see everything.",
+      "- Better: on a phone, a photo with a short title now shows up to three lines of it, so longer titles fit on the card.",
+      "- Better: pages on nothings.me open faster when you move between them.",
       "- Fixed: the [Terms](/terms) now say posts, not photos, where they talk about the Journals page, and describe a journal as it is today.",
       "- Better: the [front page](/) now shows what every journal holds, in the same quiet list as the pages of a journal, each with a link to read more.",
-      "- New: [Links](/features/links), a third fixed page beside Log and Now. A kept list of the places on the web you keep coming back to, in groups you name. Paste an address and it finds the name; add a short note under it if you want. Links added in the last month carry a small dot. Start it from the pale Links in the menu of your journal, or from Edit pages.",
+      "- New: [Links](/features/links), a third fixed page beside Log and Now. A kept list of the places on the web you keep coming back to, in groups you name. Paste an address and it finds the name; add a short note under it if you want. Start it from the pale Links in the menu of your journal, or from Edit pages.",
       "- Better: Log, Now and the page list no longer sit in a frame. The lines rest straight on the page, so it reads calmer and there is a little more room on a phone.",
       "",
       "## 15 December 2026",
@@ -387,12 +432,51 @@ window.NOTHINGS_TEXTY = {
       "## 16 November 2026",
       "- New: your backup is one file with your posts, pages and photos. It opens in any browser, no app needed.",
       "- Safety: the terms say what happens if Nothings ever has to stop: at least 90 days of notice, and your journal stays readable and downloadable until the last day.",
-      "- Safety: every page shows who runs Nothings and how to reach him.",
+      "- Safety: every page shows how to reach the person who runs Nothings, and the [Terms](/terms) say who he is.",
       "",
       "## 15 November 2026",
       "- New: anyone can report content that does not belong here, at https://nothings.me/report.",
       "- Safety: the terms and the privacy page name the person who runs Nothings and explain how your data is protected.",
       "- Safety: everything is copied every day, and deleted photos can be brought back for 30 days."
+    ].join('\n')
+  },
+  /* me724: nothings.me/everything. Not a feature page and not in Features (the owner's decision): a short text of its own.
+     me738: the text is in parts with quiet labels (what goes in, turning it on, the shared picture) and says the
+     rules plainly, including the number of photo posts a journal needs (EVERYTHING_MIN_FOTEK in core.js: keep
+     the two in step). The last lines are the owner's own words, agreed on 19 December 2026.
+     me745: the words about that day link to the blog post that tells the whole story; no text was added. */
+  everything: {
+    nazev: 'Everything',
+    stitek: 'the other side',
+    obraz: '20261219me737', // me730: the shared Everything above the text (predvykresli.js adds the picture and its scripts; the value is the scripts' version)
+    text: [
+      'nothings is quiet. This is the other side.',
+      '',
+      'The picture above is made of many journals at once: the photos and the words of everyone who chose to be in it. It changes every time you come.',
+      '',
+      'It opens straight into the picture, nothing stands in front of it. It flickers. Stop calms it down; the way out is the word nothings.',
+      '',
+      '## in your journal',
+      'Every journal can have a page called Everything. It takes the same photos and the same words and shows them all at once: torn, loud, never still. Every word you wrote passes through it, in the order you wrote it.',
+      '',
+      'You can open things, but you cannot keep them. Someone takes them away, or the noise buries them. Unless you say Stop: the picture goes quiet, and what you open stays and can be moved around, until you let it go on. Nothing in your journal changes.',
+      '',
+      '## what goes in',
+      'Only what you have published: your posts, and your Log, Now and Links if you have them. Drafts and the Trash never appear in it.',
+      '',
+      'Every word passes through. Of the photos it takes the newest 150.',
+      '',
+      '## turning it on',
+      'It is off until you turn it on. Settings, Everything, Yes. The switch appears once your journal has 12 published posts with a photo. Notes without a photo, drafts and the Trash do not count.',
+      '',
+      'Then put it in your menu in Edit pages, or leave it at its own address. If your journal drops below 12, the page rests until there is enough again.',
+      '',
+      '## in the picture on this page',
+      'To be in the picture on this page, say yes once more: Settings, Share in Everything on nothings.me. It is there only for a journal that is already shown on the front page and in Journals, and it takes the same posts that may appear there, nothing else. Not your Log, not your Now, not your Links.',
+      '',
+      '---',
+      '',
+      'I made Everything on [a day when I was not doing well](https://blog.nothings.me/paincoding-everything-in-nothings). That is why it has a Stop. You can stop the chaos whenever you want.'
     ].join('\n')
   },
   refunds: {
@@ -455,7 +539,9 @@ window.nothingsVykresliText = function (kam, text) {
     var radky = blok.split('\n').map(function (r) { return r.trim(); }).filter(Boolean);
     var seznam = null, odstavec = null;
     radky.forEach(function (r) {
-      if (r.indexOf('## ') === 0) {
+      if (r === '---') { // me738: a line of three dashes ends the sections; what follows stands on its own under them
+        seznam = null; odstavec = null; cil = document.createElement('div'); cil.className = 'f-po'; kam.appendChild(cil); cekaObrazek = '';
+      } else if (r.indexOf('## ') === 0) {
         seznam = null; odstavec = null;
         if (!ramec) { ramec = document.createElement('div'); ramec.className = 'f-sekce-vse'; kam.appendChild(ramec); }
         cil = document.createElement('section'); cil.className = 'f-sekce'; ramec.appendChild(cil);

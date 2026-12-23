@@ -61,6 +61,12 @@
   to = "/features-collections.html"
   status = 200
 
+# me785
+[[redirects]]
+  from = "/features/backlinks"
+  to = "/features-backlinks.html"
+  status = 200
+
 # me621: What changed was replaced by Log
 [[redirects]]
   from = "/features/changes"
@@ -82,6 +88,12 @@
 [[redirects]]
   from = "/features/links"
   to = "/features-links.html"
+  status = 200
+
+# me757
+[[redirects]]
+  from = "/features/me"
+  to = "/features-me.html"
   status = 200
 
 [[redirects]]
@@ -142,6 +154,11 @@
 [[redirects]]
   from = "/refunds"
   to = "/refunds.html"
+  status = 200
+
+[[redirects]]
+  from = "/everything"
+  to = "/everything.html"
   status = 200
 
 # me396: soubory pro AI asistenty (Lighthouse, Procházení agenty). Hlavní doména má
@@ -221,6 +238,11 @@
     Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
+  for = "/everything.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
   for = "/report.html"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
@@ -241,6 +263,11 @@
     Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
+  for = "/features-backlinks.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
   for = "/features-log.html"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
@@ -252,6 +279,11 @@
 
 [[headers]]
   for = "/features-links.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/features-me.html"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
@@ -328,7 +360,7 @@
     # me231: naostro BEZ 'unsafe-inline' u skriptů. Vložené skripty stránek běží jen podle otisku (sha256),
     # zkušební režim me230. Po změně vloženého skriptu: node stavba/nastroje/csp-otisky.js web --zapis
     # (kontrola běží v pust-testy.sh). Skript Bot Fight Mode na denících pustí nonce, který přidává Worker.
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-OpfFyeaP03sSFxcH8UfWwIOLHlWvItDjCAtxqern5SA=' 'sha256-MWnqeNMisIwub4Pr3Zp/ByAmPAnEYTo6FsE2wya8H5w=' 'sha256-zva4UjJmAyufxFI72jWK8FgnX8gLzjjDJNuW4SmyfVs=' 'sha256-EXW/MJ1/AJVp0RrfkvY+50ATtKvIq49BO2767Lx/qII=' 'sha256-CzQDK7zgCIx1Exs+br3ZaAQejjz+xQY0QV69O2Km0MA=' 'sha256-gIIO/jmnoVhhM28YgCN+TnphxiQchR6xYtxDnb+FoxM=' 'sha256-oGqESr8NC1vv4NMvdT3uWByvPlEo0sqliFmtOfCfdA8=' 'sha256-ztHWYoQcM+QxPGOu/T5+ZOdnHk4VkMThp8GA52kKV4Q=' 'sha256-mUvPr/fs3Sq0BQrrkjYCnnY8HYjeov2Wx2HoWH9gSLs=' 'sha256-2vD4pId5FPLI0tXoEqXzaqfefrFyqUICf0Gz05YmmMI=' 'sha256-bdlShBvhHokeVzu8h1hpnL1h3LxJvJPBy01IMGiYGXI=' 'sha256-JPa9yLT6x0Dl0GBNY/b+IWpDPkiUe9Nk1O0V2zAP40Y=' 'sha256-y+W1kmgxH+s8aONp5MCLayiOJItmJJ0wgzxXze88qI8=' 'sha256-JD3j3ApJmMYcNhWUWi/SFS0BkuE/pmWJn1yQcRSc0mY=' 'sha256-EXxzJZPGhjgfnwA6asNd7WLN2Bpo8aG5stsAeGjMEzA=' 'sha256-AXCcxgPWfcG0a5KZ5AcTCBJO8hvuaK0hJ76ZT5P+QoQ=' 'sha256-3mQZ/POfkRH7iQYWmrvQwbbHM4xUignwHoXhQasAgwM=' 'sha256-EGp/H10QLD8wbgV4TEJRcr6BYO3EEwQIH9wNJOe0Ib4=' 'sha256-m91BGfsFEcG0bdVQ370zXkhbZXDFKrOKw6lPgutbUEo=' 'sha256-c1ZCb5nucaaTGLK0EPLFdpaNry18kafjkapbP34gjKU=' 'sha256-XoVhG96ZAr6TFEkGlUGK5B0U6WYNd4xvpkpoGLzygyA=' https://www.gstatic.com https://static.cloudflareinsights.com https://www.google.com https://apis.google.com https://challenges.cloudflare.com https://cdn.paddle.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com https://noembed.com https://open.spotify.com https://wsrv.nl https://cloudflareinsights.com https://*.paddle.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://mapy.cz https://*.mapy.cz https://mapy.com https://*.mapy.com https://www.google.com https://recaptcha.google.com https://nothings-me.firebaseapp.com https://challenges.cloudflare.com https://buy.paddle.com https://sandbox-buy.paddle.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; script-src-attr 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-KAvZodBZAG8t59EEhTPEKEksG2kPiW5BKOJEXg99xL0=' 'sha256-MWnqeNMisIwub4Pr3Zp/ByAmPAnEYTo6FsE2wya8H5w=' 'sha256-jyoiPY695yKVcYL3ftEle/5hMHdgtQV98iqTki+cISE=' 'sha256-PbcrAHirJqCC5HZhTyfmkRITJFqrHvuOiJlPV4Y/zHE=' 'sha256-LrttwBpZ/usXmjFMbk3MTe3AJMTIbzi1k87ylQ5OVt8=' 'sha256-CzQDK7zgCIx1Exs+br3ZaAQejjz+xQY0QV69O2Km0MA=' 'sha256-gIIO/jmnoVhhM28YgCN+TnphxiQchR6xYtxDnb+FoxM=' 'sha256-oGqESr8NC1vv4NMvdT3uWByvPlEo0sqliFmtOfCfdA8=' 'sha256-ztHWYoQcM+QxPGOu/T5+ZOdnHk4VkMThp8GA52kKV4Q=' 'sha256-z55dM19ybw3isnDfN/Ob3yEgvzoIg8JzBLC9kYUlxYQ=' 'sha256-2vD4pId5FPLI0tXoEqXzaqfefrFyqUICf0Gz05YmmMI=' 'sha256-bdlShBvhHokeVzu8h1hpnL1h3LxJvJPBy01IMGiYGXI=' 'sha256-JPa9yLT6x0Dl0GBNY/b+IWpDPkiUe9Nk1O0V2zAP40Y=' 'sha256-y+W1kmgxH+s8aONp5MCLayiOJItmJJ0wgzxXze88qI8=' 'sha256-Epg/qTTXxbjr4rnxiFZg+L833Xivuvm5x5LiQ9UpNfM=' 'sha256-EXxzJZPGhjgfnwA6asNd7WLN2Bpo8aG5stsAeGjMEzA=' 'sha256-AXCcxgPWfcG0a5KZ5AcTCBJO8hvuaK0hJ76ZT5P+QoQ=' 'sha256-pUIAoXuQzl8ZKYZFGg/PNXYTDwvQgsAaR1o8cIzF+4Q=' 'sha256-EGp/H10QLD8wbgV4TEJRcr6BYO3EEwQIH9wNJOe0Ib4=' 'sha256-m91BGfsFEcG0bdVQ370zXkhbZXDFKrOKw6lPgutbUEo=' 'sha256-7PviASJayG+mWh5ecsYqF6wGP0SN+DXzJlC9DOFYeQM=' 'sha256-XoVhG96ZAr6TFEkGlUGK5B0U6WYNd4xvpkpoGLzygyA=' https://www.gstatic.com https://static.cloudflareinsights.com https://www.google.com https://apis.google.com https://challenges.cloudflare.com https://cdn.paddle.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' data: blob: https://*.googleapis.com https://www.google.com https://noembed.com https://open.spotify.com https://wsrv.nl https://cloudflareinsights.com https://*.paddle.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://mapy.cz https://*.mapy.cz https://mapy.com https://*.mapy.com https://www.google.com https://recaptcha.google.com https://nothings-me.firebaseapp.com https://challenges.cloudflare.com https://buy.paddle.com https://sandbox-buy.paddle.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; script-src-attr 'none'"
 
 # me229: kontakt pro hlášení bezpečnostních chyb (RFC 9116). Expires obnovit nejpozději 17. 11. 2027.
 [[headers]]

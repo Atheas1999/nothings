@@ -71,14 +71,17 @@ const vstup = (w, el, hodnota) => { el.value = hodnota; el.dispatchEvent(new w.E
   const dom = new JSDOM(bezVnejsich(cti('index.html')), { url: 'https://nothings.me/', runScripts: 'outside-only', virtualConsole: vc });
   const w = dom.window;
   w.fetch = u => Promise.resolve({ ok: true, json: () => Promise.resolve(/paticka$/.test(u)
-    ? { fields: { odkazy: { stringValue: 'about | https://blog.nothings.me/about\nzlo | javascript:alert(1)\nterms | /terms' }, vlastnik: { stringValue: 'Zoltán Kollárovič' } } }
+    ? { fields: { odkazy: { stringValue: 'about | https://blog.nothings.me/about\nzlo | javascript:alert(1)\nterms | /terms' }, vlastnik: { stringValue: 'zoli' } } }
     : { fields: { popis: { stringValue: '' }, email: { stringValue: 'info@nothings.me' }, telefon: { stringValue: '' } } }) });
   w.eval(cti('js/kontakt.js'));
   await wait(30);
   const nav = w.document.querySelector('[data-pata-odkazy]');
   ok('patička vykreslí uložené odkazy', [...nav.querySelectorAll('a')].map(x => x.textContent + '=' + x.getAttribute('href')).join(' ') === 'about=https://blog.nothings.me/about terms=/terms');
   ok('odkaz javascript: se na stránce nevykreslí', !/javascript/.test(nav.innerHTML));
-  ok('copyright má letošní rok a vlastníka', w.document.querySelector('[data-pata-copyright]').textContent === '© ' + new Date().getFullYear() + ' Zoltán Kollárovič');
+  const cp = w.document.querySelector('[data-pata-copyright]');
+  ok('copyright má letošní rok a vlastníka (me769: by zoli)', cp.textContent === '© ' + new Date().getFullYear() + ' by zoli');
+  ok('me769: jméno deníku vede na deník', (cp.querySelector('a') || {}).href === 'https://zoli.nothings.me/');
+  ok('me769: ve výchozím HTML je by zoli s odkazem', cti('index.html').includes('<span data-pata-copyright>© 2026 by <a href="https://zoli.nothings.me/">zoli</a></span>'));
   ok('stránka bez chyb skriptu', errs.length === 0);
 
   console.log('-- pravidla');

@@ -27,7 +27,7 @@ function run(url,{exists=true,docs=[],authUid=null}={}){
   ev(read(ME+'js/denik.js'),'denik');libs.forEach((l,i)=>ev(l,'lib'+i));
   ev(read(ME+'js/config.js').replace(/PASTE_API_KEY/,'k').replace(/"PASTE/g,'"x'),'config');
   // jeden společný rozsah jako u klasických <script>: slepit do jednoho eval nejde kvůli const, proto přes script elementy
-  ['jazyk','security','core','emoji','components','gallery','zmeny','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
+  ['jazyk','security','core','emoji','components','gallery','zmeny','odkazy','app'].forEach(n=>{const s=w.document.createElement('script');s.textContent=read(ME+'js/'+n+'.js');w.document.body.appendChild(s);});
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   global.OKNO=w;
   return new Promise(r=>setTimeout(()=>{const d=w.document;
@@ -79,8 +79,7 @@ const tlac=(koren,re)=>[...koren.querySelectorAll('button')].find(b=>re.test(b.t
   ok('poznámka na vlastním řádku pod názvem',(radky[1].querySelector('.ln-poznamka')||{}).textContent==='Short notes about slow days.'&&!radky[1].querySelector('.ln-domena'));
   ok('bez poznámky doména bez www',(radky[0].querySelector('.ln-domena')||{}).textContent==='fieldrecordings.example.com'&&!radky[0].querySelector('.ln-poznamka'));
   ok('žádné obrázky',!d.querySelector('.zm-main img'));
-  ok('tečka jen u odkazu z posledních 30 dní',d.querySelectorAll('.ln-radek > .ln-tecka').length===1&&!!radky[2].querySelector('.ln-tecka')&&radky[2].classList.contains('je-novy'));
-  ok('legenda k tečce',/added in the last 30 days/.test((d.querySelector('.ln-legenda')||{}).textContent||''));
+  ok('me713: žádné tečky ani legenda u nových odkazů',!d.querySelector('.ln-tecka, .ln-legenda, .je-novy')&&!/30 days|\(new\)/.test(d.querySelector('.zm-main').textContent));
   const zal=()=>[...d.querySelectorAll('nav.z-filtr button')];
   ok('záložky jako v Logu: All a skupiny s odkazy',zal().map(b=>b.textContent).join(',')==='All,Blogs,Tools'&&zal()[0].classList.contains('on')&&!!d.querySelector('nav.z-filtr.lg-rada'));
   zal()[2].click();await w8(40);
@@ -90,11 +89,10 @@ const tlac=(koren,re)=>[...koren.querySelectorAll('button')].find(b=>re.test(b.t
   ok('návštěvník nemá úpravy',!d.querySelector('.zm-tuzka')&&!d.querySelector('.ln-pridej')&&!d.querySelector('.nw-log-volba')&&!d.querySelector('.nw-uchop')&&!d.querySelector('.nw-nova'));
   ok('nic se nepočítá (žádné číslo u skupin ani odkazů)',![...d.querySelectorAll('.nw-skupina h2, nav.z-filtr button')].some(x=>/\d/.test(x.textContent)));
   ok('bez chyb (návštěvník)',!r.errs.length||console.log(r.errs)||false);
-  // 1b) one group = no tabs; no new link = no legend
+  // 1b) one group = no tabs
   global.STRANKY=STR();global.STRANKY[2].links.skupiny=['Blogs'];global.ODKAZY=ODK().slice(0,2);
   r=await run('https://mercatino.nothings.me/links',{docs:[]});d=global.OKNO.document;
   ok('jedna skupina: řada záložek není',!d.querySelector('nav.z-filtr'));
-  ok('žádný nový odkaz: legenda není',!d.querySelector('.ln-legenda')&&!d.querySelector('.ln-tecka'));
   // 1c) empty page for a visitor
   global.ODKAZY=[];
   r=await run('https://mercatino.nothings.me/links',{docs:[]});d=global.OKNO.document;
@@ -217,7 +215,7 @@ const tlac=(koren,re)=>[...koren.querySelectorAll('button')].find(b=>re.test(b.t
   ok('žádná šipka za odkazem',!/ln-nazev[^\n]*→/.test(zm)&&!/\.ln-nazev[^}]*content:/.test(h));
   ok('anglické texty',j.includes("'přidat odkaz': 'add a link'")&&j.includes("'Poslat do': 'Post to'")&&!j.includes('Nové odkazy zapisovat i do')&&j.includes("'Stránka Links je plná (200 odkazů).': 'The Links page is full (200 links).'"));
   ok('telefon: řada skupin v jednom řádku posouvaném do strany',h.includes('.ln-stranka .lg-rada { flex-wrap: nowrap !important; overflow-x: auto;'));
-  ['jazyk','core','components','gallery','zmeny','app'].forEach(f=>ok(f+'.js má v app.html číslo me672 nebo novější',(m=>!!m&&+m[1]>=672)(h.match(new RegExp('/js/'+f+'\\.js\\?v=\\d{8}me(\\d+)')))));
+  ['jazyk','core','components','gallery','zmeny','odkazy','app'].forEach(f=>ok(f+'.js má v app.html číslo me672 nebo novější',(m=>!!m&&+m[1]>=672)(h.match(new RegExp('/js/'+f+'\\.js\\?v=\\d{8}me(\\d+)')))));
   {
     const zm=read(ME+'js/zmeny.js'),ap=read(ME+'js/app.js');
     ok('me674: koncept Links nebo deník bez zveřejněného Logu tlačítko nedostane',zm.includes("const log = stranka.stav === 'koncept' || stranka.stav === 'kos' ? null : (logyVenku.find(l => l.id === links.log) || logyVenku[0] || null);")&&zm.includes("const logyVenku = logy.filter(l => (l.stav || 'publikovano') === 'publikovano');"));
